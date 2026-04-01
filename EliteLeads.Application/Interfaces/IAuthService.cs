@@ -1,10 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using EliteLeads.Application.DTOs;
+using EliteLeads.Common.Models;
 
-namespace EliteLeads.Application.Interfaces
+namespace EliteLeads.Application.Interfaces;
+
+public interface IAuthService
 {
-    public interface IAuthService
-    {
-    }
+    Task<ApiResponse<AuthResponseDto>> LoginAsync(LoginDto dto);
+    Task<ApiResponse<AuthResponseDto>> RegisterAsync(RegisterDto dto);
+    Task<ApiResponse<AuthResponseDto>> RefreshTokenAsync(RefreshTokenDto dto);
 }

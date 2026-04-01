@@ -1,11 +1,188 @@
-﻿using EliteLeads.Application.Interfaces;
-using System;
-using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
+using EliteLeads.Application.DTOs;
+using EliteLeads.Application.Interfaces;
+using EliteLeads.Common.Models;
+using EliteLeads.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
-namespace EliteLeads.Application.Services
+namespace EliteLeads.Application.Services;
+
+public class AuthService : IAuthService
 {
-    public class AuthService : IAuthService
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly JwtSettings _jwtSettings;
+
+    public AuthService(
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        IOptions<JwtSettings> jwtSettings)
     {
+        _userManager = userManager;
+        _signInManager = signInManager;
+        _jwtSettings = jwtSettings.Value;
+    }
+
+    public async Task<ApiResponse<AuthResponseDto>> LoginAsync(LoginDto dto)
+    {
+        var user = await _userManager.FindByEmailAsync(dto.Email);
+        if (user == null)
+            return ApiResponse<AuthResponseDto>.Fail("Invalid email or password.");
+
+        if (user.IsActive == false)
+            return ApiResponse<AuthResponseDto>.Fail("Account is deactivated.");
+
+        var result = await _signInManager.CheckPasswordSignInAsync(user, dto.Password, lockoutOnFailure: true);
+
+        if (result.IsLockedOut)
+            return ApiResponse<AuthResponseDto>.Fail("Account is locked. Try again later.");
+
+        if (!result.Succeeded)
+            return ApiResponse<AuthResponseDto>.Fail("Invalid email or password.");
+
+        // Update last login
+        user.LastLogin = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+
+        var authResponse = await GenerateAuthResponseAsync(user);
+        return ApiResponse<AuthResponseDto>.Ok(authResponse, "Login successful.");
+    }
+
+    public async Task<ApiResponse<AuthResponseDto>> RegisterAsync(RegisterDto dto)
+    {
+        var existingUser = await _userManager.FindByEmailAsync(dto.Email);
+        if (existingUser != null)
+            return ApiResponse<AuthResponseDto>.Fail("Email is already registered.");
+
+        var user = new ApplicationUser
+        {
+            UserName = dto.Email.Split('@')[0],
+            Email = dto.Email,
+            FullName = dto.FullName,
+            IsActive = true,
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var result = await _userManager.CreateAsync(user, dto.Password);
+        if (!result.Succeeded)
+        {
+            var errors = result.Errors.Select(e => e.Description).ToList();
+            return ApiResponse<AuthResponseDto>.Fail("Registration failed.", errors);
+        }
+
+        // Assign default Viewer role
+        await _userManager.AddToRoleAsync(user, "Viewer");
+
+        var authResponse = await GenerateAuthResponseAsync(user);
+        return ApiResponse<AuthResponseDto>.Ok(authResponse, "Registration successful.");
+    }
+
+    public async Task<ApiResponse<AuthResponseDto>> RefreshTokenAsync(RefreshTokenDto dto)
+    {
+        var principal = GetPrincipalFromExpiredToken(dto.Token);
+        if (principal == null)
+            return ApiResponse<AuthResponseDto>.Fail("Invalid token.");
+
+        var email = principal.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrEmpty(email))
+            return ApiResponse<AuthResponseDto>.Fail("Invalid token.");
+
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user == null || user.IsActive == false)
+            return ApiResponse<AuthResponseDto>.Fail("Invalid token.");
+
+        var authResponse = await GenerateAuthResponseAsync(user);
+        return ApiResponse<AuthResponseDto>.Ok(authResponse, "Token refreshed.");
+    }
+
+    private async Task<AuthResponseDto> GenerateAuthResponseAsync(ApplicationUser user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+        var token = GenerateJwtToken(user, roles);
+        var refreshToken = GenerateRefreshToken();
+
+        return new AuthResponseDto
+        {
+            Token = token,
+            RefreshToken = refreshToken,
+            Expiration = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationInMinutes),
+            User = new UserInfoDto
+            {
+                Id = user.Id,
+                Email = user.Email!,
+                FullName = user.FullName ?? string.Empty,
+                Roles = roles.ToList()
+            }
+        };
+    }
+
+    private string GenerateJwtToken(ApplicationUser user, IList<string> roles)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Email, user.Email!),
+            new(ClaimTypes.Name, user.FullName ?? string.Empty),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+        };
+
+        foreach (var role in roles)
+            claims.Add(new Claim(ClaimTypes.Role, role));
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SecretKey));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: _jwtSettings.Issuer,
+            audience: _jwtSettings.Audience,
+            claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationInMinutes),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private static string GenerateRefreshToken()
+    {
+        var randomBytes = new byte[64];
+        using var rng = RandomNumberGenerator.Create();
+        rng.GetBytes(randomBytes);
+        return Convert.ToBase64String(randomBytes);
+    }
+
+    private ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
+    {
+        var tokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateIssuerSigningKey = true,
+            ValidateLifetime = false, // Allow expired tokens for refresh
+            ValidIssuer = _jwtSettings.Issuer,
+            ValidAudience = _jwtSettings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SecretKey))
+        };
+
+        try
+        {
+            var principal = new JwtSecurityTokenHandler()
+                .ValidateToken(token, tokenValidationParameters, out var securityToken);
+
+            if (securityToken is not JwtSecurityToken jwtToken ||
+                !jwtToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
+                return null;
+
+            return principal;
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

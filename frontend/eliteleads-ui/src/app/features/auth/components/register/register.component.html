@@ -1,1 +1,81 @@
-<p>Register works! (placeholder)</p>
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>EliteLeads</h1>
+      <p>Create your account</p>
+    </div>
+
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="w-full mb-3" />
+    }
+
+    @for (err of errors; track err) {
+      <p-message severity="warn" [text]="err" styleClass="w-full mb-2" />
+    }
+
+    <div class="auth-form">
+      <div class="field">
+        <label for="fullName">Full Name</label>
+        <input
+          id="fullName"
+          type="text"
+          pInputText
+          [(ngModel)]="fullName"
+          placeholder="Enter your full name"
+          class="w-full"
+        />
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          pInputText
+          [(ngModel)]="email"
+          placeholder="Enter your email"
+          class="w-full"
+        />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <p-password
+          id="password"
+          [(ngModel)]="password"
+          placeholder="Min. 8 characters"
+          [toggleMask]="true"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirm Password</label>
+        <p-password
+          id="confirmPassword"
+          [(ngModel)]="confirmPassword"
+          placeholder="Confirm your password"
+          [toggleMask]="true"
+          [feedback]="false"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+          (keyup.enter)="onRegister()"
+        />
+      </div>
+
+      <p-button
+        label="Create Account"
+        (onClick)="onRegister()"
+        [loading]="loading"
+        styleClass="w-full"
+        severity="primary"
+      />
+
+      <div class="auth-footer">
+        <span>Already have an account?</span>
+        <a routerLink="/auth/login">Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>

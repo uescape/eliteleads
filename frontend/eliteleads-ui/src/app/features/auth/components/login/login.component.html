@@ -1,1 +1,54 @@
-<p>Login works! (placeholder)</p>
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>EliteLeads</h1>
+      <p>Sign in to your account</p>
+    </div>
+
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="w-full mb-3" />
+    }
+
+    <div class="auth-form">
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          pInputText
+          [(ngModel)]="email"
+          placeholder="Enter your email"
+          class="w-full"
+          (keyup.enter)="onLogin()"
+        />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <p-password
+          id="password"
+          [(ngModel)]="password"
+          placeholder="Enter your password"
+          [toggleMask]="true"
+          [feedback]="false"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+          (keyup.enter)="onLogin()"
+        />
+      </div>
+
+      <p-button
+        label="Sign In"
+        (onClick)="onLogin()"
+        [loading]="loading"
+        styleClass="w-full"
+        severity="primary"
+      />
+
+      <div class="auth-footer">
+        <span>Don't have an account?</span>
+        <a routerLink="/auth/register">Register</a>
+      </div>
+    </div>
+  </div>
+</div>
