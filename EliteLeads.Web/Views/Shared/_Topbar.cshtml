@@ -1,0 +1,29 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject IHttpContextAccessor HttpContextAccessor
+
+<div class="app-topbar d-flex justify-content-between align-items-center p-2 border-bottom bg-body sticky-top">
+    <div class="d-flex align-items-center">
+        <a class="d-flex align-items-center text-decoration-none me-3" asp-area="" asp-controller="Home" asp-action="Index">
+            <img src="~/img/el-logo.png" alt="Logo" class="me-2" style="width:32px;height:32px;object-fit:cover;" />
+            <span class="fw-bold d-none d-md-inline text-body">EliteLeads</span>
+        </a>
+
+        <button class="btn btn-link d-md-none" id="mobileSidebarToggle"><i class="bi bi-list fs-4"></i></button>
+    </div>
+
+    <div class="d-flex align-items-center">
+        <button class="btn btn-link me-2" id="themeToggleButton"><i id="themeIcon" class="bi bi-sun-fill fs-5 text-warning"></i></button>
+
+        @if (SignInManager.IsSignedIn(User))
+        {
+            <partial name="_UserProfilePartial" />
+        }
+        else
+        {
+            <a class="btn btn-outline-primary me-2" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
+            <a class="btn btn-primary" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
+        }
+    </div>
+</div>

@@ -1,0 +1,21 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    Layout = "_Layout";
+}
+
+<div class="d-flex app-root">
+    <div class="app-sidebar-container">
+        @if (SignInManager.IsSignedIn(User))
+        {
+            @await Component.InvokeAsync("Sidebar")
+        }
+    </div>
+    <div class="app-main flex-grow-1">
+        <div class="app-body p-3">
+            @RenderBody()
+        </div>
+    </div>
+</div>

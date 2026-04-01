@@ -1,0 +1,174 @@
+@model IEnumerable<EliteLeads.Web.ViewModels.MenuViewModel>
+@{
+    var currentPath = ViewContext.HttpContext.Request.Path.Value ?? "/";
+}
+
+<div class="app-sidebar border-end bg-body shadow-lg" id="sidebar">
+    <div class="p-4 mb-2">
+        <div class="d-flex align-items-center mb-1">
+            <div class="brand-icon-box bg-primary bg-gradient rounded-3 shadow-primary me-2">
+                <i class="bi bi-lightning-charge-fill text-white fs-5"></i>
+            </div>
+            <h5 class="mb-0 fw-black text-gradient-primary tracking-tighter fs-4">ELITE LEADS</h5>
+        </div>
+        <small class="text-uppercase fw-bold text-muted ls-widest opacity-50" style="font-size: 0.6rem;">Lead Management System</small>
+    </div>
+
+    <div class="px-2 overflow-auto flex-grow-1 ">
+        <ul class="nav nav-pills flex-column gap-1" id="sidebarAccordion">
+            @foreach (var item in Model.OrderBy(m => m.Order))
+            {
+                // Helper to ensure comparison works regardless of leading/trailing slashes
+                Func<string, string> Normalize = (path) => path?.Trim('/')?.ToLower() ?? "";
+                var normCurrent = Normalize(currentPath);
+                var normItemPath = Normalize(item.Path);
+
+                var isActive = !string.IsNullOrEmpty(item.Path) && normCurrent == normItemPath;
+                var hasChildren = item.Children?.Any() ?? false;
+
+                // Check children logic
+                var isParentOfActiveChild = hasChildren && item.Children.Any(c => Normalize(c.Path) == normCurrent);
+                var shouldBeExpanded = isActive || isParentOfActiveChild;
+                var collapseId = $"collapse{item.Id}";
+
+                var accentColor = item.Name.Contains("Lead") ? "text-success" :
+                item.Name.Contains("Dash") ? "text-primary" :
+                item.Name.Contains("Admin") ? "text-danger" : "text-info";
+
+                <li class="nav-item">
+                    @if (hasChildren)
+                    {
+                        <a class="nav-link d-flex align-items-center py-2 px-3 @(shouldBeExpanded ? "active glass-active" : "text-body-secondary") @(shouldBeExpanded ? "" : "collapsed")"
+                           data-bs-toggle="collapse"
+                           data-bs-target="#@collapseId"
+                           aria-expanded="@(shouldBeExpanded ? "true" : "false")"
+                           role="button">
+                            <i class="bi @item.Icon me-3 @(shouldBeExpanded ? "text-white" : accentColor)"></i>
+                            <span class="flex-grow-1 fw-bold text-uppercase ls-tight">@item.Name</span>
+                            <i class="bi bi-chevron-right chevron-icon small opacity-50 ms-2"></i>
+                        </a>
+
+                        <div id="@collapseId" class="collapse @(shouldBeExpanded ? "show" : "")" data-bs-parent="#sidebarAccordion">
+                            <ul class="nav nav-pills flex-column mt-1 ms-4 ps-2 border-start border-2 border-primary-subtle gap-1">
+                                @foreach (var child in item.Children.OrderBy(c => c.Order))
+                                {
+                                    var isChildActive = Normalize(child.Path) == normCurrent;
+                                    <li class="nav-item">
+                                        @* Use 'active' class on child to ensure Bootstrap/Custom CSS picks it up *@
+                                        <a class="nav-link py-1 px-3 small @(isChildActive ? "active child-active fw-black" : "text-secondary hover-vibrant")" href="@child.Path">
+                                            @child.Name
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="nav-link d-flex align-items-center py-2 px-3 @(isActive ? "active glass-active fw-bold shadow-sm" : "text-body-secondary")" href="@(item.Path ?? "#")">
+                            <i class="bi @item.Icon me-3 @(isActive ? "text-white" : accentColor)"></i>
+                            <span class="fw-bold fs-7 text-uppercase ls-tight">@item.Name</span>
+                        </a>
+                    }
+                </li>
+            }
+       </ul>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Modern Typography & Vibrancy */
+        :root {
+            --sidebar-width: 270px;
+        }
+
+        /* Gradient Text Hack */
+        .text-gradient-primary {
+            background: linear-gradient(45deg, var(--bs-primary), #6610f2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Heavy Font Weights for Premium Look */
+        .fw-black {
+            font-weight: 900 !important;
+        }
+
+        .tracking-tighter {
+            letter-spacing: -0.05em;
+        }
+
+        .ls-widest {
+            letter-spacing: 0.2em;
+        }
+
+        .ls-tight {
+            letter-spacing: -0.01em;
+        }
+
+        .fs-7 {
+            font-size: 0.85rem;
+        }
+
+        .brand-icon-box {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shadow-primary {
+            box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.4);
+        }
+
+        /* Glassmorphism Active State */
+        .nav-link.active.glass-active {
+            background: linear-gradient(90deg, var(--bs-primary) 0%, #6610f2 100%) !important;
+            border: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .nav-link.active.glass-active::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(255,255,255,0.1);
+                pointer-events: none;
+            }
+
+        /* Interactive Typography */
+        .hover-vibrant:hover {
+            color: var(--bs-primary) !important;
+            transform: translateX(3px);
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:not(.active) {
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover:not(.active) {
+            background-color: var(--bs-primary-bg-subtle) !important;
+            color: var(--bs-primary) !important;
+        }
+
+        /* Animated Chevron */
+        .chevron-icon {
+            transition: transform 0.2s;
+        }
+
+        .nav-link:not(.collapsed) .chevron-icon {
+            transform: rotate(90deg);
+        }
+
+        [data-bs-theme="dark"] .bg-body {
+            background-color: #0b0e14 !important;
+        }
+    </style>
+}

@@ -1,0 +1,88 @@
+/* Sidebar layout */
+.app-root {
+    min-height: 100vh;
+    display: flex;
+}
+
+.app-sidebar-container {
+    width: 250px;
+}
+
+.app-sidebar {
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow: auto;
+}
+
+.app-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.app-topbar {
+    height: 60px;
+}
+
+.user-profile-dropdown img {
+    width: 36px;
+    height: 36px;
+}
+
+/* Color aware sidebar and hover using Bootstrap variables */
+.app-sidebar {
+    background-color: var(--bs-body-bg);
+}
+
+    .app-sidebar .nav-link {
+        color: var(--bs-body-color) !important;
+        border-radius: 6px;
+    }
+
+        .app-sidebar .nav-link:hover {
+            background-color: rgba(0,0,0,0.04);
+        }
+
+        .app-sidebar .nav-link:active {
+            background-color: rgba(48,22,6,0.10);
+        }
+
+@media (max-width:767px) {
+    .app-sidebar-container {
+        display: none;
+    }
+
+        .app-sidebar-container.open {
+            display: block;
+            position: absolute;
+            z-index: 1050;
+            width: 250px;
+        }
+}
+
+/* Ensure the child active state is visible */
+.nav-link.child-active {
+    color: var(--bs-primary) !important;
+    background-color: transparent !important; /* Removes the pill background for children */
+    position: relative;
+}
+
+    /* Optional: Add a small dot or indicator for active child */
+    .nav-link.child-active::before {
+        content: "•";
+        position: absolute;
+        left: -12px;
+        color: var(--bs-primary);
+        font-weight: bold;
+    }
+
+/* Fix for fw-black if not rendering */
+.fw-black {
+    font-weight: 900 !important;
+}
+
+/* Ensure the border-start is visible */
+.border-primary-subtle {
+    border-color: rgba(var(--bs-primary-rgb), 0.25) !important;
+}
