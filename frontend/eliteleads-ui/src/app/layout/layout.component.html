@@ -1,0 +1,43 @@
+<div class="app-layout" [class.sidebar-collapsed]="sidebarCollapsed">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      @if (!sidebarCollapsed) {
+        <span class="brand">EliteLeads</span>
+      }
+      <p-button
+        [icon]="sidebarCollapsed ? 'pi pi-angle-right' : 'pi pi-angle-left'"
+        [rounded]="true"
+        [text]="true"
+        (onClick)="toggleSidebar()"
+        styleClass="toggle-btn"
+      />
+    </div>
+    <nav class="sidebar-nav">
+      @for (item of menuItems; track item.label) {
+        <a [routerLink]="item.routerLink" routerLinkActive="active" class="nav-item">
+          <i [class]="item.icon"></i>
+          @if (!sidebarCollapsed) {
+            <span>{{ item.label }}</span>
+          }
+        </a>
+      }
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-area">
+    <header class="topbar">
+      <div></div>
+      <div class="topbar-right">
+        @if (currentUser) {
+          <span class="user-name">{{ currentUser.fullName }}</span>
+        }
+        <p-button icon="pi pi-sign-out" [rounded]="true" [text]="true" severity="secondary" (onClick)="logout()" pTooltip="Logout" />
+      </div>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
