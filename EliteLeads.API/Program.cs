@@ -76,6 +76,7 @@ builder.Services.AddScoped<ILeadRepository, LeadRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ILeadService, LeadService>();
+builder.Services.AddScoped<ICompanyService, CompanyService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
