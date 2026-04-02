@@ -1,0 +1,125 @@
+using System.Security.Claims;
+using EliteLeads.Application.DTOs;
+using EliteLeads.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EliteLeads.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class LeadsController : ControllerBase
+{
+    private readonly ILeadService _leadService;
+
+    public LeadsController(ILeadService leadService)
+    {
+        _leadService = leadService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Search([FromQuery] LeadSearchDto search)
+    {
+        var result = await _leadService.SearchLeadsAsync(search);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:long}")]
+    public async Task<IActionResult> GetById(long id)
+    {
+        var result = await _leadService.GetByIdAsync(id);
+        if (!result.Success)
+            return NotFound(result);
+
+        return Ok(result);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateLeadDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _leadService.CreateAsync(dto, userId);
+        if (!result.Success)
+            return BadRequest(result);
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Data!.LeadId }, result);
+    }
+
+    [HttpPut("{id:long}")]
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateLeadDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _leadService.UpdateAsync(id, dto, userId);
+        if (!result.Success)
+            return BadRequest(result);
+
+        return Ok(result);
+    }
+
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(long id)
+    {
+        var result = await _leadService.DeleteAsync(id);
+        if (!result.Success)
+            return NotFound(result);
+
+        return Ok(result);
+    }
+
+    [HttpPut("{id:long}/assign/{ownerId:long}")]
+    [Authorize(Roles = "Admin,Sales Manager")]
+    public async Task<IActionResult> AssignOwner(long id, long ownerId)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _leadService.AssignOwnerAsync(id, ownerId, userId);
+        if (!result.Success)
+            return BadRequest(result);
+
+        return Ok(result);
+    }
+
+    [HttpGet("statuses")]
+    public async Task<IActionResult> GetStatuses()
+    {
+        var result = await _leadService.GetStatusesAsync();
+        return Ok(result);
+    }
+
+    [HttpGet("sources")]
+    public async Task<IActionResult> GetSources()
+    {
+        var result = await _leadService.GetSourcesAsync();
+        return Ok(result);
+    }
+
+    [HttpGet("import/template")]
+    public async Task<IActionResult> DownloadTemplate()
+    {
+        var bytes = await _leadService.GenerateImportTemplate();
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "EliteLeads_Import_Template.xlsx");
+    }
+
+    [HttpPost("import")]
+    [Authorize(Roles = "Admin,Sales Manager")]
+    public async Task<IActionResult> ImportLeads(IFormFile file, [FromQuery] long? agencyId)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest(Common.Models.ApiResponse.Fail("No file uploaded."));
+
+        var userId = GetCurrentUserId();
+        await using var stream = file.OpenReadStream();
+        var result = await _leadService.ImportLeadsFromExcelAsync(stream, userId, agencyId);
+
+        return Ok(Common.Models.ApiResponse<ImportResultDto>.Ok(result,
+            $"Import complete: {result.SuccessCount} succeeded, {result.Errors.Count} errors."));
+    }
+
+    private long GetCurrentUserId()
+    {
+        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return long.Parse(claim!);
+    }
+}

@@ -1,1 +1,134 @@
-<p>Lead list works! (placeholder)</p>
+<p-toast />
+<p-confirmDialog />
+
+<div class="leads-page">
+  <div class="page-header">
+    <h2>Leads</h2>
+    <p-button label="New Lead" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <div class="search-box">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="searchTerm"
+        placeholder="Search leads..."
+        (keyup.enter)="onSearch()"
+        class="w-full"
+      />
+    </div>
+    <p-select
+      [(ngModel)]="selectedStatusId"
+      [options]="statusOptions"
+      placeholder="All Statuses"
+      (onChange)="onStatusFilter()"
+      styleClass="status-filter"
+    />
+    <p-button label="Search" icon="pi pi-search" (onClick)="onSearch()" severity="secondary" />
+  </div>
+
+  <!-- Data Table -->
+  <p-table
+    [value]="leads"
+    [loading]="loading"
+    [paginator]="true"
+    [rows]="rows"
+    [totalRecords]="totalRecords"
+    [lazy]="true"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    (onLazyLoad)="onPageChange($event)"
+    styleClass="p-datatable-striped"
+  >
+    <ng-template #header>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Company</th>
+        <th>Status</th>
+        <th>Owner</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-lead>
+      <tr>
+        <td>{{ lead.firstName }} {{ lead.lastName }}</td>
+        <td>{{ lead.email }}</td>
+        <td>{{ lead.phone }}</td>
+        <td>{{ lead.companyName || '-' }}</td>
+        <td>
+          <p-tag [value]="lead.statusName || 'Unknown'" [severity]="getStatusSeverity(lead.statusName)" />
+        </td>
+        <td>{{ lead.ownerName || '-' }}</td>
+        <td>{{ lead.createdAt | date:'shortDate' }}</td>
+        <td>
+          <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(lead)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8" class="text-center">No leads found.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- Create Lead Dialog -->
+<p-dialog
+  header="Create Lead"
+  [(visible)]="showCreateDialog"
+  [modal]="true"
+  [style]="{ width: '550px' }"
+>
+  @if (createError) {
+    <p-message severity="error" [text]="createError" styleClass="w-full mb-3" />
+  }
+
+  <div class="dialog-form">
+    <div class="form-row">
+      <div class="field">
+        <label>First Name *</label>
+        <input type="text" pInputText [(ngModel)]="newLead.firstName" class="w-full" />
+      </div>
+      <div class="field">
+        <label>Last Name *</label>
+        <input type="text" pInputText [(ngModel)]="newLead.lastName" class="w-full" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" pInputText [(ngModel)]="newLead.email" class="w-full" />
+      </div>
+      <div class="field">
+        <label>Phone</label>
+        <input type="text" pInputText [(ngModel)]="newLead.phone" class="w-full" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Title</label>
+      <input type="text" pInputText [(ngModel)]="newLead.title" class="w-full" />
+    </div>
+
+    <div class="field">
+      <label>Source</label>
+      <p-select [(ngModel)]="newLead.sourceId" [options]="sourceOptions" placeholder="Select Source" styleClass="w-full" />
+    </div>
+
+    <div class="field">
+      <label>Notes</label>
+      <textarea pTextarea [(ngModel)]="newLead.notes" [rows]="3" class="w-full"></textarea>
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" (onClick)="showCreateDialog = false" />
+    <p-button label="Create" (onClick)="createLead()" />
+  </ng-template>
+</p-dialog>
