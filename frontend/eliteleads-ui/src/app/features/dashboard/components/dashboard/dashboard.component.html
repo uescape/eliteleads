@@ -1,1 +1,96 @@
-<p>Dashboard works! (placeholder)</p>
+@if (loading) {
+  <div class="dashboard-loading">Loading dashboard...</div>
+}
+
+@if (dashboard) {
+  <div class="dashboard">
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <span class="card-icon pi pi-users"></span>
+          <div>
+            <div class="card-value">{{ dashboard.totalLeads }}</div>
+            <div class="card-label">Total Leads</div>
+          </div>
+        </div>
+      </p-card>
+
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <span class="card-icon pi pi-building"></span>
+          <div>
+            <div class="card-value">{{ dashboard.totalCompanies }}</div>
+            <div class="card-label">Companies</div>
+          </div>
+        </div>
+      </p-card>
+
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <span class="card-icon pi pi-user"></span>
+          <div>
+            <div class="card-value">{{ dashboard.totalUsers }}</div>
+            <div class="card-label">Active Users</div>
+          </div>
+        </div>
+      </p-card>
+
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <span class="card-icon pi pi-chart-line"></span>
+          <div>
+            <div class="card-value">{{ dashboard.newLeadsThisMonth }}</div>
+            <div class="card-label">New This Month</div>
+          </div>
+        </div>
+      </p-card>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      @if (statusChartData) {
+        <p-card header="Leads by Status" styleClass="chart-card">
+          <p-chart type="doughnut" [data]="statusChartData" [options]="chartOptions" [style]="{ width: '100%', maxWidth: '300px', margin: '0 auto' }" />
+        </p-card>
+      }
+
+      @if (sourceChartData) {
+        <p-card header="Leads by Source" styleClass="chart-card">
+          <p-chart type="doughnut" [data]="sourceChartData" [options]="chartOptions" [style]="{ width: '100%', maxWidth: '300px', margin: '0 auto' }" />
+        </p-card>
+      }
+    </div>
+
+    <!-- Recent Leads -->
+    <p-card header="Recent Leads" styleClass="recent-card">
+      <p-table [value]="dashboard.recentLeads" styleClass="p-datatable-sm p-datatable-striped">
+        <ng-template #header>
+          <tr>
+            <th>Name</th>
+            <th>Company</th>
+            <th>Status</th>
+            <th>Created</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-lead>
+          <tr>
+            <td>
+              <a [routerLink]="['/leads']">{{ lead.fullName }}</a>
+            </td>
+            <td>{{ lead.companyName || '-' }}</td>
+            <td>
+              <p-tag [value]="lead.statusName || 'Unknown'" [severity]="getStatusSeverity(lead.statusName)" />
+            </td>
+            <td>{{ lead.createdAt | date:'shortDate' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="4" class="text-center">No leads yet.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-card>
+  </div>
+}
