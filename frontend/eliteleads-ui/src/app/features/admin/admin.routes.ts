@@ -4,5 +4,9 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () => import('./components/admin-dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent)
+  },
+  {
+    path: 'users',
+    loadComponent: () => import('./components/user-list/user-list.component').then(m => m.UserListComponent)
   }
 ];

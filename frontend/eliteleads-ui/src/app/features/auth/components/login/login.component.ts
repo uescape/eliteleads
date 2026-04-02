@@ -19,10 +19,10 @@ import { AuthService } from '../../../../core/services/auth.service';
     PasswordModule,
     ButtonModule,
     CheckboxModule,
-    MessageModule
+    MessageModule,
   ],
   templateUrl: './login.component.html',
-  styleUrl: './login.component.scss'
+  styleUrl: './login.component.scss',
 })
 export class LoginComponent {
   email = '';
@@ -32,7 +32,7 @@ export class LoginComponent {
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
   ) {}
 
   onLogin(): void {
@@ -44,19 +44,22 @@ export class LoginComponent {
     this.loading = true;
     this.errorMessage = '';
 
-    this.authService.login({ email: this.email, password: this.password }).subscribe({
-      next: (response) => {
-        this.loading = false;
-        if (response.success) {
-          this.router.navigate(['/dashboard']);
-        } else {
-          this.errorMessage = response.message;
-        }
-      },
-      error: (err) => {
-        this.loading = false;
-        this.errorMessage = err.error?.message || 'Login failed. Please try again.';
-      }
-    });
+    this.authService
+      .login({ email: this.email, password: this.password })
+      .subscribe({
+        next: (response) => {
+          this.loading = false;
+          if (response.success) {
+            this.router.navigate(['/dashboard']);
+          } else {
+            this.errorMessage = response.message;
+          }
+        },
+        error: (err) => {
+          this.loading = false;
+          this.errorMessage =
+            err.error?.message || 'Login failed. Please try again.';
+        },
+      });
   }
 }
