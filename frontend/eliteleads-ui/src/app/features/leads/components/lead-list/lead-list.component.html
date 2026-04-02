@@ -4,7 +4,11 @@
 <div class="leads-page">
   <div class="page-header">
     <h2>Leads</h2>
-    <p-button label="New Lead" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+    <div class="header-actions">
+      <p-button label="Export" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="exportLeads()" />
+      <p-button label="Import" icon="pi pi-upload" severity="secondary" [outlined]="true" (onClick)="openImportDialog()" />
+      <p-button label="New Lead" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+    </div>
   </div>
 
   <!-- Filters -->
@@ -130,5 +134,47 @@
   <ng-template #footer>
     <p-button label="Cancel" severity="secondary" (onClick)="showCreateDialog = false" />
     <p-button label="Create" (onClick)="createLead()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Import Dialog -->
+<p-dialog
+  header="Import Leads"
+  [(visible)]="showImportDialog"
+  [modal]="true"
+  [style]="{ width: '500px' }"
+>
+  <div class="dialog-form">
+    <div class="field">
+      <p-button label="Download Template" icon="pi pi-file-excel" severity="secondary" [outlined]="true" (onClick)="downloadTemplate()" />
+    </div>
+
+    <div class="field">
+      <label>Select Excel File</label>
+      <p-fileUpload
+        mode="basic"
+        chooseLabel="Choose File"
+        accept=".xlsx,.xls"
+        [auto]="false"
+        (onSelect)="onImportFileSelect($event)"
+        styleClass="w-full"
+      />
+    </div>
+
+    @if (importResult) {
+      <div class="import-results">
+        @if (importResult.successCount > 0) {
+          <p-message severity="success" [text]="importResult.successCount + ' leads imported successfully'" styleClass="w-full mb-2" />
+        }
+        @for (error of importResult.errors; track error) {
+          <p-message severity="error" [text]="error" styleClass="w-full mb-1" />
+        }
+      </div>
+    }
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Close" severity="secondary" (onClick)="showImportDialog = false" />
+    <p-button label="Import" icon="pi pi-upload" (onClick)="importLeads()" [disabled]="!importFile || importing" [loading]="importing" />
   </ng-template>
 </p-dialog>

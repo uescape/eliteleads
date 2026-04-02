@@ -306,6 +306,70 @@ public class LeadService : ILeadService
         return result;
     }
 
+    public async Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search)
+    {
+        var query = _context.Leads
+            .Include(l => l.Company)
+            .Include(l => l.Status)
+            .Include(l => l.Source)
+            .Include(l => l.Owner)
+            .Where(l => l.IsDeleted != true)
+            .AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(search.Search))
+        {
+            var term = search.Search.ToLower();
+            query = query.Where(l =>
+                (l.FirstName != null && l.FirstName.ToLower().Contains(term)) ||
+                (l.LastName != null && l.LastName.ToLower().Contains(term)) ||
+                (l.Email != null && l.Email.ToLower().Contains(term)));
+        }
+
+        if (search.StatusId.HasValue)
+            query = query.Where(l => l.StatusId == search.StatusId.Value);
+
+        if (search.OwnerId.HasValue)
+            query = query.Where(l => l.OwnerId == search.OwnerId.Value);
+
+        var leads = await query.OrderBy(l => l.LastName).ThenBy(l => l.FirstName).ToListAsync();
+
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add("Leads");
+
+        string[] headers = { "First Name", "Last Name", "Email", "Phone", "Title",
+            "Company", "Status", "Source", "Owner", "Created" };
+
+        for (int i = 0; i < headers.Length; i++)
+        {
+            var cell = ws.Cell(1, i + 1);
+            cell.Value = headers[i];
+            cell.Style.Font.Bold = true;
+            cell.Style.Fill.BackgroundColor = XLColor.AliceBlue;
+            cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        }
+
+        for (int r = 0; r < leads.Count; r++)
+        {
+            var l = leads[r];
+            ws.Cell(r + 2, 1).Value = l.FirstName;
+            ws.Cell(r + 2, 2).Value = l.LastName;
+            ws.Cell(r + 2, 3).Value = l.Email;
+            ws.Cell(r + 2, 4).Value = l.Phone;
+            ws.Cell(r + 2, 5).Value = l.Title;
+            ws.Cell(r + 2, 6).Value = l.Company?.CompanyName;
+            ws.Cell(r + 2, 7).Value = l.Status?.StatusName;
+            ws.Cell(r + 2, 8).Value = l.Source?.SourceName;
+            ws.Cell(r + 2, 9).Value = l.Owner?.FullName;
+            ws.Cell(r + 2, 10).Value = l.CreatedAt?.ToString("yyyy-MM-dd");
+        }
+
+        ws.Columns().AdjustToContents();
+
+        await using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return stream.ToArray();
+    }
+
     private static LeadResponseDto MapToDto(Lead l)
     {
         return new LeadResponseDto

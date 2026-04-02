@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import {
   Lead, CreateLeadRequest, UpdateLeadRequest, LeadSearchParams,
-  PagedResult, LeadStatus, LeadSource
+  PagedResult, LeadStatus, LeadSource, ImportResult
 } from '../models/lead.model';
 
 @Injectable({ providedIn: 'root' })
@@ -55,5 +55,23 @@ export class LeadService {
 
   getSources(): Observable<ApiResponse<LeadSource[]>> {
     return this.http.get<ApiResponse<LeadSource[]>>(`${this.apiUrl}/sources`);
+  }
+
+  downloadTemplate(): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/import/template`, { responseType: 'blob' });
+  }
+
+  importLeads(file: File): Observable<ApiResponse<ImportResult>> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ApiResponse<ImportResult>>(`${this.apiUrl}/import`, formData);
+  }
+
+  exportLeads(params: LeadSearchParams): Observable<Blob> {
+    let httpParams = new HttpParams();
+    if (params.search) httpParams = httpParams.set('search', params.search);
+    if (params.statusId) httpParams = httpParams.set('statusId', params.statusId.toString());
+    if (params.ownerId) httpParams = httpParams.set('ownerId', params.ownerId.toString());
+    return this.http.get(`${this.apiUrl}/export`, { params: httpParams, responseType: 'blob' });
   }
 }

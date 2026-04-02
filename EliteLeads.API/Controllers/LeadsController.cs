@@ -93,6 +93,15 @@ public class LeadsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto search)
+    {
+        var bytes = await _leadService.ExportLeadsToExcelAsync(search);
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"EliteLeads_Export_{DateTime.UtcNow:yyyyMMdd}.xlsx");
+    }
+
     [HttpGet("import/template")]
     public async Task<IActionResult> DownloadTemplate()
     {

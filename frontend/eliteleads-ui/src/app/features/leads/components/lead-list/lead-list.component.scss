@@ -13,6 +13,11 @@
     font-size: 1.5rem;
     font-weight: 700;
   }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
 }
 
 .filters {

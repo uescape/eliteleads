@@ -76,3 +76,8 @@ export interface LeadSource {
   sourceName: string;
   description?: string;
 }
+
+export interface ImportResult {
+  successCount: number;
+  errors: string[];
+}

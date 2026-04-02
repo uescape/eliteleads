@@ -12,8 +12,9 @@ import { MessageModule } from 'primeng/message';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { FileUploadModule } from 'primeng/fileupload';
 import { LeadService } from '../../../../core/services/lead.service';
-import { Lead, CreateLeadRequest, LeadStatus, LeadSource } from '../../../../core/models/lead.model';
+import { Lead, CreateLeadRequest, LeadStatus, LeadSource, ImportResult } from '../../../../core/models/lead.model';
 
 @Component({
   selector: 'app-lead-list',
@@ -29,7 +30,8 @@ import { Lead, CreateLeadRequest, LeadStatus, LeadSource } from '../../../../cor
     TextareaModule,
     MessageModule,
     ToastModule,
-    ConfirmDialogModule
+    ConfirmDialogModule,
+    FileUploadModule
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './lead-list.component.html',
@@ -52,6 +54,11 @@ export class LeadListComponent implements OnInit {
   newLead: CreateLeadRequest = { firstName: '', lastName: '', isPublic: false };
   sourceOptions: { label: string; value: number }[] = [];
   createError = '';
+
+  showImportDialog = false;
+  importFile: File | null = null;
+  importing = false;
+  importResult: ImportResult | null = null;
 
   constructor(
     private leadService: LeadService,
@@ -171,5 +178,64 @@ export class LeadListComponent implements OnInit {
       case 'lost': return 'danger';
       default: return 'secondary';
     }
+  }
+
+  downloadTemplate(): void {
+    this.leadService.downloadTemplate().subscribe({
+      next: (blob) => this.downloadBlob(blob, 'EliteLeads_Import_Template.xlsx'),
+      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to download template' })
+    });
+  }
+
+  exportLeads(): void {
+    this.leadService.exportLeads({
+      search: this.searchTerm || undefined,
+      statusId: this.selectedStatusId || undefined
+    }).subscribe({
+      next: (blob) => this.downloadBlob(blob, `EliteLeads_Export_${new Date().toISOString().slice(0, 10)}.xlsx`),
+      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to export leads' })
+    });
+  }
+
+  openImportDialog(): void {
+    this.importFile = null;
+    this.importResult = null;
+    this.showImportDialog = true;
+  }
+
+  onImportFileSelect(event: any): void {
+    this.importFile = event.files?.[0] || null;
+  }
+
+  importLeads(): void {
+    if (!this.importFile) return;
+    this.importing = true;
+    this.importResult = null;
+    this.leadService.importLeads(this.importFile).subscribe({
+      next: (res) => {
+        this.importing = false;
+        this.importResult = res.data!;
+        this.loadLeads();
+        if (this.importResult.successCount > 0) {
+          this.messageService.add({
+            severity: 'success', summary: 'Import Complete',
+            detail: `${this.importResult.successCount} leads imported`
+          });
+        }
+      },
+      error: (err) => {
+        this.importing = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Import failed' });
+      }
+    });
+  }
+
+  private downloadBlob(blob: Blob, filename: string): void {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.URL.revokeObjectURL(url);
   }
 }

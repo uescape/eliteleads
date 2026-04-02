@@ -15,6 +15,7 @@ public interface ILeadService
     Task<ApiResponse<List<LeadSourceDto>>> GetSourcesAsync();
     Task<byte[]> GenerateImportTemplate();
     Task<ImportResultDto> ImportLeadsFromExcelAsync(Stream fileStream, long currentUserId, long? agencyId);
+    Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search);
 }
 
 public class LeadStatusDto
