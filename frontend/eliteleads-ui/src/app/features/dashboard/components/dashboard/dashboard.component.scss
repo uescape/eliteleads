@@ -114,12 +114,20 @@
   font-weight: 600;
   color: #16a34a;
 
+  :host-context(.dark-mode) & {
+    color: #4ade80;
+  }
+
   i {
     font-size: 0.75rem;
   }
 
   &.positive {
     color: #dc2626;
+
+    :host-context(.dark-mode) & {
+      color: #f87171;
+    }
   }
 }
 
