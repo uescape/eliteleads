@@ -106,6 +106,15 @@
         }
       </div>
       <div class="topbar-right">
+        <p-button
+          [icon]="themeService.activeMode() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"
+          [rounded]="true"
+          [text]="true"
+          (onClick)="toggleMode()"
+          styleClass="mode-toggle-btn"
+          [pTooltip]="themeService.activeMode() === 'dark' ? 'Switch to Light' : 'Switch to Dark'"
+          tooltipPosition="bottom"
+        />
         <button class="profile-trigger-btn" (click)="profileMenu.toggle($event)">
           <span class="profile-avatar">{{ getUserInitials() }}</span>
           @if (!isMobile && currentUser) {
