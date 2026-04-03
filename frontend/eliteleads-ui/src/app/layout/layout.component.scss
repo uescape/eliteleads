@@ -159,16 +159,10 @@
   }
 
   &.active {
-    border-color: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.95);
     transform: scale(1.15);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
   }
-}
-
-// Slate theme (light sidebar) swatch active state
-:host-context(.el-theme-slate) .theme-swatch.active {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3);
 }
 
 // ── Main area ───────────────────────────────────────────────────────────
@@ -224,7 +218,7 @@
   transition: background 0.15s ease;
 
   &:hover {
-    background: var(--p-surface-100, #f3f4f6);
+    background: rgba(128, 128, 128, 0.1);
   }
 }
 
@@ -245,12 +239,22 @@
 .user-name {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--p-text-color, #1f2937);
+  color: var(--el-topbar-text, #1e293b);
 }
 
 .profile-chevron {
   font-size: 0.75rem;
-  color: var(--p-text-muted-color, #6b7280);
+  color: var(--el-topbar-text, #1e293b);
+  opacity: 0.5;
+}
+
+// ── Mode toggle ─────────────────────────────────────────────────────────────
+:host ::ng-deep .mode-toggle-btn.p-button {
+  color: var(--el-topbar-text, #1e293b) !important;
+
+  &:hover {
+    background: rgba(128, 128, 128, 0.1) !important;
+  }
 }
 
 // ── Content ─────────────────────────────────────────────────────────────
