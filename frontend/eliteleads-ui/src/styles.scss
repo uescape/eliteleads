@@ -21,11 +21,19 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color: var(--el-content-text, #1e293b);
 }
 
 // Apply Inter to all PrimeNG components
 body .p-component {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+// Inputs adapt background in dark mode
+.p-inputtext,
+.p-textarea,
+.p-select .p-select-label {
+  background: var(--el-input-bg, #ffffff) !important;
 }
 
 // ── Scrollbar ───────────────────────────────────────────────────────────
