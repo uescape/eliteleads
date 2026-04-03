@@ -11,9 +11,12 @@ import { TextareaModule } from 'primeng/textarea';
 import { MessageModule } from 'primeng/message';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CompanyService } from '../../../../core/services/company.service';
+import { LookupService } from '../../../../core/services/lookup.service';
 import { Company, CreateCompanyRequest } from '../../../../core/models/company.model';
+import { Lookup } from '../../../../core/models/lookup.model';
 
 @Component({
   selector: 'app-company-list',
@@ -29,7 +32,8 @@ import { Company, CreateCompanyRequest } from '../../../../core/models/company.m
     TextareaModule,
     MessageModule,
     ToastModule,
-    ConfirmDialogModule
+    ConfirmDialogModule,
+    SelectModule
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './company-list.component.html',
@@ -43,18 +47,38 @@ export class CompanyListComponent implements OnInit {
   page = 1;
   searchTerm = '';
 
+  industries: Lookup[] = [];
+  industryOptions: { label: string; value: string }[] = [];
+  countryOptions: { label: string; value: string }[] = [];
+
   showCreateDialog = false;
   newCompany: CreateCompanyRequest = { companyName: '' };
   createError = '';
 
   constructor(
     private companyService: CompanyService,
+    private lookupService: LookupService,
     private confirmationService: ConfirmationService,
     private messageService: MessageService
   ) {}
 
   ngOnInit(): void {
     this.loadCompanies();
+    this.loadLookups();
+  }
+
+  loadLookups(): void {
+    this.lookupService.getByTypeCode('INDUSTRY').subscribe({
+      next: (res) => {
+        this.industries = res.data || [];
+        this.industryOptions = this.industries.map(i => ({ label: i.displayText, value: i.displayText }));
+      }
+    });
+    this.lookupService.getByTypeCode('COUNTRY').subscribe({
+      next: (res) => {
+        this.countryOptions = (res.data || []).map(c => ({ label: c.displayText, value: c.displayText }));
+      }
+    });
   }
 
   loadCompanies(): void {

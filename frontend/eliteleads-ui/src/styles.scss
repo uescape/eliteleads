@@ -1,8 +1,52 @@
 @use "primeicons/primeicons.css";
 
+// ── Global Reset & Typography ──────────────────────────────────────────
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 html, body {
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: var(--font-family);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// ── Scrollbar Styling ──────────────────────────────────────────────────
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 3px;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.25);
+  }
+}
+
+// ── Utility Classes ────────────────────────────────────────────────────
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+
+// ── PrimeNG Overrides for Inter font ───────────────────────────────────
+body .p-component {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+// ── Responsive table wrapper ───────────────────────────────────────────
+.p-datatable {
+  @media (max-width: 768px) {
+    font-size: 0.8125rem;
+  }
 }

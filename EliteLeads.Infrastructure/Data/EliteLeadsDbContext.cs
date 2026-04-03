@@ -36,6 +36,8 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<LeadSource> LeadSources { get; set; }
 
+        public virtual DbSet<Lookup> Lookups { get; set; }
+
         public virtual DbSet<LeadStatus> LeadStatuses { get; set; }
 
         public virtual DbSet<Menu> Menus { get; set; }
@@ -457,6 +459,37 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.Role).WithMany(p => p.RoleMenus)
                     .HasForeignKey(d => d.RoleId)
                     .HasConstraintName("FkRoleMenusRoles");
+            });
+
+            builder.Entity<Lookup>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.ToTable("Lookups");
+
+                entity.HasIndex(e => e.TypeCode, "IdxLookupsTypeCode");
+                entity.HasIndex(e => new { e.TypeCode, e.DisplayText }, "IdxLookupsTypeDisplay");
+
+                entity.Property(e => e.TypeCode).HasMaxLength(50).IsUnicode(false).IsRequired();
+                entity.Property(e => e.SubTypeCode).HasMaxLength(50).IsUnicode(false);
+                entity.Property(e => e.DisplayText).HasMaxLength(255).IsRequired();
+                entity.Property(e => e.ValueText).HasMaxLength(500);
+                entity.Property(e => e.Description).HasColumnType("text");
+                entity.Property(e => e.CustomParam).HasMaxLength(500);
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
+                entity.Property(e => e.CreatedOn).HasDefaultValueSql("(getdate())");
+
+                entity.HasOne(d => d.Parent).WithMany(d => d.Children)
+                    .HasForeignKey(d => d.ParentId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FkLookupsParent");
+
+                entity.HasOne(d => d.CreatedByNavigation).WithMany()
+                    .HasForeignKey(d => d.CreatedBy)
+                    .HasConstraintName("FkLookupsCreatedBy");
+
+                entity.HasOne(d => d.ModifiedByNavigation).WithMany()
+                    .HasForeignKey(d => d.ModifiedBy)
+                    .HasConstraintName("FkLookupsModifiedBy");
             });
 
             builder.Entity<SavedSearch>(entity =>

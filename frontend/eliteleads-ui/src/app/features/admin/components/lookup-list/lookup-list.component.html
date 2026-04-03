@@ -1,0 +1,126 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="lookup-page">
+  <div class="page-header">
+    <h2>Lookup Management</h2>
+    <p-button label="New Lookup" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+  </div>
+
+  <!-- Type Code Filter -->
+  <div class="filters">
+    <p-select
+      [(ngModel)]="selectedTypeCode"
+      [options]="typeCodeOptions"
+      placeholder="Select Type"
+      (onChange)="onTypeCodeChange()"
+      styleClass="type-filter"
+    />
+  </div>
+
+  <!-- Data Table -->
+  <p-table
+    [value]="lookups"
+    [loading]="loading"
+    styleClass="p-datatable-striped p-datatable-sm"
+    [paginator]="true"
+    [rows]="20"
+    [rowsPerPageOptions]="[10, 20, 50]"
+  >
+    <ng-template #header>
+      <tr>
+        <th>Display Text</th>
+        <th>Value</th>
+        <th class="hide-mobile">Sub Type</th>
+        <th class="hide-mobile">Description</th>
+        <th>Active</th>
+        <th>Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>{{ item.displayText }}</td>
+        <td>{{ item.valueText || '-' }}</td>
+        <td class="hide-mobile">{{ item.subTypeCode || '-' }}</td>
+        <td class="hide-mobile">{{ item.description || '-' }}</td>
+        <td>
+          <p-tag [value]="item.isActive ? 'Active' : 'Inactive'" [severity]="item.isActive ? 'success' : 'danger'" />
+        </td>
+        <td>
+          <div class="action-btns">
+            <p-button icon="pi pi-pencil" severity="info" [rounded]="true" [text]="true" (onClick)="openEditDialog(item)" />
+            <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(item)" />
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="text-center">
+          @if (selectedTypeCode) {
+            No lookups found for this type.
+          } @else {
+            Select a type code to view lookups.
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- Create/Edit Dialog -->
+<p-dialog
+  [header]="isEditMode ? 'Edit Lookup' : 'Create Lookup'"
+  [(visible)]="showDialog"
+  [modal]="true"
+  [style]="{ width: '500px' }"
+  [breakpoints]="{ '576px': '95vw' }"
+>
+  @if (dialogError) {
+    <p-message severity="error" [text]="dialogError" styleClass="w-full mb-3" />
+  }
+
+  <div class="dialog-form">
+    <div class="form-row">
+      <div class="field">
+        <label>Type Code *</label>
+        <input type="text" pInputText [(ngModel)]="formData.typeCode" class="w-full" [disabled]="isEditMode" />
+      </div>
+      <div class="field">
+        <label>Sub Type Code</label>
+        <input type="text" pInputText [(ngModel)]="formData.subTypeCode" class="w-full" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label>Display Text *</label>
+        <input type="text" pInputText [(ngModel)]="formData.displayText" class="w-full" />
+      </div>
+      <div class="field">
+        <label>Value Text</label>
+        <input type="text" pInputText [(ngModel)]="formData.valueText" class="w-full" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Description</label>
+      <input type="text" pInputText [(ngModel)]="formData.description" class="w-full" />
+    </div>
+
+    <div class="field">
+      <label>Custom Param</label>
+      <input type="text" pInputText [(ngModel)]="formData.customParam" class="w-full" />
+    </div>
+
+    <div class="field">
+      <label>Active</label>
+      <p-toggleSwitch [(ngModel)]="formData.isActive" />
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" (onClick)="showDialog = false" />
+    <p-button [label]="isEditMode ? 'Update' : 'Create'" (onClick)="saveLookup()" />
+  </ng-template>
+</p-dialog>

@@ -100,7 +100,7 @@
     <div class="form-row">
       <div class="field">
         <label>Industry</label>
-        <input type="text" pInputText [(ngModel)]="newCompany.industry" class="w-full" />
+        <p-select [(ngModel)]="newCompany.industry" [options]="industryOptions" placeholder="Select Industry" [filter]="true" styleClass="w-full" />
       </div>
       <div class="field">
         <label>Phone</label>
@@ -142,7 +142,7 @@
       </div>
       <div class="field">
         <label>Country</label>
-        <input type="text" pInputText [(ngModel)]="newCompany.country" class="w-full" />
+        <p-select [(ngModel)]="newCompany.country" [options]="countryOptions" placeholder="Select Country" [filter]="true" styleClass="w-full" />
       </div>
     </div>
 

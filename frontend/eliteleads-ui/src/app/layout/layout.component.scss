@@ -4,17 +4,18 @@
   overflow: hidden;
 }
 
+// ── Sidebar ────────────────────────────────────────────────────────────
 .sidebar {
-  width: 240px;
-  background: #1e293b;
+  width: 250px;
+  background: var(--el-sidebar-bg, #1e293b);
   color: #fff;
   display: flex;
   flex-direction: column;
-  transition: width 0.2s ease;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink: 0;
 
   .sidebar-collapsed & {
-    width: 64px;
+    width: 68px;
   }
 }
 
@@ -22,17 +23,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  min-height: 56px;
 
   .brand {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
+    letter-spacing: -0.025em;
     white-space: nowrap;
   }
 
   :host ::ng-deep .toggle-btn {
-    color: #fff !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+    &:hover { color: #fff !important; }
   }
 }
 
@@ -46,60 +50,206 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  color: rgba(255, 255, 255, 0.7);
+  padding: 0.625rem 0.875rem;
+  color: var(--el-sidebar-text, rgba(255, 255, 255, 0.7));
   text-decoration: none;
   border-radius: 8px;
-  transition: background 0.15s, color 0.15s;
+  transition: all 0.15s ease;
   white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 2px;
 
   i {
     font-size: 1.1rem;
     width: 1.25rem;
     text-align: center;
+    flex-shrink: 0;
   }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.08);
     color: #fff;
   }
 
   &.active {
-    background: rgba(255, 255, 255, 0.15);
+    background: var(--el-sidebar-active, rgba(255, 255, 255, 0.15));
     color: #fff;
     font-weight: 600;
   }
 }
 
+.sidebar-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.theme-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.theme-swatches {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.theme-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+
+  &:hover {
+    transform: scale(1.15);
+  }
+
+  &.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  }
+}
+
+// ── Main Area ──────────────────────────────────────────────────────────
 .main-area {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-width: 0;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-  background: #fff;
+  padding: 0 1.25rem;
+  height: 56px;
+  border-bottom: 1px solid var(--surface-border, #e2e8f0);
+  background: var(--el-topbar-bg, #fff);
+  flex-shrink: 0;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .topbar-brand {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
+}
 
-  .user-name {
-    font-weight: 500;
-    font-size: 0.875rem;
+// Profile trigger
+:host ::ng-deep .profile-trigger {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  padding: 0.375rem 0.5rem !important;
+  border-radius: 8px !important;
+
+  &:hover {
+    background: var(--surface-hover, rgba(0, 0, 0, 0.04)) !important;
   }
+}
+
+.profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--el-primary, #3B82F6);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.user-name {
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--text-color, #333);
+}
+
+.profile-chevron {
+  font-size: 0.75rem;
+  color: var(--text-color-secondary, #666);
 }
 
 .content {
   flex: 1;
   overflow-y: auto;
-  background: #f8fafc;
+  background: var(--el-content-bg, #f8fafc);
+}
+
+// ── Mobile Sidebar ─────────────────────────────────────────────────────
+.mobile-brand {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-color);
+}
+
+:host ::ng-deep .mobile-drawer {
+  .p-drawer-content {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+}
+
+.mobile-nav {
+  flex: 1;
+  padding: 0.5rem;
+
+  .nav-item {
+    color: var(--text-color-secondary, #666);
+
+    &:hover {
+      background: var(--surface-hover, rgba(0, 0, 0, 0.04));
+      color: var(--text-color, #333);
+    }
+
+    &.active {
+      background: color-mix(in srgb, var(--el-primary, #3B82F6) 12%, transparent);
+      color: var(--el-primary, #3B82F6);
+    }
+  }
+
+  .theme-label {
+    color: var(--text-color-secondary, #666);
+  }
+
+  .theme-swatch.active {
+    border-color: var(--text-color, #333);
+  }
+}
+
+// ── Mobile responsive ──────────────────────────────────────────────────
+.mobile {
+  .sidebar { display: none; }
+}
+
+@media (max-width: 991px) {
+  .sidebar { display: none !important; }
 }

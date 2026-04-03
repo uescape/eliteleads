@@ -8,5 +8,9 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: 'users',
     loadComponent: () => import('./components/user-list/user-list.component').then(m => m.UserListComponent)
+  },
+  {
+    path: 'lookups',
+    loadComponent: () => import('./components/lookup-list/lookup-list.component').then(m => m.LookupListComponent)
   }
 ];

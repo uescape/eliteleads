@@ -1,39 +1,110 @@
-<div class="app-layout" [class.sidebar-collapsed]="sidebarCollapsed">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="sidebar-header">
+<div class="app-layout" [class.sidebar-collapsed]="sidebarCollapsed" [class.mobile]="isMobile">
+  <!-- Desktop Sidebar -->
+  @if (!isMobile) {
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        @if (!sidebarCollapsed) {
+          <span class="brand">EliteLeads</span>
+        }
+        <p-button
+          [icon]="sidebarCollapsed ? 'pi pi-angle-right' : 'pi pi-angle-left'"
+          [rounded]="true"
+          [text]="true"
+          (onClick)="toggleSidebar()"
+          styleClass="toggle-btn"
+        />
+      </div>
+      <nav class="sidebar-nav">
+        @for (item of menuItems; track item.label) {
+          <a [routerLink]="item.routerLink" routerLinkActive="active" class="nav-item">
+            <i [class]="item.icon"></i>
+            @if (!sidebarCollapsed) {
+              <span>{{ item.label }}</span>
+            }
+          </a>
+        }
+      </nav>
+      <!-- Theme selector at bottom -->
       @if (!sidebarCollapsed) {
-        <span class="brand">EliteLeads</span>
+        <div class="sidebar-footer">
+          <label class="theme-label">Theme</label>
+          <div class="theme-swatches">
+            @for (theme of themes; track theme.key) {
+              <button
+                class="theme-swatch"
+                [class.active]="selectedTheme.key === theme.key"
+                [style.background]="theme.primary"
+                [pTooltip]="theme.label"
+                tooltipPosition="top"
+                (click)="onThemeChange(theme)"
+              ></button>
+            }
+          </div>
+        </div>
       }
-      <p-button
-        [icon]="sidebarCollapsed ? 'pi pi-angle-right' : 'pi pi-angle-left'"
-        [rounded]="true"
-        [text]="true"
-        (onClick)="toggleSidebar()"
-        styleClass="toggle-btn"
-      />
-    </div>
-    <nav class="sidebar-nav">
+    </aside>
+  }
+
+  <!-- Mobile Sidebar (overlay) -->
+  <p-drawer
+    [(visible)]="mobileSidebarVisible"
+    [modal]="true"
+    [style]="{ width: '280px' }"
+    styleClass="mobile-drawer"
+  >
+    <ng-template #header>
+      <span class="brand mobile-brand">EliteLeads</span>
+    </ng-template>
+    <nav class="sidebar-nav mobile-nav">
       @for (item of menuItems; track item.label) {
-        <a [routerLink]="item.routerLink" routerLinkActive="active" class="nav-item">
+        <a [routerLink]="item.routerLink" routerLinkActive="active" class="nav-item" (click)="onMobileNavClick()">
           <i [class]="item.icon"></i>
-          @if (!sidebarCollapsed) {
-            <span>{{ item.label }}</span>
-          }
+          <span>{{ item.label }}</span>
         </a>
       }
     </nav>
-  </aside>
+    <div class="sidebar-footer">
+      <label class="theme-label">Theme</label>
+      <div class="theme-swatches">
+        @for (theme of themes; track theme.key) {
+          <button
+            class="theme-swatch"
+            [class.active]="selectedTheme.key === theme.key"
+            [style.background]="theme.primary"
+            [pTooltip]="theme.label"
+            tooltipPosition="top"
+            (click)="onThemeChange(theme)"
+          ></button>
+        }
+      </div>
+    </div>
+  </p-drawer>
 
   <!-- Main Content -->
   <div class="main-area">
     <header class="topbar">
-      <div></div>
-      <div class="topbar-right">
-        @if (currentUser) {
-          <span class="user-name">{{ currentUser.fullName }}</span>
+      <div class="topbar-left">
+        @if (isMobile) {
+          <p-button icon="pi pi-bars" [rounded]="true" [text]="true" (onClick)="toggleSidebar()" />
+          <span class="brand topbar-brand">EliteLeads</span>
         }
-        <p-button icon="pi pi-sign-out" [rounded]="true" [text]="true" severity="secondary" (onClick)="logout()" pTooltip="Logout" />
+      </div>
+      <div class="topbar-right">
+        <!-- Profile context menu -->
+        <p-button
+          #profileBtn
+          [rounded]="true"
+          [text]="true"
+          (onClick)="profileMenu.toggle($event)"
+          styleClass="profile-trigger"
+        >
+          <span class="profile-avatar">{{ getUserInitials() }}</span>
+          @if (!isMobile && currentUser) {
+            <span class="user-name">{{ currentUser.fullName }}</span>
+          }
+          <i class="pi pi-chevron-down profile-chevron"></i>
+        </p-button>
+        <p-menu #profileMenu [model]="profileMenuItems" [popup]="true" />
       </div>
     </header>
     <main class="content">

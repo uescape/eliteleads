@@ -14,7 +14,9 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { FileUploadModule } from 'primeng/fileupload';
 import { LeadService } from '../../../../core/services/lead.service';
-import { Lead, CreateLeadRequest, LeadStatus, LeadSource, ImportResult } from '../../../../core/models/lead.model';
+import { LookupService } from '../../../../core/services/lookup.service';
+import { Lead, CreateLeadRequest, ImportResult } from '../../../../core/models/lead.model';
+import { Lookup } from '../../../../core/models/lookup.model';
 
 @Component({
   selector: 'app-lead-list',
@@ -45,8 +47,8 @@ export class LeadListComponent implements OnInit {
   page = 1;
   searchTerm = '';
 
-  statuses: LeadStatus[] = [];
-  sources: LeadSource[] = [];
+  statuses: Lookup[] = [];
+  sources: Lookup[] = [];
   selectedStatusId: number | null = null;
   statusOptions: { label: string; value: number | null }[] = [];
 
@@ -62,6 +64,7 @@ export class LeadListComponent implements OnInit {
 
   constructor(
     private leadService: LeadService,
+    private lookupService: LookupService,
     private confirmationService: ConfirmationService,
     private messageService: MessageService
   ) {}
@@ -94,22 +97,22 @@ export class LeadListComponent implements OnInit {
   }
 
   loadStatuses(): void {
-    this.leadService.getStatuses().subscribe({
+    this.lookupService.getByTypeCode('LEAD_STATUS').subscribe({
       next: (res) => {
         this.statuses = res.data || [];
         this.statusOptions = [
           { label: 'All Statuses', value: null },
-          ...this.statuses.map(s => ({ label: s.statusName, value: s.statusId }))
+          ...this.statuses.map(s => ({ label: s.displayText, value: s.id }))
         ];
       }
     });
   }
 
   loadSources(): void {
-    this.leadService.getSources().subscribe({
+    this.lookupService.getByTypeCode('LEAD_SOURCE').subscribe({
       next: (res) => {
         this.sources = res.data || [];
-        this.sourceOptions = this.sources.map(s => ({ label: s.sourceName, value: s.sourceId }));
+        this.sourceOptions = this.sources.map(s => ({ label: s.displayText, value: s.id }));
       }
     });
   }
