@@ -8,40 +8,64 @@
     <div class="summary-cards">
       <p-card styleClass="summary-card">
         <div class="card-content">
-          <span class="card-icon pi pi-users"></span>
-          <div>
+          <div class="card-icon-wrapper">
+            <span class="card-icon pi pi-users"></span>
+          </div>
+          <div class="card-details">
             <div class="card-value">{{ dashboard.totalLeads }}</div>
             <div class="card-label">Total Leads</div>
+            <div class="card-trend">
+              <i class="pi pi-arrow-up"></i>
+              <span>+12%</span>
+            </div>
           </div>
         </div>
       </p-card>
 
       <p-card styleClass="summary-card">
         <div class="card-content">
-          <span class="card-icon pi pi-building"></span>
-          <div>
+          <div class="card-icon-wrapper">
+            <span class="card-icon pi pi-building"></span>
+          </div>
+          <div class="card-details">
             <div class="card-value">{{ dashboard.totalCompanies }}</div>
             <div class="card-label">Companies</div>
+            <div class="card-trend">
+              <i class="pi pi-arrow-up"></i>
+              <span>+8%</span>
+            </div>
           </div>
         </div>
       </p-card>
 
       <p-card styleClass="summary-card">
         <div class="card-content">
-          <span class="card-icon pi pi-user"></span>
-          <div>
+          <div class="card-icon-wrapper">
+            <span class="card-icon pi pi-user"></span>
+          </div>
+          <div class="card-details">
             <div class="card-value">{{ dashboard.totalUsers }}</div>
             <div class="card-label">Active Users</div>
+            <div class="card-trend">
+              <i class="pi pi-arrow-up"></i>
+              <span>+5%</span>
+            </div>
           </div>
         </div>
       </p-card>
 
       <p-card styleClass="summary-card">
         <div class="card-content">
-          <span class="card-icon pi pi-chart-line"></span>
-          <div>
+          <div class="card-icon-wrapper">
+            <span class="card-icon pi pi-chart-line"></span>
+          </div>
+          <div class="card-details">
             <div class="card-value">{{ dashboard.newLeadsThisMonth }}</div>
             <div class="card-label">New This Month</div>
+            <div class="card-trend positive">
+              <i class="pi pi-arrow-up"></i>
+              <span>+24%</span>
+            </div>
           </div>
         </div>
       </p-card>

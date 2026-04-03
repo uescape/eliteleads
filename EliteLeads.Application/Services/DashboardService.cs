@@ -27,14 +27,14 @@ public class DashboardService : IDashboardService
 
         var leadsByStatus = await _context.Leads
             .Where(l => l.IsDeleted != true && l.Status != null)
-            .GroupBy(l => l.Status!.StatusName)
+            .GroupBy(l => l.Status!.DisplayText)
             .Select(g => new StatusCountDto { StatusName = g.Key, Count = g.Count() })
             .AsNoTracking()
             .ToListAsync();
 
         var leadsBySource = await _context.Leads
             .Where(l => l.IsDeleted != true && l.Source != null)
-            .GroupBy(l => l.Source!.SourceName)
+            .GroupBy(l => l.Source!.DisplayText)
             .Select(g => new SourceCountDto { SourceName = g.Key, Count = g.Count() })
             .AsNoTracking()
             .ToListAsync();
@@ -50,7 +50,7 @@ public class DashboardService : IDashboardService
                 LeadId = l.LeadId,
                 FullName = (l.FirstName ?? "") + " " + (l.LastName ?? ""),
                 CompanyName = l.Company != null ? l.Company.CompanyName : null,
-                StatusName = l.Status != null ? l.Status.StatusName : null,
+                StatusName = l.Status != null ? l.Status.DisplayText : null,
                 CreatedAt = l.CreatedAt
             })
             .AsNoTracking()

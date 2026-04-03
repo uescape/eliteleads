@@ -13,6 +13,6 @@ public class LeadRepository
     public async Task<IReadOnlyList<Lead>> GetByStatusAsync(long statusId)
     {
         return await _dbSet
-            .Where(l => l.Status.StatusId == statusId).ToListAsync();
+            .Where(l => l.Status.Id == statusId).ToListAsync();
     }
 }

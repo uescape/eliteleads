@@ -1,14 +1,21 @@
 @use "primeicons/primeicons.css";
 
-// ── Global Reset & Typography ──────────────────────────────────────────
-*, *::before, *::after {
+// ── Base reset ──────────────────────────────────────────────────────────
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   height: 100%;
+  background: var(--el-content-bg, #f0f4f8);
+}
+
+body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.5;
@@ -16,10 +23,15 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-// ── Scrollbar Styling ──────────────────────────────────────────────────
+// Apply Inter to all PrimeNG components
+body .p-component {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+// ── Scrollbar ───────────────────────────────────────────────────────────
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -27,26 +39,36 @@ html, body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(0, 0, 0, 0.18);
   border-radius: 3px;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.25);
+    background: rgba(0, 0, 0, 0.28);
   }
 }
 
-// ── Utility Classes ────────────────────────────────────────────────────
-.w-full { width: 100%; }
-.text-center { text-align: center; }
+.dark-mode ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
 
-// ── PrimeNG Overrides for Inter font ───────────────────────────────────
-body .p-component {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  &:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
 }
 
-// ── Responsive table wrapper ───────────────────────────────────────────
-.p-datatable {
+// ── Utilities ───────────────────────────────────────────────────────────
+.w-full {
+  width: 100%;
+}
+
+.text-center {
+  text-align: center;
+}
+
+// ── Page layout helpers ─────────────────────────────────────────────────
+.page-content {
+  padding: 1.5rem;
+
   @media (max-width: 768px) {
-    font-size: 0.8125rem;
+    padding: 1rem;
   }
 }

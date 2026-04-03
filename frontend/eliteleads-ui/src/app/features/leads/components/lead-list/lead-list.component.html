@@ -5,9 +5,9 @@
   <div class="page-header">
     <h2>Leads</h2>
     <div class="header-actions">
-      <p-button label="Export" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="exportLeads()" />
-      <p-button label="Import" icon="pi pi-upload" severity="secondary" [outlined]="true" (onClick)="openImportDialog()" />
-      <p-button label="New Lead" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+      <p-button label="Export" icon="pi pi-file-excel" severity="secondary" [outlined]="true" (onClick)="exportLeads()" />
+      <p-button label="Import" icon="pi pi-cloud-upload" severity="secondary" [outlined]="true" (onClick)="openImportDialog()" />
+      <p-button label="New Lead" icon="pi pi-plus-circle" (onClick)="openCreateDialog()" />
     </div>
   </div>
 
@@ -69,7 +69,7 @@
         <td>{{ lead.ownerName || '-' }}</td>
         <td>{{ lead.createdAt | date:'shortDate' }}</td>
         <td>
-          <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(lead)" />
+          <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(lead)" pTooltip="Delete Lead" />
         </td>
       </tr>
     </ng-template>
@@ -175,6 +175,6 @@
 
   <ng-template #footer>
     <p-button label="Close" severity="secondary" (onClick)="showImportDialog = false" />
-    <p-button label="Import" icon="pi pi-upload" (onClick)="importLeads()" [disabled]="!importFile || importing" [loading]="importing" />
+    <p-button label="Import" icon="pi pi-cloud-upload" (onClick)="importLeads()" [disabled]="!importFile || importing" [loading]="importing" />
   </ng-template>
 </p-dialog>

@@ -79,20 +79,6 @@ public class LeadsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("statuses")]
-    public async Task<IActionResult> GetStatuses()
-    {
-        var result = await _leadService.GetStatusesAsync();
-        return Ok(result);
-    }
-
-    [HttpGet("sources")]
-    public async Task<IActionResult> GetSources()
-    {
-        var result = await _leadService.GetSourcesAsync();
-        return Ok(result);
-    }
-
     [HttpGet("export")]
     public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto search)
     {

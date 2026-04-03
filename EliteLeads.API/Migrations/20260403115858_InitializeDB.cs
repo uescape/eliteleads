@@ -3,42 +3,14 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace EliteLeads.Infrastructure.Migrations
+namespace EliteLeads.API.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class InitializeDB : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "LeadSources",
-                columns: table => new
-                {
-                    SourceId = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    SourceName = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: false),
-                    Description = table.Column<string>(type: "text", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK__LeadSour__16E01919AE03F783", x => x.SourceId);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "LeadStatuses",
-                columns: table => new
-                {
-                    StatusId = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    StatusName = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: false),
-                    Description = table.Column<string>(type: "text", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK__LeadStat__C8EE20638208CCFE", x => x.StatusId);
-                });
-
             migrationBuilder.CreateTable(
                 name: "Roles",
                 columns: table => new
@@ -243,6 +215,46 @@ namespace EliteLeads.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Lookups",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TypeCode = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: false),
+                    SubTypeCode = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: true),
+                    DisplayText = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    ValueText = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    Description = table.Column<string>(type: "text", nullable: true),
+                    CustomParam = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    ParentId = table.Column<long>(type: "bigint", nullable: true),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false, defaultValue: true),
+                    CreatedBy = table.Column<long>(type: "bigint", nullable: true),
+                    CreatedOn = table.Column<DateTime>(type: "datetime2", nullable: true, defaultValueSql: "(getdate())"),
+                    ModifiedBy = table.Column<long>(type: "bigint", nullable: true),
+                    ModifiedOn = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Lookups", x => x.Id);
+                    table.ForeignKey(
+                        name: "FkLookupsCreatedBy",
+                        column: x => x.CreatedBy,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FkLookupsModifiedBy",
+                        column: x => x.ModifiedBy,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FkLookupsParent",
+                        column: x => x.ParentId,
+                        principalTable: "Lookups",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Menus",
                 columns: table => new
                 {
@@ -410,66 +422,6 @@ namespace EliteLeads.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Leads",
-                columns: table => new
-                {
-                    LeadId = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    FirstName = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
-                    LastName = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
-                    Email = table.Column<string>(type: "varchar(255)", unicode: false, maxLength: 255, nullable: true),
-                    Phone = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: true),
-                    Title = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
-                    CompanyId = table.Column<long>(type: "bigint", nullable: true),
-                    StatusId = table.Column<long>(type: "bigint", nullable: false, defaultValue: 1L),
-                    SourceId = table.Column<long>(type: "bigint", nullable: true),
-                    OwnerId = table.Column<long>(type: "bigint", nullable: false),
-                    Notes = table.Column<string>(type: "text", nullable: true),
-                    CustomFields = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedBy = table.Column<long>(type: "bigint", nullable: true),
-                    ModifiedBy = table.Column<long>(type: "bigint", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: true, defaultValueSql: "(getdate())"),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true, defaultValueSql: "(getdate())"),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: true, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK__Leads__73EF78FAAC187201", x => x.LeadId);
-                    table.ForeignKey(
-                        name: "FkLeadsCompanies",
-                        column: x => x.CompanyId,
-                        principalTable: "Companies",
-                        principalColumn: "CompanyId",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FkLeadsCreatedBy",
-                        column: x => x.CreatedBy,
-                        principalTable: "Users",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FkLeadsLeadSources",
-                        column: x => x.SourceId,
-                        principalTable: "LeadSources",
-                        principalColumn: "SourceId",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FkLeadsLeadStatuses",
-                        column: x => x.StatusId,
-                        principalTable: "LeadStatuses",
-                        principalColumn: "StatusId");
-                    table.ForeignKey(
-                        name: "FkLeadsModifiedBy",
-                        column: x => x.ModifiedBy,
-                        principalTable: "Users",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FkLeadsUsersOwner",
-                        column: x => x.OwnerId,
-                        principalTable: "Users",
-                        principalColumn: "Id");
-                });
-
-            migrationBuilder.CreateTable(
                 name: "EmailLogs",
                 columns: table => new
                 {
@@ -518,6 +470,130 @@ namespace EliteLeads.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "LeadAcquisition",
+                columns: table => new
+                {
+                    AcquisitionId = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    LeadId = table.Column<long>(type: "bigint", nullable: true),
+                    FirstName = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    LastName = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Email = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    Phone = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    Title = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CompanyId = table.Column<long>(type: "bigint", nullable: true),
+                    StatusId = table.Column<long>(type: "bigint", nullable: false),
+                    SourceId = table.Column<long>(type: "bigint", nullable: true),
+                    OwnerId = table.Column<long>(type: "bigint", nullable: false),
+                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CustomFields = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedBy = table.Column<long>(type: "bigint", nullable: true),
+                    ModifiedBy = table.Column<long>(type: "bigint", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: true),
+                    CreatedByNavigationId = table.Column<long>(type: "bigint", nullable: true),
+                    ModifiedByNavigationId = table.Column<long>(type: "bigint", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK__LeadAcqu__C9E1B8F3B0F5A7B6", x => x.AcquisitionId);
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisition_Companies_CompanyId",
+                        column: x => x.CompanyId,
+                        principalTable: "Companies",
+                        principalColumn: "CompanyId");
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisition_Lookups_SourceId",
+                        column: x => x.SourceId,
+                        principalTable: "Lookups",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisition_Lookups_StatusId",
+                        column: x => x.StatusId,
+                        principalTable: "Lookups",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisition_Users_CreatedByNavigationId",
+                        column: x => x.CreatedByNavigationId,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisition_Users_ModifiedByNavigationId",
+                        column: x => x.ModifiedByNavigationId,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisition_Users_OwnerId",
+                        column: x => x.OwnerId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Leads",
+                columns: table => new
+                {
+                    LeadId = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    FirstName = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
+                    LastName = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
+                    Email = table.Column<string>(type: "varchar(255)", unicode: false, maxLength: 255, nullable: true),
+                    Phone = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: true),
+                    Title = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
+                    CompanyId = table.Column<long>(type: "bigint", nullable: true),
+                    StatusId = table.Column<long>(type: "bigint", nullable: false, defaultValue: 1L),
+                    SourceId = table.Column<long>(type: "bigint", nullable: true),
+                    OwnerId = table.Column<long>(type: "bigint", nullable: false),
+                    Notes = table.Column<string>(type: "text", nullable: true),
+                    CustomFields = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedBy = table.Column<long>(type: "bigint", nullable: true),
+                    ModifiedBy = table.Column<long>(type: "bigint", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: true, defaultValueSql: "(getdate())"),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true, defaultValueSql: "(getdate())"),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: true, defaultValue: false),
+                    IsPublic = table.Column<bool>(type: "bit", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK__Leads__73EF78FAAC187201", x => x.LeadId);
+                    table.ForeignKey(
+                        name: "FK_Leads_Lookups_SourceId",
+                        column: x => x.SourceId,
+                        principalTable: "Lookups",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Leads_Lookups_StatusId",
+                        column: x => x.StatusId,
+                        principalTable: "Lookups",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FkLeadsCompanies",
+                        column: x => x.CompanyId,
+                        principalTable: "Companies",
+                        principalColumn: "CompanyId",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "FkLeadsCreatedBy",
+                        column: x => x.CreatedBy,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FkLeadsModifiedBy",
+                        column: x => x.ModifiedBy,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FkLeadsUsersOwner",
+                        column: x => x.OwnerId,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
                 name: "RoleMenus",
                 columns: table => new
                 {
@@ -549,6 +625,36 @@ namespace EliteLeads.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "LeadAcquisitionHistories",
+                columns: table => new
+                {
+                    HistoryId = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    AcquisitionId = table.Column<long>(type: "bigint", nullable: false),
+                    ChangedByUserId = table.Column<long>(type: "bigint", nullable: false),
+                    ChangeType = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    OldValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    NewValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ChangeTime = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    LeadAcquisitionId = table.Column<long>(type: "bigint", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_LeadAcquisitionHistories", x => x.HistoryId);
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisitionHistories_LeadAcquisition_LeadAcquisitionId",
+                        column: x => x.LeadAcquisitionId,
+                        principalTable: "LeadAcquisition",
+                        principalColumn: "AcquisitionId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_LeadAcquisitionHistories_Users_ChangedByUserId",
+                        column: x => x.ChangedByUserId,
+                        principalTable: "Users",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
                 name: "LeadHistory",
                 columns: table => new
                 {
@@ -559,11 +665,17 @@ namespace EliteLeads.Infrastructure.Migrations
                     ChangeType = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: false),
                     OldValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     NewValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ChangeTime = table.Column<DateTime>(type: "datetime2", nullable: true, defaultValueSql: "(getdate())")
+                    ChangeTime = table.Column<DateTime>(type: "datetime2", nullable: true, defaultValueSql: "(getdate())"),
+                    LeadAcquisitionAcquisitionId = table.Column<long>(type: "bigint", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK__LeadHist__4D7B4ABD33DD49ED", x => x.HistoryId);
+                    table.ForeignKey(
+                        name: "FK_LeadHistory_LeadAcquisition_LeadAcquisitionAcquisitionId",
+                        column: x => x.LeadAcquisitionAcquisitionId,
+                        principalTable: "LeadAcquisition",
+                        principalColumn: "AcquisitionId");
                     table.ForeignKey(
                         name: "FkLeadHistoryLeads",
                         column: x => x.LeadId,
@@ -669,6 +781,56 @@ namespace EliteLeads.Infrastructure.Migrations
                 column: "ModifiedBy");
 
             migrationBuilder.CreateIndex(
+                name: "IdxLeadAcquisitionCompany",
+                table: "LeadAcquisition",
+                column: "CompanyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IdxLeadAcquisitionEmail",
+                table: "LeadAcquisition",
+                column: "Email");
+
+            migrationBuilder.CreateIndex(
+                name: "IdxLeadAcquisitionOwner",
+                table: "LeadAcquisition",
+                column: "OwnerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IdxLeadAcquisitionPhone",
+                table: "LeadAcquisition",
+                column: "Phone");
+
+            migrationBuilder.CreateIndex(
+                name: "IdxLeadAcquisitionStatus",
+                table: "LeadAcquisition",
+                column: "StatusId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LeadAcquisition_CreatedByNavigationId",
+                table: "LeadAcquisition",
+                column: "CreatedByNavigationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LeadAcquisition_ModifiedByNavigationId",
+                table: "LeadAcquisition",
+                column: "ModifiedByNavigationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LeadAcquisition_SourceId",
+                table: "LeadAcquisition",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LeadAcquisitionHistories_ChangedByUserId",
+                table: "LeadAcquisitionHistories",
+                column: "ChangedByUserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LeadAcquisitionHistories_LeadAcquisitionId",
+                table: "LeadAcquisitionHistories",
+                column: "LeadAcquisitionId");
+
+            migrationBuilder.CreateIndex(
                 name: "IdxLeadHistoryLead",
                 table: "LeadHistory",
                 column: "LeadId");
@@ -677,6 +839,11 @@ namespace EliteLeads.Infrastructure.Migrations
                 name: "IX_LeadHistory_ChangedByUserId",
                 table: "LeadHistory",
                 column: "ChangedByUserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LeadHistory_LeadAcquisitionAcquisitionId",
+                table: "LeadHistory",
+                column: "LeadAcquisitionAcquisitionId");
 
             migrationBuilder.CreateIndex(
                 name: "IdxLeadsCompany",
@@ -719,16 +886,29 @@ namespace EliteLeads.Infrastructure.Migrations
                 column: "SourceId");
 
             migrationBuilder.CreateIndex(
-                name: "UQ__LeadSour__3C28DC17FD5B0327",
-                table: "LeadSources",
-                column: "SourceName",
-                unique: true);
+                name: "IdxLookupsTypeCode",
+                table: "Lookups",
+                column: "TypeCode");
 
             migrationBuilder.CreateIndex(
-                name: "UQ__LeadStat__05E7698A42298A2F",
-                table: "LeadStatuses",
-                column: "StatusName",
-                unique: true);
+                name: "IdxLookupsTypeDisplay",
+                table: "Lookups",
+                columns: new[] { "TypeCode", "DisplayText" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Lookups_CreatedBy",
+                table: "Lookups",
+                column: "CreatedBy");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Lookups_ModifiedBy",
+                table: "Lookups",
+                column: "ModifiedBy");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Lookups_ParentId",
+                table: "Lookups",
+                column: "ParentId");
 
             migrationBuilder.CreateIndex(
                 name: "IdxMenusName",
@@ -851,6 +1031,9 @@ namespace EliteLeads.Infrastructure.Migrations
                 name: "ImportLogs");
 
             migrationBuilder.DropTable(
+                name: "LeadAcquisitionHistories");
+
+            migrationBuilder.DropTable(
                 name: "LeadHistory");
 
             migrationBuilder.DropTable(
@@ -878,6 +1061,9 @@ namespace EliteLeads.Infrastructure.Migrations
                 name: "EmailTemplates");
 
             migrationBuilder.DropTable(
+                name: "LeadAcquisition");
+
+            migrationBuilder.DropTable(
                 name: "Leads");
 
             migrationBuilder.DropTable(
@@ -887,13 +1073,10 @@ namespace EliteLeads.Infrastructure.Migrations
                 name: "Roles");
 
             migrationBuilder.DropTable(
+                name: "Lookups");
+
+            migrationBuilder.DropTable(
                 name: "Companies");
-
-            migrationBuilder.DropTable(
-                name: "LeadSources");
-
-            migrationBuilder.DropTable(
-                name: "LeadStatuses");
 
             migrationBuilder.DropTable(
                 name: "Users");

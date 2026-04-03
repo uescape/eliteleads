@@ -34,11 +34,7 @@ namespace EliteLeads.Infrastructure.Data
         public virtual DbSet<LeadAcquisition> LeadAcuisitions { get; set; }
         public virtual DbSet<LeadAcquisitionHistory> LeadAcquisitionHistories { get; set; }
 
-        public virtual DbSet<LeadSource> LeadSources { get; set; }
-
         public virtual DbSet<Lookup> Lookups { get; set; }
-
-        public virtual DbSet<LeadStatus> LeadStatuses { get; set; }
 
         public virtual DbSet<Menu> Menus { get; set; }
 
@@ -324,16 +320,6 @@ namespace EliteLeads.Infrastructure.Data
                     .HasForeignKey(d => d.OwnerId)
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FkLeadsUsersOwner");
-
-                entity.HasOne(d => d.Source).WithMany(p => p.Leads)
-                    .HasForeignKey(d => d.SourceId)
-                    .OnDelete(DeleteBehavior.SetNull)
-                    .HasConstraintName("FkLeadsLeadSources");
-
-                entity.HasOne(d => d.Status).WithMany(p => p.Leads)
-                    .HasForeignKey(d => d.StatusId)
-                    .OnDelete(DeleteBehavior.ClientSetNull)
-                    .HasConstraintName("FkLeadsLeadStatuses");
             });
 
             builder.Entity<LeadHistory>(entity =>
@@ -375,30 +361,6 @@ namespace EliteLeads.Infrastructure.Data
                 .WithMany()
                 .HasForeignKey(x => x.ChangedByUserId)
                 .OnDelete(DeleteBehavior.NoAction);
-
-            builder.Entity<LeadSource>(entity =>
-            {
-                entity.HasKey(e => e.SourceId).HasName("PK__LeadSour__16E01919AE03F783");
-
-                entity.HasIndex(e => e.SourceName, "UQ__LeadSour__3C28DC17FD5B0327").IsUnique();
-
-                entity.Property(e => e.Description).HasColumnType("text");
-                entity.Property(e => e.SourceName)
-                    .HasMaxLength(50)
-                    .IsUnicode(false);
-            });
-
-            builder.Entity<LeadStatus>(entity =>
-            {
-                entity.HasKey(e => e.StatusId).HasName("PK__LeadStat__C8EE20638208CCFE");
-
-                entity.HasIndex(e => e.StatusName, "UQ__LeadStat__05E7698A42298A2F").IsUnique();
-
-                entity.Property(e => e.Description).HasColumnType("text");
-                entity.Property(e => e.StatusName)
-                    .HasMaxLength(50)
-                    .IsUnicode(false);
-            });
 
             builder.Entity<Menu>(entity =>
             {

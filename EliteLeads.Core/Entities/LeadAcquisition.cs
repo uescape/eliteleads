@@ -53,8 +53,8 @@ namespace EliteLeads.Domain.Entities
 
         public virtual ApplicationUser Owner { get; set; } = null!;
 
-        public virtual LeadSource? Source { get; set; }
+        public virtual Lookup? Source { get; set; }
 
-        public virtual LeadStatus Status { get; set; } = null!;
+        public virtual Lookup Status { get; set; } = null!;
     }
 }

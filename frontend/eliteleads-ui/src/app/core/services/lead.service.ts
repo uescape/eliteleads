@@ -4,8 +4,14 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import {
-  Lead, CreateLeadRequest, UpdateLeadRequest, LeadSearchParams,
-  PagedResult, LeadStatus, LeadSource, ImportResult
+  Lead,
+  CreateLeadRequest,
+  UpdateLeadRequest,
+  LeadSearchParams,
+  PagedResult,
+  LeadStatus,
+  LeadSource,
+  ImportResult,
 } from '../models/lead.model';
 
 @Injectable({ providedIn: 'root' })
@@ -17,16 +23,25 @@ export class LeadService {
   search(params: LeadSearchParams): Observable<ApiResponse<PagedResult<Lead>>> {
     let httpParams = new HttpParams();
     if (params.search) httpParams = httpParams.set('search', params.search);
-    if (params.statusId) httpParams = httpParams.set('statusId', params.statusId.toString());
-    if (params.ownerId) httpParams = httpParams.set('ownerId', params.ownerId.toString());
-    if (params.companyId) httpParams = httpParams.set('companyId', params.companyId.toString());
-    if (params.isPublic !== undefined) httpParams = httpParams.set('isPublic', params.isPublic.toString());
-    if (params.page) httpParams = httpParams.set('page', params.page.toString());
-    if (params.pageSize) httpParams = httpParams.set('pageSize', params.pageSize.toString());
+    if (params.statusId)
+      httpParams = httpParams.set('statusId', params.statusId.toString());
+    if (params.ownerId)
+      httpParams = httpParams.set('ownerId', params.ownerId.toString());
+    if (params.companyId)
+      httpParams = httpParams.set('companyId', params.companyId.toString());
+    if (params.isPublic !== undefined)
+      httpParams = httpParams.set('isPublic', params.isPublic.toString());
+    if (params.page)
+      httpParams = httpParams.set('page', params.page.toString());
+    if (params.pageSize)
+      httpParams = httpParams.set('pageSize', params.pageSize.toString());
     if (params.sortBy) httpParams = httpParams.set('sortBy', params.sortBy);
-    if (params.sortDesc !== undefined) httpParams = httpParams.set('sortDesc', params.sortDesc.toString());
+    if (params.sortDesc !== undefined)
+      httpParams = httpParams.set('sortDesc', params.sortDesc.toString());
 
-    return this.http.get<ApiResponse<PagedResult<Lead>>>(this.apiUrl, { params: httpParams });
+    return this.http.get<ApiResponse<PagedResult<Lead>>>(this.apiUrl, {
+      params: httpParams,
+    });
   }
 
   getById(id: number): Observable<ApiResponse<Lead>> {
@@ -46,32 +61,37 @@ export class LeadService {
   }
 
   assignOwner(leadId: number, ownerId: number): Observable<ApiResponse<void>> {
-    return this.http.put<ApiResponse<void>>(`${this.apiUrl}/${leadId}/assign/${ownerId}`, {});
-  }
-
-  getStatuses(): Observable<ApiResponse<LeadStatus[]>> {
-    return this.http.get<ApiResponse<LeadStatus[]>>(`${this.apiUrl}/statuses`);
-  }
-
-  getSources(): Observable<ApiResponse<LeadSource[]>> {
-    return this.http.get<ApiResponse<LeadSource[]>>(`${this.apiUrl}/sources`);
+    return this.http.put<ApiResponse<void>>(
+      `${this.apiUrl}/${leadId}/assign/${ownerId}`,
+      {},
+    );
   }
 
   downloadTemplate(): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/import/template`, { responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/import/template`, {
+      responseType: 'blob',
+    });
   }
 
   importLeads(file: File): Observable<ApiResponse<ImportResult>> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.post<ApiResponse<ImportResult>>(`${this.apiUrl}/import`, formData);
+    return this.http.post<ApiResponse<ImportResult>>(
+      `${this.apiUrl}/import`,
+      formData,
+    );
   }
 
   exportLeads(params: LeadSearchParams): Observable<Blob> {
     let httpParams = new HttpParams();
     if (params.search) httpParams = httpParams.set('search', params.search);
-    if (params.statusId) httpParams = httpParams.set('statusId', params.statusId.toString());
-    if (params.ownerId) httpParams = httpParams.set('ownerId', params.ownerId.toString());
-    return this.http.get(`${this.apiUrl}/export`, { params: httpParams, responseType: 'blob' });
+    if (params.statusId)
+      httpParams = httpParams.set('statusId', params.statusId.toString());
+    if (params.ownerId)
+      httpParams = httpParams.set('ownerId', params.ownerId.toString());
+    return this.http.get(`${this.apiUrl}/export`, {
+      params: httpParams,
+      responseType: 'blob',
+    });
   }
 }

@@ -57,7 +57,7 @@ public class LeadService : ILeadService
             "firstname" => search.SortDesc ? query.OrderByDescending(l => l.FirstName) : query.OrderBy(l => l.FirstName),
             "lastname" => search.SortDesc ? query.OrderByDescending(l => l.LastName) : query.OrderBy(l => l.LastName),
             "email" => search.SortDesc ? query.OrderByDescending(l => l.Email) : query.OrderBy(l => l.Email),
-            "status" => search.SortDesc ? query.OrderByDescending(l => l.Status.StatusName) : query.OrderBy(l => l.Status.StatusName),
+            "status" => search.SortDesc ? query.OrderByDescending(l => l.Status.DisplayText) : query.OrderBy(l => l.Status.DisplayText),
             "company" => search.SortDesc ? query.OrderByDescending(l => l.Company!.CompanyName) : query.OrderBy(l => l.Company!.CompanyName),
             _ => search.SortDesc ? query.OrderByDescending(l => l.CreatedAt) : query.OrderBy(l => l.CreatedAt)
         };
@@ -173,36 +173,6 @@ public class LeadService : ILeadService
         await _context.SaveChangesAsync();
 
         return ApiResponse.Ok("Lead assigned successfully.");
-    }
-
-    public async Task<ApiResponse<List<LeadStatusDto>>> GetStatusesAsync()
-    {
-        var statuses = await _context.LeadStatuses
-            .AsNoTracking()
-            .Select(s => new LeadStatusDto
-            {
-                StatusId = s.StatusId,
-                StatusName = s.StatusName,
-                Description = s.Description
-            })
-            .ToListAsync();
-
-        return ApiResponse<List<LeadStatusDto>>.Ok(statuses);
-    }
-
-    public async Task<ApiResponse<List<LeadSourceDto>>> GetSourcesAsync()
-    {
-        var sources = await _context.LeadSources
-            .AsNoTracking()
-            .Select(s => new LeadSourceDto
-            {
-                SourceId = s.SourceId,
-                SourceName = s.SourceName,
-                Description = s.Description
-            })
-            .ToListAsync();
-
-        return ApiResponse<List<LeadSourceDto>>.Ok(sources);
     }
 
     public async Task<byte[]> GenerateImportTemplate()
@@ -357,8 +327,8 @@ public class LeadService : ILeadService
             ws.Cell(r + 2, 4).Value = l.Phone;
             ws.Cell(r + 2, 5).Value = l.Title;
             ws.Cell(r + 2, 6).Value = l.Company?.CompanyName;
-            ws.Cell(r + 2, 7).Value = l.Status?.StatusName;
-            ws.Cell(r + 2, 8).Value = l.Source?.SourceName;
+            ws.Cell(r + 2, 7).Value = l.Status?.DisplayText;
+            ws.Cell(r + 2, 8).Value = l.Source?.DisplayText;
             ws.Cell(r + 2, 9).Value = l.Owner?.FullName;
             ws.Cell(r + 2, 10).Value = l.CreatedAt?.ToString("yyyy-MM-dd");
         }
@@ -385,9 +355,9 @@ public class LeadService : ILeadService
             CompanyId = l.CompanyId,
             CompanyName = l.Company?.CompanyName,
             StatusId = l.StatusId,
-            StatusName = l.Status?.StatusName,
+            StatusName = l.Status?.DisplayText,
             SourceId = l.SourceId,
-            SourceName = l.Source?.SourceName,
+            SourceName = l.Source?.DisplayText,
             OwnerId = l.OwnerId,
             OwnerName = l.Owner?.FullName,
             CreatedAt = l.CreatedAt,

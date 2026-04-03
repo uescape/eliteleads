@@ -4,19 +4,16 @@ using EliteLeads.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace EliteLeads.Infrastructure.Migrations
+namespace EliteLeads.API.Migrations
 {
     [DbContext(typeof(EliteLeadsDbContext))]
-    [Migration("20260327181617_Lead_Acquisition")]
-    partial class Lead_Acquisition
+    partial class EliteLeadsDbContextModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -762,56 +759,76 @@ namespace EliteLeads.Infrastructure.Migrations
                     b.ToTable("LeadHistory", (string)null);
                 });
 
-            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadSource", b =>
+            modelBuilder.Entity("EliteLeads.Domain.Entities.Lookup", b =>
                 {
-                    b.Property<long>("SourceId")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SourceId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("CreatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("CreatedOn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("CustomParam")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
-                    b.Property<string>("SourceName")
+                    b.Property<string>("DisplayText")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<long?>("ModifiedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("ParentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SubTypeCode")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("TypeCode")
                         .IsRequired()
                         .HasMaxLength(50)
                         .IsUnicode(false)
                         .HasColumnType("varchar(50)");
 
-                    b.HasKey("SourceId")
-                        .HasName("PK__LeadSour__16E01919AE03F783");
+                    b.Property<string>("ValueText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
-                    b.HasIndex(new[] { "SourceName" }, "UQ__LeadSour__3C28DC17FD5B0327")
-                        .IsUnique();
+                    b.HasKey("Id");
 
-                    b.ToTable("LeadSources");
-                });
+                    b.HasIndex("CreatedBy");
 
-            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadStatus", b =>
-                {
-                    b.Property<long>("StatusId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                    b.HasIndex("ModifiedBy");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("StatusId"));
+                    b.HasIndex("ParentId");
 
-                    b.Property<string>("Description")
-                        .HasColumnType("text");
+                    b.HasIndex(new[] { "TypeCode" }, "IdxLookupsTypeCode");
 
-                    b.Property<string>("StatusName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
+                    b.HasIndex(new[] { "TypeCode", "DisplayText" }, "IdxLookupsTypeDisplay");
 
-                    b.HasKey("StatusId")
-                        .HasName("PK__LeadStat__C8EE20638208CCFE");
-
-                    b.HasIndex(new[] { "StatusName" }, "UQ__LeadStat__05E7698A42298A2F")
-                        .IsUnique();
-
-                    b.ToTable("LeadStatuses");
+                    b.ToTable("Lookups", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Menu", b =>
@@ -1234,17 +1251,15 @@ namespace EliteLeads.Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("FkLeadsUsersOwner");
 
-                    b.HasOne("EliteLeads.Domain.Entities.LeadSource", "Source")
-                        .WithMany("Leads")
-                        .HasForeignKey("SourceId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("FkLeadsLeadSources");
+                    b.HasOne("EliteLeads.Domain.Entities.Lookup", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId");
 
-                    b.HasOne("EliteLeads.Domain.Entities.LeadStatus", "Status")
-                        .WithMany("Leads")
+                    b.HasOne("EliteLeads.Domain.Entities.Lookup", "Status")
+                        .WithMany()
                         .HasForeignKey("StatusId")
-                        .IsRequired()
-                        .HasConstraintName("FkLeadsLeadStatuses");
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Company");
 
@@ -1279,11 +1294,11 @@ namespace EliteLeads.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("EliteLeads.Domain.Entities.LeadSource", "Source")
-                        .WithMany("LeadAcquisition")
+                    b.HasOne("EliteLeads.Domain.Entities.Lookup", "Source")
+                        .WithMany()
                         .HasForeignKey("SourceId");
 
-                    b.HasOne("EliteLeads.Domain.Entities.LeadStatus", "Status")
+                    b.HasOne("EliteLeads.Domain.Entities.Lookup", "Status")
                         .WithMany()
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1343,6 +1358,31 @@ namespace EliteLeads.Infrastructure.Migrations
                     b.Navigation("ChangedByUser");
 
                     b.Navigation("Lead");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.Lookup", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "CreatedByNavigation")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .HasConstraintName("FkLookupsCreatedBy");
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "ModifiedByNavigation")
+                        .WithMany()
+                        .HasForeignKey("ModifiedBy")
+                        .HasConstraintName("FkLookupsModifiedBy");
+
+                    b.HasOne("EliteLeads.Domain.Entities.Lookup", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FkLookupsParent");
+
+                    b.Navigation("CreatedByNavigation");
+
+                    b.Navigation("ModifiedByNavigation");
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Menu", b =>
@@ -1565,16 +1605,9 @@ namespace EliteLeads.Infrastructure.Migrations
                     b.Navigation("LeadHistories");
                 });
 
-            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadSource", b =>
+            modelBuilder.Entity("EliteLeads.Domain.Entities.Lookup", b =>
                 {
-                    b.Navigation("LeadAcquisition");
-
-                    b.Navigation("Leads");
-                });
-
-            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadStatus", b =>
-                {
-                    b.Navigation("Leads");
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Menu", b =>

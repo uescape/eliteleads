@@ -23,4 +23,8 @@
     <ProjectReference Include="..\EliteLeads.Common\EliteLeads.Common.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Migrations\" />
+  </ItemGroup>
+
 </Project>

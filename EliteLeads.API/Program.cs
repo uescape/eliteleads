@@ -19,8 +19,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 builder.Services.AddDbContext<EliteLeadsDbContext>(options =>
-    options.UseSqlServer(connectionString,
-        sql => sql.MigrationsAssembly("EliteLeads.Infrastructure")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+        b => b.MigrationsAssembly("EliteLeads.API")));
 
 // ── Identity ──────────────────────────────────────────────────────────────
 builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
