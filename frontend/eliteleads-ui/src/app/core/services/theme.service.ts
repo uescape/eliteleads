@@ -2,27 +2,40 @@ import { Injectable, signal } from '@angular/core';
 import { definePreset, usePreset } from '@primeng/themes';
 import Aura from '@primeng/themes/aura';
 
-export interface AppTheme {
-  key: string;
-  label: string;
-  preset: ReturnType<typeof definePreset>;
-  isDark: boolean;
-  // Sidebar (custom HTML element, not a PrimeNG component)
+// ── Types ────────────────────────────────────────────────────────────────────
+
+export type ThemeMode = 'light' | 'dark';
+
+export interface ThemeColors {
   sidebar: string;
   sidebarText: string;
   sidebarHover: string;
   sidebarActiveBg: string;
   sidebarActiveText: string;
   sidebarBorder: string;
-  // Topbar + content
   topbar: string;
+  topbarText: string;
   topbarBorder: string;
   contentBg: string;
-  // Swatch color for the theme picker button
-  swatchColor: string;
+  contentText: string;
+  contentBorder: string;
+  inputBg: string;
 }
 
-const OceanPreset = definePreset(Aura, {
+export interface AppTheme {
+  key: string;
+  label: string;
+  defaultMode: ThemeMode;
+  swatchColor: string;
+  light: ThemeColors;
+  dark: ThemeColors;
+  lightPreset: ReturnType<typeof definePreset>;
+  darkPreset: ReturnType<typeof definePreset>;
+}
+
+// ── PrimeNG Presets ──────────────────────────────────────────────────────────
+
+const MidnightPreset = definePreset(Aura, {
   semantic: {
     primary: {
       50: '{blue.50}', 100: '{blue.100}', 200: '{blue.200}',
@@ -44,7 +57,7 @@ const SlatePreset = definePreset(Aura, {
   },
 });
 
-const ForestPreset = definePreset(Aura, {
+const EmeraldPreset = definePreset(Aura, {
   semantic: {
     primary: {
       50: '{emerald.50}', 100: '{emerald.100}', 200: '{emerald.200}',
@@ -55,7 +68,7 @@ const ForestPreset = definePreset(Aura, {
   },
 });
 
-const DuskPreset = definePreset(Aura, {
+const VioletPreset = definePreset(Aura, {
   semantic: {
     primary: {
       50: '{violet.50}', 100: '{violet.100}', 200: '{violet.200}',
@@ -66,117 +79,284 @@ const DuskPreset = definePreset(Aura, {
   },
 });
 
+const AmberPreset = definePreset(Aura, {
+  semantic: {
+    primary: {
+      50: '{amber.50}', 100: '{amber.100}', 200: '{amber.200}',
+      300: '{amber.300}', 400: '{amber.400}', 500: '{amber.500}',
+      600: '{amber.600}', 700: '{amber.700}', 800: '{amber.800}',
+      900: '{amber.900}', 950: '{amber.950}',
+    },
+  },
+});
+
+// ── Theme Palettes ───────────────────────────────────────────────────────────
+
 const THEMES: AppTheme[] = [
   {
-    key: 'ocean',
-    label: 'Ocean',
-    preset: OceanPreset,
-    isDark: false,
-    sidebar: '#0d2137',
-    sidebarText: 'rgba(255,255,255,0.85)',
-    sidebarHover: 'rgba(255,255,255,0.08)',
-    sidebarActiveBg: 'rgba(59,130,246,0.25)',
-    sidebarActiveText: '#93c5fd',
-    sidebarBorder: 'rgba(255,255,255,0.08)',
-    topbar: '#ffffff',
-    topbarBorder: '#e5e7eb',
-    contentBg: '#f0f4f8',
-    swatchColor: '#3b82f6',
+    key: 'midnight',
+    label: 'Midnight',
+    defaultMode: 'dark',
+    swatchColor: '#60a5fa',
+    lightPreset: MidnightPreset,
+    darkPreset: MidnightPreset,
+    light: {
+      sidebar: '#1e3a5f',
+      sidebarText: 'rgba(255,255,255,0.9)',
+      sidebarHover: 'rgba(255,255,255,0.1)',
+      sidebarActiveBg: 'rgba(96,165,250,0.22)',
+      sidebarActiveText: '#93c5fd',
+      sidebarBorder: 'rgba(255,255,255,0.12)',
+      topbar: '#ffffff',
+      topbarText: '#1e293b',
+      topbarBorder: '#e2e8f0',
+      contentBg: '#f0f4fb',
+      contentText: '#1e293b',
+      contentBorder: '#e2e8f0',
+      inputBg: '#ffffff',
+    },
+    dark: {
+      sidebar: '#0f1623',
+      sidebarText: 'rgba(255,255,255,0.87)',
+      sidebarHover: 'rgba(255,255,255,0.07)',
+      sidebarActiveBg: 'rgba(96,165,250,0.18)',
+      sidebarActiveText: '#93c5fd',
+      sidebarBorder: 'rgba(255,255,255,0.08)',
+      topbar: '#131c2e',
+      topbarText: 'rgba(255,255,255,0.87)',
+      topbarBorder: 'rgba(255,255,255,0.08)',
+      contentBg: '#0b1120',
+      contentText: 'rgba(255,255,255,0.87)',
+      contentBorder: 'rgba(255,255,255,0.10)',
+      inputBg: 'rgba(255,255,255,0.06)',
+    },
   },
   {
     key: 'slate',
     label: 'Slate',
-    preset: SlatePreset,
-    isDark: false,
-    sidebar: '#f0f2f7',
-    sidebarText: '#1e293b',
-    sidebarHover: 'rgba(99,102,241,0.08)',
-    sidebarActiveBg: 'rgba(99,102,241,0.12)',
-    sidebarActiveText: '#4338ca',
-    sidebarBorder: '#e2e8f0',
-    topbar: '#ffffff',
-    topbarBorder: '#e5e7eb',
-    contentBg: '#f9fafb',
-    swatchColor: '#6366f1',
+    defaultMode: 'light',
+    swatchColor: '#818cf8',
+    lightPreset: SlatePreset,
+    darkPreset: SlatePreset,
+    light: {
+      sidebar: '#f1f5f9',
+      sidebarText: '#1e293b',
+      sidebarHover: 'rgba(99,102,241,0.08)',
+      sidebarActiveBg: 'rgba(99,102,241,0.12)',
+      sidebarActiveText: '#4338ca',
+      sidebarBorder: '#e2e8f0',
+      topbar: '#ffffff',
+      topbarText: '#1e293b',
+      topbarBorder: '#e2e8f0',
+      contentBg: '#f8fafc',
+      contentText: '#1e293b',
+      contentBorder: '#e2e8f0',
+      inputBg: '#ffffff',
+    },
+    dark: {
+      sidebar: '#1e2433',
+      sidebarText: 'rgba(255,255,255,0.87)',
+      sidebarHover: 'rgba(99,102,241,0.12)',
+      sidebarActiveBg: 'rgba(99,102,241,0.2)',
+      sidebarActiveText: '#a5b4fc',
+      sidebarBorder: 'rgba(255,255,255,0.08)',
+      topbar: '#252d3d',
+      topbarText: 'rgba(255,255,255,0.87)',
+      topbarBorder: 'rgba(255,255,255,0.08)',
+      contentBg: '#181e2c',
+      contentText: 'rgba(255,255,255,0.87)',
+      contentBorder: 'rgba(255,255,255,0.10)',
+      inputBg: 'rgba(255,255,255,0.06)',
+    },
   },
   {
-    key: 'forest',
-    label: 'Forest',
-    preset: ForestPreset,
-    isDark: false,
-    sidebar: '#05251a',
-    sidebarText: 'rgba(255,255,255,0.85)',
-    sidebarHover: 'rgba(255,255,255,0.08)',
-    sidebarActiveBg: 'rgba(16,185,129,0.22)',
-    sidebarActiveText: '#6ee7b7',
-    sidebarBorder: 'rgba(255,255,255,0.08)',
-    topbar: '#ffffff',
-    topbarBorder: '#e5e7eb',
-    contentBg: '#f0fdf8',
-    swatchColor: '#10b981',
+    key: 'emerald',
+    label: 'Emerald',
+    defaultMode: 'light',
+    swatchColor: '#34d399',
+    lightPreset: EmeraldPreset,
+    darkPreset: EmeraldPreset,
+    light: {
+      sidebar: '#064e3b',
+      sidebarText: 'rgba(255,255,255,0.9)',
+      sidebarHover: 'rgba(255,255,255,0.08)',
+      sidebarActiveBg: 'rgba(52,211,153,0.22)',
+      sidebarActiveText: '#6ee7b7',
+      sidebarBorder: 'rgba(255,255,255,0.1)',
+      topbar: '#ffffff',
+      topbarText: '#1e293b',
+      topbarBorder: '#e2e8f0',
+      contentBg: '#f0fdf6',
+      contentText: '#1e293b',
+      contentBorder: '#d1fae5',
+      inputBg: '#ffffff',
+    },
+    dark: {
+      sidebar: '#052e1c',
+      sidebarText: 'rgba(255,255,255,0.87)',
+      sidebarHover: 'rgba(255,255,255,0.07)',
+      sidebarActiveBg: 'rgba(52,211,153,0.15)',
+      sidebarActiveText: '#6ee7b7',
+      sidebarBorder: 'rgba(255,255,255,0.08)',
+      topbar: '#071f14',
+      topbarText: 'rgba(255,255,255,0.87)',
+      topbarBorder: 'rgba(255,255,255,0.08)',
+      contentBg: '#040f0a',
+      contentText: 'rgba(255,255,255,0.87)',
+      contentBorder: 'rgba(255,255,255,0.10)',
+      inputBg: 'rgba(255,255,255,0.06)',
+    },
   },
   {
-    key: 'dusk',
-    label: 'Dusk',
-    preset: DuskPreset,
-    isDark: true,
-    sidebar: '#150d26',
-    sidebarText: 'rgba(255,255,255,0.85)',
-    sidebarHover: 'rgba(255,255,255,0.06)',
-    sidebarActiveBg: 'rgba(139,92,246,0.25)',
-    sidebarActiveText: '#c4b5fd',
-    sidebarBorder: 'rgba(255,255,255,0.08)',
-    topbar: '#1a1030',
-    topbarBorder: 'rgba(255,255,255,0.1)',
-    contentBg: '#0e0b1a',
-    swatchColor: '#8b5cf6',
+    key: 'violet',
+    label: 'Violet',
+    defaultMode: 'dark',
+    swatchColor: '#a78bfa',
+    lightPreset: VioletPreset,
+    darkPreset: VioletPreset,
+    light: {
+      sidebar: '#4c1d95',
+      sidebarText: 'rgba(255,255,255,0.9)',
+      sidebarHover: 'rgba(255,255,255,0.08)',
+      sidebarActiveBg: 'rgba(167,139,250,0.22)',
+      sidebarActiveText: '#ddd6fe',
+      sidebarBorder: 'rgba(255,255,255,0.12)',
+      topbar: '#ffffff',
+      topbarText: '#1e293b',
+      topbarBorder: '#e2e8f0',
+      contentBg: '#f5f3ff',
+      contentText: '#1e293b',
+      contentBorder: '#ede9fe',
+      inputBg: '#ffffff',
+    },
+    dark: {
+      sidebar: '#1a1035',
+      sidebarText: 'rgba(255,255,255,0.87)',
+      sidebarHover: 'rgba(139,92,246,0.12)',
+      sidebarActiveBg: 'rgba(139,92,246,0.22)',
+      sidebarActiveText: '#c4b5fd',
+      sidebarBorder: 'rgba(255,255,255,0.08)',
+      topbar: '#201540',
+      topbarText: 'rgba(255,255,255,0.87)',
+      topbarBorder: 'rgba(255,255,255,0.08)',
+      contentBg: '#120b28',
+      contentText: 'rgba(255,255,255,0.87)',
+      contentBorder: 'rgba(255,255,255,0.10)',
+      inputBg: 'rgba(255,255,255,0.06)',
+    },
+  },
+  {
+    key: 'amber',
+    label: 'Amber',
+    defaultMode: 'light',
+    swatchColor: '#fbbf24',
+    lightPreset: AmberPreset,
+    darkPreset: AmberPreset,
+    light: {
+      sidebar: '#1c1410',
+      sidebarText: 'rgba(255,255,255,0.9)',
+      sidebarHover: 'rgba(255,255,255,0.08)',
+      sidebarActiveBg: 'rgba(251,191,36,0.22)',
+      sidebarActiveText: '#fde68a',
+      sidebarBorder: 'rgba(255,255,255,0.1)',
+      topbar: '#ffffff',
+      topbarText: '#1e293b',
+      topbarBorder: '#e2e8f0',
+      contentBg: '#fffbf0',
+      contentText: '#1e293b',
+      contentBorder: '#fef3c7',
+      inputBg: '#ffffff',
+    },
+    dark: {
+      sidebar: '#1a1200',
+      sidebarText: 'rgba(255,255,255,0.87)',
+      sidebarHover: 'rgba(251,191,36,0.1)',
+      sidebarActiveBg: 'rgba(251,191,36,0.18)',
+      sidebarActiveText: '#fde68a',
+      sidebarBorder: 'rgba(255,255,255,0.08)',
+      topbar: '#211800',
+      topbarText: 'rgba(255,255,255,0.87)',
+      topbarBorder: 'rgba(255,255,255,0.08)',
+      contentBg: '#110c00',
+      contentText: 'rgba(255,255,255,0.87)',
+      contentBorder: 'rgba(255,255,255,0.10)',
+      inputBg: 'rgba(255,255,255,0.06)',
+    },
   },
 ];
 
-const STORAGE_KEY = 'eliteleads-theme';
+// ── Storage Keys ─────────────────────────────────────────────────────────────
+
+const STORAGE_KEY_THEME = 'eliteleads-theme';
+const STORAGE_KEY_MODE  = 'eliteleads-theme-mode';
+
+// ── Service ──────────────────────────────────────────────────────────────────
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   readonly themes = THEMES;
   readonly activeTheme = signal<AppTheme>(this.loadTheme());
+  readonly activeMode  = signal<ThemeMode>(this.loadMode());
 
-  setTheme(theme: AppTheme): void {
-    this.activeTheme.set(theme);
-    localStorage.setItem(STORAGE_KEY, theme.key);
-    this.applyTheme(theme);
+  /** Apply saved theme + mode on app start. Called from LayoutComponent.ngOnInit(). */
+  initTheme(): void {
+    this.applyTheme(this.activeTheme(), this.activeMode());
   }
 
-  initTheme(): void {
-    this.applyTheme(this.activeTheme());
+  /** Sidebar swatch clicked — change palette, keep current mode. */
+  setTheme(theme: AppTheme): void {
+    this.activeTheme.set(theme);
+    localStorage.setItem(STORAGE_KEY_THEME, theme.key);
+    this.applyTheme(theme, this.activeMode());
+  }
+
+  /** Topbar toggle clicked — flip mode, keep current palette. */
+  toggleMode(): void {
+    const next: ThemeMode = this.activeMode() === 'dark' ? 'light' : 'dark';
+    this.activeMode.set(next);
+    localStorage.setItem(STORAGE_KEY_MODE, next);
+    this.applyTheme(this.activeTheme(), next);
   }
 
   private loadTheme(): AppTheme {
-    const key = localStorage.getItem(STORAGE_KEY);
-    return THEMES.find((t) => t.key === key) ?? THEMES[0];
+    const key = localStorage.getItem(STORAGE_KEY_THEME);
+    return THEMES.find(t => t.key === key) ?? THEMES[0];
   }
 
-  private applyTheme(theme: AppTheme): void {
+  private loadMode(): ThemeMode {
+    const saved = localStorage.getItem(STORAGE_KEY_MODE) as ThemeMode | null;
+    if (saved === 'light' || saved === 'dark') return saved;
+    return this.loadTheme().defaultMode;
+  }
+
+  private applyTheme(theme: AppTheme, mode: ThemeMode): void {
+    const colors = mode === 'dark' ? theme.dark : theme.light;
+
     // Switch PrimeNG design tokens
-    usePreset(theme.preset);
+    usePreset(mode === 'dark' ? theme.darkPreset : theme.lightPreset);
 
     // Toggle PrimeNG dark mode
     const html = document.documentElement;
-    if (theme.isDark) {
+    if (mode === 'dark') {
       html.classList.add('dark-mode');
     } else {
       html.classList.remove('dark-mode');
     }
 
-    // Sidebar + layout variables (custom HTML elements, not PrimeNG components)
+    // Set all layout CSS custom properties
     const s = html.style;
-    s.setProperty('--el-sidebar', theme.sidebar);
-    s.setProperty('--el-sidebar-text', theme.sidebarText);
-    s.setProperty('--el-sidebar-hover', theme.sidebarHover);
-    s.setProperty('--el-sidebar-active-bg', theme.sidebarActiveBg);
-    s.setProperty('--el-sidebar-active-text', theme.sidebarActiveText);
-    s.setProperty('--el-sidebar-border', theme.sidebarBorder);
-    s.setProperty('--el-topbar', theme.topbar);
-    s.setProperty('--el-topbar-border', theme.topbarBorder);
-    s.setProperty('--el-content-bg', theme.contentBg);
+    s.setProperty('--el-sidebar',              colors.sidebar);
+    s.setProperty('--el-sidebar-text',         colors.sidebarText);
+    s.setProperty('--el-sidebar-hover',        colors.sidebarHover);
+    s.setProperty('--el-sidebar-active-bg',    colors.sidebarActiveBg);
+    s.setProperty('--el-sidebar-active-text',  colors.sidebarActiveText);
+    s.setProperty('--el-sidebar-border',       colors.sidebarBorder);
+    s.setProperty('--el-topbar',               colors.topbar);
+    s.setProperty('--el-topbar-text',          colors.topbarText);
+    s.setProperty('--el-topbar-border',        colors.topbarBorder);
+    s.setProperty('--el-content-bg',           colors.contentBg);
+    s.setProperty('--el-content-text',         colors.contentText);
+    s.setProperty('--el-content-border',       colors.contentBorder);
+    s.setProperty('--el-input-bg',             colors.inputBg);
   }
 }
