@@ -94,6 +94,10 @@ export class LayoutComponent implements OnInit {
     this.themeService.setTheme(theme);
   }
 
+  toggleMode(): void {
+    this.themeService.toggleMode();
+  }
+
   getUserInitials(): string {
     if (!this.currentUser?.fullName) return '?';
     return this.currentUser.fullName
