@@ -12,7 +12,7 @@ public partial class PipelineStage
     public string? Color { get; set; }           // hex e.g. "#22C55E"
     public bool IsWon { get; set; }
     public bool IsLost { get; set; }
-    public bool? IsDeleted { get; set; }
+    public bool IsDeleted { get; set; }
 
     public virtual Agency? Agency { get; set; }
     public virtual ICollection<LeadAcquisition> AcquiredLeads { get; set; } = new List<LeadAcquisition>();

@@ -12,8 +12,8 @@ public partial class Agency
     public string? SubscriptionStatus { get; set; }   // Active / Expired / Trial
     public DateTime? SubscriptionStart { get; set; }
     public DateTime? SubscriptionEnd { get; set; }
-    public int? MaxUsers { get; set; }
-    public bool? IsActive { get; set; }
+    public int MaxUsers { get; set; }
+    public bool IsActive { get; set; } = true;
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 

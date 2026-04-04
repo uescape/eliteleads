@@ -15,7 +15,7 @@ public partial class Campaign
     public long CreatedBy { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
-    public bool? IsDeleted { get; set; }
+    public bool IsDeleted { get; set; }
 
     public virtual Agency Agency { get; set; } = null!;
     public virtual ApplicationUser CreatedByNavigation { get; set; } = null!;

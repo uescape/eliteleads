@@ -18,7 +18,7 @@ public partial class LeadTask
     public long CreatedBy { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
-    public bool? IsDeleted { get; set; }
+    public bool IsDeleted { get; set; }
 
     public virtual LeadAcquisition AcquiredLead { get; set; } = null!;
     public virtual Agency? Agency { get; set; }
