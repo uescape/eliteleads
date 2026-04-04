@@ -262,7 +262,7 @@ public class LeadService : ILeadService
                     OwnerId = currentUserId,
                     CreatedAt = DateTime.UtcNow,
                 };
-                _context.LeadAcuisitions.Add(acquisition);
+                _context.LeadAcquisitions.Add(acquisition);
 
                 result.SuccessCount++;
             }

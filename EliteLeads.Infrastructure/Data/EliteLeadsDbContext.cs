@@ -87,11 +87,11 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(u => u.Agency)
                     .WithMany(a => a.Members)
                     .HasForeignKey(u => u.AgencyId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(u => u.SubscriptionPlan)
                     .WithMany(p => p.Users)
                     .HasForeignKey(u => u.SubscriptionPlanId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.Property(u => u.LeadQuotaUsed).HasDefaultValue(0);
 
             });
@@ -345,7 +345,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.Agency)
                     .WithMany()
                     .HasForeignKey(d => d.AgencyId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             builder.Entity<LeadHistory>(entity =>
@@ -383,15 +383,15 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.Agency)
                     .WithMany(a => a.AcquiredLeads)
                     .HasForeignKey(d => d.AgencyId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(d => d.PipelineStage)
                     .WithMany(p => p.AcquiredLeads)
                     .HasForeignKey(d => d.PipelineStageId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(d => d.Campaign)
                     .WithMany()
                     .HasForeignKey(d => d.CampaignId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             builder.Entity<LeadAcquisitionHistory>()
@@ -529,7 +529,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.UpdatedByNavigation)
                     .WithMany()
                     .HasForeignKey(d => d.UpdatedBy)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // ── Agency ────────────────────────────────────────────────────────
@@ -549,7 +549,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.SubscriptionPlan)
                     .WithMany(p => p.Agencies)
                     .HasForeignKey(d => d.SubscriptionPlanId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // ── PipelineStage ─────────────────────────────────────────────────
@@ -565,7 +565,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.Agency)
                     .WithMany()
                     .HasForeignKey(d => d.AgencyId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // ── Campaign ──────────────────────────────────────────────────────
@@ -626,11 +626,11 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.Agency)
                     .WithMany()
                     .HasForeignKey(d => d.AgencyId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(d => d.Campaign)
                     .WithMany(c => c.Tasks)
                     .HasForeignKey(d => d.CampaignId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(d => d.AssignedTo)
                     .WithMany(u => u.AssignedTasks)
                     .HasForeignKey(d => d.AssignedToUserId)
@@ -671,19 +671,19 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.Agency)
                     .WithMany(a => a.CreditTransactions)
                     .HasForeignKey(d => d.AgencyId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(d => d.User)
                     .WithMany(u => u.CreditTransactions)
                     .HasForeignKey(d => d.UserId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(d => d.RelatedLead)
                     .WithMany(l => l.CreditTransactions)
                     .HasForeignKey(d => d.RelatedLeadId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
                 entity.HasOne(d => d.CreatedByNavigation)
                     .WithMany()
                     .HasForeignKey(d => d.CreatedBy)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // ── MarketplaceConfig ─────────────────────────────────────────────
@@ -697,7 +697,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.UpdatedByNavigation)
                     .WithMany()
                     .HasForeignKey(d => d.UpdatedBy)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // ── FieldMaskingConfig ────────────────────────────────────────────
@@ -715,7 +715,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.UpdatedByNavigation)
                     .WithMany()
                     .HasForeignKey(d => d.UpdatedBy)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
         }
     }
