@@ -14,6 +14,7 @@ public static class SeedData
         var context = services.GetRequiredService<EliteLeadsDbContext>();
 
         await SeedLookupsAsync(context);
+        await SeedMenusAsync(context);
 
         var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
 
@@ -27,97 +28,100 @@ public static class SeedData
             }
         }
 
-        if (allExist)
-            return;
-
-        var rolesToCreate = new[]
+        if (!allExist)
         {
-            new ApplicationRole
+            var rolesToCreate = new[]
             {
-                Name = "Admin",
-                RoleName = "Admin",
-                NormalizedName = "ADMIN",
-                Description = "Full system access, including user management and imports.",
-                Permissions = "{\"can_create_users\": true, \"can_import\": true, \"can_manage_leads\": true, \"can_view_reports\": true}"
-            },
-            new ApplicationRole
-            {
-                Name = "Sales Manager",
-                RoleName = "Sales Manager",
-                NormalizedName = "SALES_MANAGER",
-                Description = "Oversee sales teams, assign leads, view reports.",
-                Permissions = "{\"can_assign_leads\": true, \"can_manage_leads\": true, \"can_view_reports\": true}"
-            },
-            new ApplicationRole
-            {
-                Name = "Sales Rep",
-                RoleName = "Sales Rep",
-                NormalizedName = "SALES_REP",
-                Description = "Manage assigned leads, update statuses.",
-                Permissions = "{\"can_manage_own_leads\": true}"
-            },
-            new ApplicationRole
-            {
-                Name = "Viewer",
-                RoleName = "Viewer",
-                NormalizedName = "VIEWER",
-                Description = "Read-only access to leads and reports.",
-                Permissions = "{\"can_view_reports\": true}"
-            }
-        };
-
-        foreach (var role in rolesToCreate)
-        {
-            var exists = await roleManager.FindByNameAsync(role.Name!);
-            if (exists == null)
-            {
-                var result = await roleManager.CreateAsync(role);
-                if (!result.Succeeded)
-                    throw new Exception($"Failed to create role {role.Name}: {string.Join(',', result.Errors)}");
-            }
-        }
-
-        var seedUsers = new[]
-        {
-            new { Username = "admin", Email = "admin@example.com", Password = "Password@2025", FullName = "System Admin", Role = "Admin" },
-            new { Username = "manager1", Email = "manager1@example.com", Password = "Password@2025", FullName = "Sales Manager One", Role = "Sales Manager" },
-            new { Username = "rep1", Email = "rep1@example.com", Password = "Password@2025", FullName = "Sales Rep One", Role = "Sales Rep" },
-            new { Username = "rep2", Email = "rep2@example.com", Password = "Password@2025", FullName = "Sales Rep Two", Role = "Viewer" },
-        };
-
-        foreach (var su in seedUsers)
-        {
-            var existing = await userManager.FindByEmailAsync(su.Email);
-            if (existing != null)
-            {
-                var del = await userManager.DeleteAsync(existing);
-                if (!del.Succeeded)
-                    throw new Exception($"Failed to delete existing user {su.Email}: {string.Join(',', del.Errors)}");
-            }
-
-            var user = new ApplicationUser
-            {
-                UserName = su.Username,
-                Email = su.Email,
-                FullName = su.FullName,
-                EmailConfirmed = true,
-                IsActive = true
+                new ApplicationRole
+                {
+                    Name = "Admin",
+                    RoleName = "Admin",
+                    NormalizedName = "ADMIN",
+                    Description = "Full system access, including user management and imports.",
+                    Permissions = "{\"can_create_users\": true, \"can_import\": true, \"can_manage_leads\": true, \"can_view_reports\": true}"
+                },
+                new ApplicationRole
+                {
+                    Name = "Sales Manager",
+                    RoleName = "Sales Manager",
+                    NormalizedName = "SALES_MANAGER",
+                    Description = "Oversee sales teams, assign leads, view reports.",
+                    Permissions = "{\"can_assign_leads\": true, \"can_manage_leads\": true, \"can_view_reports\": true}"
+                },
+                new ApplicationRole
+                {
+                    Name = "Sales Rep",
+                    RoleName = "Sales Rep",
+                    NormalizedName = "SALES_REP",
+                    Description = "Manage assigned leads, update statuses.",
+                    Permissions = "{\"can_manage_own_leads\": true}"
+                },
+                new ApplicationRole
+                {
+                    Name = "Viewer",
+                    RoleName = "Viewer",
+                    NormalizedName = "VIEWER",
+                    Description = "Read-only access to leads and reports.",
+                    Permissions = "{\"can_view_reports\": true}"
+                }
             };
 
-            var createRes = await userManager.CreateAsync(user, su.Password);
-            if (!createRes.Succeeded)
-                throw new Exception($"Failed to create user {su.Email}: {string.Join(',', createRes.Errors)}");
-
-            if (su.Role == "Admin")
+            foreach (var role in rolesToCreate)
             {
-                foreach (var r in requiredRoles)
-                    await userManager.AddToRoleAsync(user, r);
+                var exists = await roleManager.FindByNameAsync(role.Name!);
+                if (exists == null)
+                {
+                    var result = await roleManager.CreateAsync(role);
+                    if (!result.Succeeded)
+                        throw new Exception($"Failed to create role {role.Name}: {string.Join(',', result.Errors)}");
+                }
             }
-            else
+
+            var seedUsers = new[]
             {
-                await userManager.AddToRoleAsync(user, su.Role);
+                new { Username = "admin", Email = "admin@example.com", Password = "Password@2025", FullName = "System Admin", Role = "Admin" },
+                new { Username = "manager1", Email = "manager1@example.com", Password = "Password@2025", FullName = "Sales Manager One", Role = "Sales Manager" },
+                new { Username = "rep1", Email = "rep1@example.com", Password = "Password@2025", FullName = "Sales Rep One", Role = "Sales Rep" },
+                new { Username = "rep2", Email = "rep2@example.com", Password = "Password@2025", FullName = "Sales Rep Two", Role = "Viewer" },
+            };
+
+            foreach (var su in seedUsers)
+            {
+                var existing = await userManager.FindByEmailAsync(su.Email);
+                if (existing != null)
+                {
+                    var del = await userManager.DeleteAsync(existing);
+                    if (!del.Succeeded)
+                        throw new Exception($"Failed to delete existing user {su.Email}: {string.Join(',', del.Errors)}");
+                }
+
+                var user = new ApplicationUser
+                {
+                    UserName = su.Username,
+                    Email = su.Email,
+                    FullName = su.FullName,
+                    EmailConfirmed = true,
+                    IsActive = true
+                };
+
+                var createRes = await userManager.CreateAsync(user, su.Password);
+                if (!createRes.Succeeded)
+                    throw new Exception($"Failed to create user {su.Email}: {string.Join(',', createRes.Errors)}");
+
+                if (su.Role == "Admin")
+                {
+                    foreach (var r in requiredRoles)
+                        await userManager.AddToRoleAsync(user, r);
+                }
+                else
+                {
+                    await userManager.AddToRoleAsync(user, su.Role);
+                }
             }
         }
+
+        // Seed role-menu assignments after roles are guaranteed to exist
+        await SeedRoleMenusAsync(context, roleManager);
     }
 
     private static async Task SeedLookupsAsync(EliteLeadsDbContext context)
@@ -196,6 +200,128 @@ public static class SeedData
         }
 
         context.Lookups.AddRange(lookups);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedMenusAsync(EliteLeadsDbContext context)
+    {
+        if (await context.Menus.AnyAsync())
+            return;
+
+        // Parent groups (ParentMenuId = null)
+        var parents = new List<Menu>
+        {
+            new() { MenuName = "Insights",       MenuPath = null, ParentMenuId = null, DisplayOrder = 1, Icon = "pi pi-chart-bar" },
+            new() { MenuName = "Lead Center",    MenuPath = null, ParentMenuId = null, DisplayOrder = 2, Icon = "pi pi-users" },
+            new() { MenuName = "Inventory",      MenuPath = null, ParentMenuId = null, DisplayOrder = 3, Icon = "pi pi-box" },
+            new() { MenuName = "Data",           MenuPath = null, ParentMenuId = null, DisplayOrder = 4, Icon = "pi pi-database" },
+            new() { MenuName = "Agencies",       MenuPath = null, ParentMenuId = null, DisplayOrder = 5, Icon = "pi pi-building" },
+            new() { MenuName = "Settings/Admin", MenuPath = null, ParentMenuId = null, DisplayOrder = 6, Icon = "pi pi-cog" },
+        };
+
+        context.Menus.AddRange(parents);
+        await context.SaveChangesAsync();
+
+        // Map names to saved IDs
+        var saved = await context.Menus.AsNoTracking().ToListAsync();
+        long Id(string name) => saved.First(m => m.MenuName == name).MenuId;
+
+        var children = new List<Menu>
+        {
+            // Insights
+            new() { MenuName = "Global Dashboard",     MenuPath = "/insights/dashboard",           ParentMenuId = Id("Insights"),       DisplayOrder = 1, Icon = "pi pi-chart-line" },
+            new() { MenuName = "Agency Performance",   MenuPath = "/insights/agency-performance",  ParentMenuId = Id("Insights"),       DisplayOrder = 2, Icon = "pi pi-building" },
+            new() { MenuName = "Lead Velocity",        MenuPath = "/insights/lead-velocity",       ParentMenuId = Id("Insights"),       DisplayOrder = 3, Icon = "pi pi-bolt" },
+            new() { MenuName = "Conversion Reports",   MenuPath = "/insights/conversion-reports",  ParentMenuId = Id("Insights"),       DisplayOrder = 4, Icon = "pi pi-chart-bar" },
+
+            // Lead Center
+            new() { MenuName = "Search",               MenuPath = "/leads/search",                 ParentMenuId = Id("Lead Center"),    DisplayOrder = 1, Icon = "pi pi-search" },
+            new() { MenuName = "My Active Pipeline",   MenuPath = "/leads/pipeline",               ParentMenuId = Id("Lead Center"),    DisplayOrder = 2, Icon = "pi pi-filter" },
+            new() { MenuName = "Unassigned Pool",      MenuPath = "/leads/unassigned",             ParentMenuId = Id("Lead Center"),    DisplayOrder = 3, Icon = "pi pi-inbox" },
+            new() { MenuName = "Task Scheduler",       MenuPath = "/leads/tasks",                  ParentMenuId = Id("Lead Center"),    DisplayOrder = 4, Icon = "pi pi-calendar" },
+            new() { MenuName = "Lost & Archived",      MenuPath = "/leads/archived",               ParentMenuId = Id("Lead Center"),    DisplayOrder = 5, Icon = "pi pi-archive" },
+
+            // Inventory
+            new() { MenuName = "Live Listings",        MenuPath = "/inventory/listings",           ParentMenuId = Id("Inventory"),      DisplayOrder = 1, Icon = "pi pi-list" },
+            new() { MenuName = "Interactive Map",      MenuPath = "/inventory/map",                ParentMenuId = Id("Inventory"),      DisplayOrder = 2, Icon = "pi pi-map" },
+            new() { MenuName = "Inventory Logs",       MenuPath = "/inventory/logs",               ParentMenuId = Id("Inventory"),      DisplayOrder = 3, Icon = "pi pi-history" },
+
+            // Data
+            new() { MenuName = "API Configuration",   MenuPath = "/data/api-config",              ParentMenuId = Id("Data"),           DisplayOrder = 1, Icon = "pi pi-cog" },
+            new() { MenuName = "Webhook Monitor",      MenuPath = "/data/webhooks",                ParentMenuId = Id("Data"),           DisplayOrder = 2, Icon = "pi pi-share-alt" },
+            new() { MenuName = "Bulk Import Hub",      MenuPath = "/data/import",                  ParentMenuId = Id("Data"),           DisplayOrder = 3, Icon = "pi pi-upload" },
+            new() { MenuName = "Source Mapping",       MenuPath = "/data/source-mapping",          ParentMenuId = Id("Data"),           DisplayOrder = 4, Icon = "pi pi-sitemap" },
+
+            // Agencies
+            new() { MenuName = "Agency Directory",     MenuPath = "/agencies/directory",           ParentMenuId = Id("Agencies"),       DisplayOrder = 1, Icon = "pi pi-list" },
+            new() { MenuName = "Commission Manager",   MenuPath = "/agencies/commissions",         ParentMenuId = Id("Agencies"),       DisplayOrder = 2, Icon = "pi pi-percentage" },
+            new() { MenuName = "Payout Records",       MenuPath = "/agencies/payouts",             ParentMenuId = Id("Agencies"),       DisplayOrder = 3, Icon = "pi pi-wallet" },
+
+            // Settings/Admin
+            new() { MenuName = "Staff Accounts",       MenuPath = "/admin/staff",                  ParentMenuId = Id("Settings/Admin"), DisplayOrder = 1, Icon = "pi pi-user" },
+            new() { MenuName = "Roles & RBAC",         MenuPath = "/admin/rbac",                   ParentMenuId = Id("Settings/Admin"), DisplayOrder = 2, Icon = "pi pi-lock" },
+            new() { MenuName = "System Audit Trail",   MenuPath = "/admin/audit",                  ParentMenuId = Id("Settings/Admin"), DisplayOrder = 3, Icon = "pi pi-shield" },
+            new() { MenuName = "Global Config",        MenuPath = "/admin/config",                 ParentMenuId = Id("Settings/Admin"), DisplayOrder = 4, Icon = "pi pi-sliders-h" },
+        };
+
+        context.Menus.AddRange(children);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedRoleMenusAsync(EliteLeadsDbContext context, RoleManager<ApplicationRole> roleManager)
+    {
+        if (await context.RoleMenus.AnyAsync())
+            return;
+
+        var menus = await context.Menus.AsNoTracking().ToListAsync();
+        if (!menus.Any())
+            return;
+
+        long MenuId(string name) => menus.First(m => m.MenuName == name).MenuId;
+
+        // Helper: get all menu IDs for given leaf names + their parent IDs
+        List<long> MenuSet(params string[] leafNames)
+        {
+            var leafIds = leafNames.Select(MenuId).ToList();
+            var parentIds = menus
+                .Where(m => leafIds.Contains(m.MenuId) && m.ParentMenuId.HasValue)
+                .Select(m => m.ParentMenuId!.Value)
+                .Distinct()
+                .ToList();
+            return leafIds.Concat(parentIds).Distinct().ToList();
+        }
+
+        var roleAssignments = new Dictionary<string, List<long>>
+        {
+            ["Admin"] = menus.Select(m => m.MenuId).ToList(),
+
+            ["Sales Manager"] = MenuSet(
+                "Global Dashboard", "Agency Performance", "Lead Velocity", "Conversion Reports",
+                "Search", "My Active Pipeline", "Unassigned Pool", "Task Scheduler", "Lost & Archived",
+                "Agency Directory"),
+
+            ["Sales Rep"] = MenuSet(
+                "Global Dashboard", "Search", "My Active Pipeline", "Task Scheduler"),
+
+            ["Viewer"] = MenuSet(
+                "Global Dashboard", "Conversion Reports"),
+        };
+
+        var entries = new List<RoleMenu>();
+        foreach (var (roleName, menuIds) in roleAssignments)
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role == null) continue;
+
+            entries.AddRange(menuIds.Select(menuId => new RoleMenu
+            {
+                RoleId = role.Id,
+                MenuId = menuId,
+                GrantedAt = DateTime.UtcNow
+            }));
+        }
+
+        await context.RoleMenus.AddRangeAsync(entries);
         await context.SaveChangesAsync();
     }
 }

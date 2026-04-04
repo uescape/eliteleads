@@ -1,10 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Text;
+using EliteLeads.Application.DTOs;
+using EliteLeads.Common.Models;
 
-namespace EliteLeads.Application.Interfaces
+namespace EliteLeads.Application.Interfaces;
+
+public interface IMenuService
 {
-    public interface IMenuService
-    {
-    }
+    Task<ApiResponse<List<MenuItemDto>>> GetMenusForUserAsync(long userId);
+    Task<ApiResponse<List<MenuItemDto>>> GetAllMenusAsync();
+    Task<ApiResponse<List<RoleDto>>> GetAllRolesAsync();
+    Task<ApiResponse<RoleMenuAssignmentDto>> GetRoleMenuAssignmentAsync(long roleId);
+    Task<ApiResponse<object>> UpdateRoleMenusAsync(long roleId, List<long> menuIds);
 }

@@ -79,6 +79,7 @@ builder.Services.AddScoped<ILeadService, LeadService>();
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<ILookupService, LookupService>();
+builder.Services.AddScoped<IMenuService, MenuService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
