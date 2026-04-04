@@ -44,6 +44,17 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<SavedSearch> SavedSearches { get; set; }
 
+        public virtual DbSet<Agency> Agencies { get; set; }
+        public virtual DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
+        public virtual DbSet<PipelineStage> PipelineStages { get; set; }
+        public virtual DbSet<LeadTask> LeadTasks { get; set; }
+        public virtual DbSet<LeadActivity> LeadActivities { get; set; }
+        public virtual DbSet<Campaign> Campaigns { get; set; }
+        public virtual DbSet<CampaignLead> CampaignLeads { get; set; }
+        public virtual DbSet<LeadCreditTransaction> LeadCreditTransactions { get; set; }
+        public virtual DbSet<MarketplaceConfig> MarketplaceConfigs { get; set; }
+        public virtual DbSet<FieldMaskingConfig> FieldMaskingConfigs { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -72,6 +83,16 @@ namespace EliteLeads.Infrastructure.Data
                       .WithMany(u => u.InverseModifiedByNavigation)
                       .HasForeignKey(u => u.ModifiedBy)
                       .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(u => u.Agency)
+                    .WithMany(a => a.Members)
+                    .HasForeignKey(u => u.AgencyId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(u => u.SubscriptionPlan)
+                    .WithMany(p => p.Users)
+                    .HasForeignKey(u => u.SubscriptionPlanId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.Property(u => u.LeadQuotaUsed).HasDefaultValue(0);
 
             });
 
@@ -320,6 +341,11 @@ namespace EliteLeads.Infrastructure.Data
                     .HasForeignKey(d => d.OwnerId)
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FkLeadsUsersOwner");
+
+                entity.HasOne(d => d.Agency)
+                    .WithMany()
+                    .HasForeignKey(d => d.AgencyId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             builder.Entity<LeadHistory>(entity =>
@@ -354,6 +380,18 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasIndex(e => e.OwnerId, "IdxLeadAcquisitionOwner");
                 entity.HasIndex(e => e.Phone, "IdxLeadAcquisitionPhone");
                 entity.HasIndex(e => e.StatusId, "IdxLeadAcquisitionStatus");
+                entity.HasOne(d => d.Agency)
+                    .WithMany(a => a.AcquiredLeads)
+                    .HasForeignKey(d => d.AgencyId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(d => d.PipelineStage)
+                    .WithMany(p => p.AcquiredLeads)
+                    .HasForeignKey(d => d.PipelineStageId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(d => d.Campaign)
+                    .WithMany()
+                    .HasForeignKey(d => d.CampaignId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             builder.Entity<LeadAcquisitionHistory>()
@@ -477,6 +515,207 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.User).WithMany(p => p.SavedSearchUsers)
                     .HasForeignKey(d => d.UserId)
                     .HasConstraintName("FkSavedSearchesUsers");
+            });
+
+            // ── SubscriptionPlan ──────────────────────────────────────────────
+            builder.Entity<SubscriptionPlan>(entity =>
+            {
+                entity.HasKey(e => e.PlanId);
+                entity.ToTable("SubscriptionPlans");
+                entity.Property(e => e.PlanName).HasMaxLength(50).IsRequired();
+                entity.Property(e => e.PriceMonthly).HasColumnType("decimal(10,2)");
+                entity.Property(e => e.QuotaResetType).HasMaxLength(20);
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.UpdatedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.UpdatedBy)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ── Agency ────────────────────────────────────────────────────────
+            builder.Entity<Agency>(entity =>
+            {
+                entity.HasKey(e => e.AgencyId);
+                entity.ToTable("Agencies");
+                entity.Property(e => e.AgencyName).HasMaxLength(200).IsRequired();
+                entity.Property(e => e.SubscriptionStatus).HasMaxLength(50);
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.Owner)
+                    .WithMany()
+                    .HasForeignKey(d => d.OwnerUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(d => d.SubscriptionPlan)
+                    .WithMany(p => p.Agencies)
+                    .HasForeignKey(d => d.SubscriptionPlanId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ── PipelineStage ─────────────────────────────────────────────────
+            builder.Entity<PipelineStage>(entity =>
+            {
+                entity.HasKey(e => e.StageId);
+                entity.ToTable("PipelineStages");
+                entity.Property(e => e.StageName).HasMaxLength(100).IsRequired();
+                entity.Property(e => e.Color).HasMaxLength(20);
+                entity.Property(e => e.IsWon).HasDefaultValue(false);
+                entity.Property(e => e.IsLost).HasDefaultValue(false);
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+                entity.HasOne(d => d.Agency)
+                    .WithMany()
+                    .HasForeignKey(d => d.AgencyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ── Campaign ──────────────────────────────────────────────────────
+            builder.Entity<Campaign>(entity =>
+            {
+                entity.HasKey(e => e.CampaignId);
+                entity.ToTable("Campaigns");
+                entity.Property(e => e.Name).HasMaxLength(200).IsRequired();
+                entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("Draft");
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.Agency)
+                    .WithMany(a => a.Campaigns)
+                    .HasForeignKey(d => d.AgencyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(d => d.CreatedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.CreatedBy)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── CampaignLead ──────────────────────────────────────────────────
+            builder.Entity<CampaignLead>(entity =>
+            {
+                entity.HasKey(e => new { e.CampaignId, e.AcquiredLeadId });
+                entity.ToTable("CampaignLeads");
+                entity.Property(e => e.AddedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.Campaign)
+                    .WithMany(c => c.CampaignLeads)
+                    .HasForeignKey(d => d.CampaignId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(d => d.AcquiredLead)
+                    .WithMany(a => a.CampaignLeads)
+                    .HasForeignKey(d => d.AcquiredLeadId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(d => d.AddedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.AddedBy)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── LeadTask ──────────────────────────────────────────────────────
+            builder.Entity<LeadTask>(entity =>
+            {
+                entity.HasKey(e => e.TaskId);
+                entity.ToTable("LeadTasks");
+                entity.Property(e => e.Title).HasMaxLength(300).IsRequired();
+                entity.Property(e => e.Priority).HasMaxLength(20).HasDefaultValue("Medium");
+                entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("Pending");
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.AcquiredLead)
+                    .WithMany(a => a.Tasks)
+                    .HasForeignKey(d => d.AcquiredLeadId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(d => d.Agency)
+                    .WithMany()
+                    .HasForeignKey(d => d.AgencyId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(d => d.Campaign)
+                    .WithMany(c => c.Tasks)
+                    .HasForeignKey(d => d.CampaignId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(d => d.AssignedTo)
+                    .WithMany(u => u.AssignedTasks)
+                    .HasForeignKey(d => d.AssignedToUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(d => d.CreatedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.CreatedBy)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── LeadActivity ──────────────────────────────────────────────────
+            builder.Entity<LeadActivity>(entity =>
+            {
+                entity.HasKey(e => e.ActivityId);
+                entity.ToTable("LeadActivities");
+                entity.Property(e => e.ActivityType).HasMaxLength(50).IsRequired();
+                entity.Property(e => e.OldValue).HasMaxLength(500);
+                entity.Property(e => e.NewValue).HasMaxLength(500);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.AcquiredLead)
+                    .WithMany(a => a.Activities)
+                    .HasForeignKey(d => d.AcquiredLeadId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(d => d.User)
+                    .WithMany(u => u.Activities)
+                    .HasForeignKey(d => d.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── LeadCreditTransaction ─────────────────────────────────────────
+            builder.Entity<LeadCreditTransaction>(entity =>
+            {
+                entity.HasKey(e => e.TransactionId);
+                entity.ToTable("LeadCreditTransactions");
+                entity.Property(e => e.Type).HasMaxLength(20).IsRequired();
+                entity.Property(e => e.Reason).HasMaxLength(50).IsRequired();
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.Agency)
+                    .WithMany(a => a.CreditTransactions)
+                    .HasForeignKey(d => d.AgencyId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(d => d.User)
+                    .WithMany(u => u.CreditTransactions)
+                    .HasForeignKey(d => d.UserId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(d => d.RelatedLead)
+                    .WithMany(l => l.CreditTransactions)
+                    .HasForeignKey(d => d.RelatedLeadId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(d => d.CreatedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.CreatedBy)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ── MarketplaceConfig ─────────────────────────────────────────────
+            builder.Entity<MarketplaceConfig>(entity =>
+            {
+                entity.HasKey(e => e.ConfigId);
+                entity.ToTable("MarketplaceConfigs");
+                entity.Property(e => e.MinContributionRatio).HasColumnType("decimal(5,2)");
+                entity.Property(e => e.IsMarketplaceEnabled).HasDefaultValue(true);
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.UpdatedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.UpdatedBy)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ── FieldMaskingConfig ────────────────────────────────────────────
+            builder.Entity<FieldMaskingConfig>(entity =>
+            {
+                entity.HasKey(e => e.ConfigId);
+                entity.ToTable("FieldMaskingConfigs");
+                entity.Property(e => e.EntityName).HasMaxLength(100).IsRequired();
+                entity.Property(e => e.FieldName).HasMaxLength(100).IsRequired();
+                entity.Property(e => e.MaskingFormat).HasMaxLength(20).IsRequired();
+                entity.Property(e => e.MaskPattern).HasMaxLength(200);
+                entity.Property(e => e.AppliesToPlans).HasMaxLength(200).IsRequired();
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.HasOne(d => d.UpdatedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.UpdatedBy)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
         }
     }
