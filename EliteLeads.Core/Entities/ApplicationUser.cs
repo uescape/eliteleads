@@ -15,6 +15,13 @@ public partial class ApplicationUser : IdentityUser<long>
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
+    public long? AgencyId { get; set; }
+    public long? SubscriptionPlanId { get; set; }
+    public string? SubscriptionStatus { get; set; }    // Active / Expired / Trial
+    public DateTime? SubscriptionStart { get; set; }
+    public DateTime? SubscriptionEnd { get; set; }
+    public int LeadQuotaUsed { get; set; }
+
     public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
 
     public virtual ICollection<Company> CompanyModifiedByNavigations { get; set; } = new List<Company>();
@@ -68,4 +75,10 @@ public partial class ApplicationUser : IdentityUser<long>
     public virtual ICollection<UserRole> UserRoleAssignedByNavigations { get; set; } = new List<UserRole>();
 
     public virtual ICollection<UserRole> UserRoleUsers { get; set; } = new List<UserRole>();
+
+    public virtual Agency? Agency { get; set; }
+    public virtual SubscriptionPlan? SubscriptionPlan { get; set; }
+    public virtual ICollection<LeadCreditTransaction> CreditTransactions { get; set; } = new List<LeadCreditTransaction>();
+    public virtual ICollection<LeadTask> AssignedTasks { get; set; } = new List<LeadTask>();
+    public virtual ICollection<LeadActivity> Activities { get; set; } = new List<LeadActivity>();
 }

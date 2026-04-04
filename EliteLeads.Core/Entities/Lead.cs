@@ -40,6 +40,8 @@ public partial class Lead
     public bool? IsDeleted { get; set; }
     public bool? IsPublic { get; set; }
 
+    public long? AgencyId { get; set; }
+
     public virtual Company? Company { get; set; }
 
     public virtual ApplicationUser? CreatedByNavigation { get; set; }
@@ -53,4 +55,7 @@ public partial class Lead
     public virtual Lookup? Source { get; set; }
 
     public virtual Lookup Status { get; set; } = null!;
+
+    public virtual Agency? Agency { get; set; }
+    public virtual ICollection<LeadCreditTransaction> CreditTransactions { get; set; } = new List<LeadCreditTransaction>();
 }

@@ -43,6 +43,11 @@ namespace EliteLeads.Domain.Entities
 
         public bool? IsDeleted { get; set; }
 
+        public long? AgencyId { get; set; }
+        public long? PipelineStageId { get; set; }
+        public long? CampaignId { get; set; }
+        public DateTime? AcquiredAt { get; set; }
+
         public virtual Company? Company { get; set; }
 
         public virtual ApplicationUser? CreatedByNavigation { get; set; }
@@ -56,5 +61,12 @@ namespace EliteLeads.Domain.Entities
         public virtual Lookup? Source { get; set; }
 
         public virtual Lookup Status { get; set; } = null!;
+
+        public virtual Agency? Agency { get; set; }
+        public virtual PipelineStage? PipelineStage { get; set; }
+        public virtual Campaign? Campaign { get; set; }
+        public virtual ICollection<LeadTask> Tasks { get; set; } = new List<LeadTask>();
+        public virtual ICollection<LeadActivity> Activities { get; set; } = new List<LeadActivity>();
+        public virtual ICollection<CampaignLead> CampaignLeads { get; set; } = new List<CampaignLead>();
     }
 }
