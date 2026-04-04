@@ -3,37 +3,63 @@ import { authGuard } from './core/guards/auth.guard';
 import { LayoutComponent } from './layout/layout.component';
 
 export const routes: Routes = [
+  // Auth
   {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
   },
+  // No-access (outside layout shell)
+  {
+    path: 'no-access',
+    loadComponent: () => import('./features/auth/components/no-access/no-access.component').then(m => m.NoAccessComponent)
+  },
+  // Authenticated layout shell
   {
     path: '',
     component: LayoutComponent,
     canActivate: [authGuard],
     children: [
+      // Insights
       {
-        path: 'dashboard',
-        loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES)
+        path: 'insights',
+        loadChildren: () => import('./features/insights/insights.routes').then(m => m.INSIGHTS_ROUTES)
       },
+      // Lead Center
       {
         path: 'leads',
-        loadChildren: () => import('./features/leads/leads.routes').then(m => m.LEADS_ROUTES)
+        loadChildren: () => import('./features/lead-center/lead-center.routes').then(m => m.LEAD_CENTER_ROUTES)
       },
+      // Inventory
       {
-        path: 'companies',
-        loadChildren: () => import('./features/companies/companies.routes').then(m => m.COMPANIES_ROUTES)
+        path: 'inventory',
+        loadChildren: () => import('./features/inventory/inventory.routes').then(m => m.INVENTORY_ROUTES)
       },
+      // Data
+      {
+        path: 'data',
+        loadChildren: () => import('./features/data/data.routes').then(m => m.DATA_ROUTES)
+      },
+      // Agencies
+      {
+        path: 'agencies',
+        loadChildren: () => import('./features/agencies/agencies.routes').then(m => m.AGENCIES_ROUTES)
+      },
+      // Admin
       {
         path: 'admin',
         loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
       },
+      // Profile (unchanged)
       {
         path: 'profile',
         loadComponent: () => import('./features/admin/components/profile/profile.component').then(m => m.ProfileComponent)
       },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+      // Legacy redirects
+      { path: 'dashboard', redirectTo: '/insights/dashboard', pathMatch: 'full' },
+      { path: 'companies', redirectTo: '/agencies/directory', pathMatch: 'full' },
+      // Default
+      { path: '', redirectTo: '/insights/dashboard', pathMatch: 'full' }
     ]
   },
-  { path: '**', redirectTo: 'dashboard' }
+  { path: '**', redirectTo: '/insights/dashboard' }
 ];

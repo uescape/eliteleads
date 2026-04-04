@@ -1,6 +1,4 @@
 <div
-  class="app-layout"
-  [class.sidebar-collapsed]="sidebarCollapsed"
   [class]="'app-layout el-theme-' + themeService.activeTheme().key + (sidebarCollapsed ? ' sidebar-collapsed' : '') + (isMobile ? ' mobile' : '')"
 >
   <!-- Desktop Sidebar -->
@@ -20,17 +18,55 @@
       </div>
 
       <nav class="sidebar-nav">
-        @for (item of menuItems; track item.label) {
-          <a
-            [routerLink]="item.routerLink"
-            routerLinkActive="active"
-            class="nav-item"
-          >
-            <i [class]="item.icon"></i>
-            @if (!sidebarCollapsed) {
-              <span>{{ item.label }}</span>
+        @if (menuLoading) {
+          <div class="nav-skeleton">
+            <p-skeleton width="80%" height="2rem" styleClass="mb-2" />
+            <p-skeleton width="70%" height="2rem" styleClass="mb-2" />
+            <p-skeleton width="75%" height="2rem" styleClass="mb-2" />
+          </div>
+        } @else {
+          @for (item of menuItems; track item.menuId) {
+            @if (!item.children || item.children.length === 0) {
+              <!-- Flat nav item -->
+              <a
+                [routerLink]="item.menuPath"
+                routerLinkActive="active"
+                class="nav-item"
+              >
+                <i [class]="item.icon ?? 'pi pi-circle'"></i>
+                @if (!sidebarCollapsed) {
+                  <span>{{ item.menuName }}</span>
+                }
+              </a>
+            } @else {
+              <!-- Group with children -->
+              <div class="nav-group">
+                <div
+                  class="nav-group-header"
+                  [class.open]="isGroupOpen(item.menuId)"
+                  (click)="toggleGroup(item.menuId)"
+                >
+                  <i [class]="item.icon ?? 'pi pi-folder'"></i>
+                  @if (!sidebarCollapsed) {
+                    <span class="group-label">{{ item.menuName }}</span>
+                    <i class="pi pi-chevron-down group-chevron" [class.rotated]="isGroupOpen(item.menuId)"></i>
+                  }
+                </div>
+                @if (isGroupOpen(item.menuId) && !sidebarCollapsed) {
+                  @for (child of item.children; track child.menuId) {
+                    <a
+                      [routerLink]="child.menuPath"
+                      routerLinkActive="active"
+                      class="nav-item nav-child"
+                    >
+                      <i [class]="child.icon ?? 'pi pi-circle'"></i>
+                      <span>{{ child.menuName }}</span>
+                    </a>
+                  }
+                }
+              </div>
             }
-          </a>
+          }
         }
       </nav>
 
@@ -38,7 +74,7 @@
         <div class="sidebar-footer">
           <span class="theme-label">Theme</span>
           <div class="theme-swatches">
-            @for (theme of themes; track theme.key) {
+            @for (theme of themeService.themes; track theme.key) {
               <button
                 class="theme-swatch"
                 [class.active]="themeService.activeTheme().key === theme.key"
@@ -63,22 +99,48 @@
       <span class="mobile-brand">EliteLeads</span>
     </ng-template>
     <nav class="sidebar-nav mobile-nav">
-      @for (item of menuItems; track item.label) {
-        <a
-          [routerLink]="item.routerLink"
-          routerLinkActive="active"
-          class="nav-item"
-          (click)="onMobileNavClick()"
-        >
-          <i [class]="item.icon"></i>
-          <span>{{ item.label }}</span>
-        </a>
+      @for (item of menuItems; track item.menuId) {
+        @if (!item.children || item.children.length === 0) {
+          <a
+            [routerLink]="item.menuPath"
+            routerLinkActive="active"
+            class="nav-item"
+            (click)="onMobileNavClick()"
+          >
+            <i [class]="item.icon ?? 'pi pi-circle'"></i>
+            <span>{{ item.menuName }}</span>
+          </a>
+        } @else {
+          <div class="nav-group">
+            <div
+              class="nav-group-header"
+              (click)="toggleGroup(item.menuId)"
+            >
+              <i [class]="item.icon ?? 'pi pi-folder'"></i>
+              <span class="group-label">{{ item.menuName }}</span>
+              <i class="pi pi-chevron-down group-chevron" [class.rotated]="isGroupOpen(item.menuId)"></i>
+            </div>
+            @if (isGroupOpen(item.menuId)) {
+              @for (child of item.children; track child.menuId) {
+                <a
+                  [routerLink]="child.menuPath"
+                  routerLinkActive="active"
+                  class="nav-item nav-child"
+                  (click)="onMobileNavClick()"
+                >
+                  <i [class]="child.icon ?? 'pi pi-circle'"></i>
+                  <span>{{ child.menuName }}</span>
+                </a>
+              }
+            }
+          </div>
+        }
       }
     </nav>
     <div class="sidebar-footer">
       <span class="theme-label" style="color: var(--p-text-muted-color)">Theme</span>
       <div class="theme-swatches" style="margin-top:0.5rem">
-        @for (theme of themes; track theme.key) {
+        @for (theme of themeService.themes; track theme.key) {
           <button
             class="theme-swatch"
             [class.active]="themeService.activeTheme().key === theme.key"

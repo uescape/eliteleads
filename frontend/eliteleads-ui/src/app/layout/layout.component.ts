@@ -1,25 +1,22 @@
 import { Component, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuModule } from 'primeng/menu';
 import { DrawerModule } from 'primeng/drawer';
+import { SkeletonModule } from 'primeng/skeleton';
 import { AuthService } from '../core/services/auth.service';
-import { ThemeService, AppTheme } from '../core/services/theme.service';
+import { ThemeService } from '../core/services/theme.service';
+import { MenuService } from '../core/services/menu.service';
+import { MenuItemDto } from '../core/models/menu.model';
 import { UserInfo } from '../core/models/auth.model';
 import { MenuItem } from 'primeng/api';
 
 @Component({
   selector: 'app-layout',
-  imports: [
-    CommonModule,
-    RouterModule,
-    ButtonModule,
-    TooltipModule,
-    MenuModule,
-    DrawerModule,
-  ],
+  standalone: true,
+  imports: [CommonModule, RouterModule, ButtonModule, TooltipModule, MenuModule, DrawerModule, SkeletonModule],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
 })
@@ -27,32 +24,20 @@ export class LayoutComponent implements OnInit {
   sidebarCollapsed = false;
   mobileSidebarVisible = false;
   isMobile = false;
+  menuLoading = true;
+  menuItems: MenuItemDto[] = [];
   currentUser: UserInfo | null;
-  menuItems: { label: string; icon: string; routerLink: string }[];
   profileMenuItems: MenuItem[] = [];
-  themes: AppTheme[];
+  openGroups = new Set<number>();
 
   constructor(
     private authService: AuthService,
     private router: Router,
+    private menuService: MenuService,
     public themeService: ThemeService,
   ) {
     this.currentUser = this.authService.getCurrentUser();
-    const roles = this.currentUser?.roles ?? [];
-    const isAdmin = roles.includes('Admin') || roles.includes('Sales Manager');
-
-    this.menuItems = [
-      { label: 'Dashboard', icon: 'pi pi-chart-line', routerLink: '/dashboard' },
-      { label: 'Leads', icon: 'pi pi-users', routerLink: '/leads' },
-      { label: 'Companies', icon: 'pi pi-building', routerLink: '/companies' },
-      ...(isAdmin ? [{ label: 'Users', icon: 'pi pi-user', routerLink: '/admin/users' }] : []),
-      ...(isAdmin ? [{ label: 'Lookups', icon: 'pi pi-tags', routerLink: '/admin/lookups' }] : []),
-    ];
-
-    this.themes = this.themeService.themes;
-
     this.profileMenuItems = [
-      { label: 'Dashboard', icon: 'pi pi-chart-line', command: () => this.router.navigate(['/dashboard']) },
       { label: 'Profile Settings', icon: 'pi pi-user', command: () => this.router.navigate(['/profile']) },
       { separator: true },
       { label: 'Logout', icon: 'pi pi-sign-out', command: () => this.logout() },
@@ -62,11 +47,48 @@ export class LayoutComponent implements OnInit {
   ngOnInit(): void {
     this.themeService.initTheme();
     this.checkMobile();
+    this.loadMenu();
   }
 
   @HostListener('window:resize')
   onResize(): void {
     this.checkMobile();
+  }
+
+  private loadMenu(): void {
+    this.menuService.getMyMenus().subscribe({
+      next: (items) => {
+        this.menuLoading = false;
+        if (items.length === 0) {
+          this.router.navigate(['/no-access']);
+          return;
+        }
+        this.menuItems = items;
+        // Auto-open group if a child route is currently active
+        const currentUrl = this.router.url;
+        items.forEach(item => {
+          if (item.children?.some(c => c.menuPath && currentUrl.startsWith(c.menuPath))) {
+            this.openGroups.add(item.menuId);
+          }
+        });
+      },
+      error: () => {
+        this.menuLoading = false;
+        this.router.navigate(['/no-access']);
+      }
+    });
+  }
+
+  toggleGroup(menuId: number): void {
+    if (this.openGroups.has(menuId)) {
+      this.openGroups.delete(menuId);
+    } else {
+      this.openGroups.add(menuId);
+    }
+  }
+
+  isGroupOpen(menuId: number): boolean {
+    return this.openGroups.has(menuId);
   }
 
   private checkMobile(): void {
@@ -90,7 +112,7 @@ export class LayoutComponent implements OnInit {
     }
   }
 
-  onThemeChange(theme: AppTheme): void {
+  onThemeChange(theme: any): void {
     this.themeService.setTheme(theme);
   }
 

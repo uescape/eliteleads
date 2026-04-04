@@ -1,0 +1,62 @@
+import { Component } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../../../../core/services/auth.service';
+import { ButtonModule } from 'primeng/button';
+
+@Component({
+  selector: 'app-no-access',
+  standalone: true,
+  imports: [ButtonModule],
+  template: `
+    <div class="no-access-wrapper">
+      <div class="no-access-card">
+        <i class="pi pi-lock no-access-icon"></i>
+        <h2 class="no-access-title">No Access</h2>
+        <p class="no-access-message">
+          You don't have access to any screens.<br>Please contact your administrator.
+        </p>
+        <p-button label="Logout" icon="pi pi-sign-out" severity="secondary" (click)="logout()" />
+      </div>
+    </div>
+  `,
+  styles: [`
+    .no-access-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: var(--surface-ground);
+    }
+    .no-access-card {
+      text-align: center;
+      padding: 3rem 4rem;
+      background: var(--surface-card);
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+    }
+    .no-access-icon {
+      font-size: 3rem;
+      color: var(--red-500);
+      margin-bottom: 1rem;
+    }
+    .no-access-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0 0 0.75rem;
+      color: var(--text-color);
+    }
+    .no-access-message {
+      color: var(--text-color-secondary);
+      margin: 0 0 1.5rem;
+      line-height: 1.6;
+    }
+  `]
+})
+export class NoAccessComponent {
+  constructor(private authService: AuthService, private router: Router) {}
+
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/auth/login']);
+  }
+}
