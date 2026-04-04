@@ -31,7 +31,7 @@ namespace EliteLeads.Infrastructure.Data
         public virtual DbSet<Lead> Leads { get; set; }
 
         public virtual DbSet<LeadHistory> LeadHistories { get; set; }
-        public virtual DbSet<LeadAcquisition> LeadAcuisitions { get; set; }
+        public virtual DbSet<LeadAcquisition> LeadAcquisitions { get; set; }
         public virtual DbSet<LeadAcquisitionHistory> LeadAcquisitionHistories { get; set; }
 
         public virtual DbSet<Lookup> Lookups { get; set; }
@@ -565,7 +565,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.Agency)
                     .WithMany()
                     .HasForeignKey(d => d.AgencyId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             // ── Campaign ──────────────────────────────────────────────────────
