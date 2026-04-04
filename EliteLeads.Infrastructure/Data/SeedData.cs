@@ -14,6 +14,10 @@ public static class SeedData
         var context = services.GetRequiredService<EliteLeadsDbContext>();
 
         await SeedLookupsAsync(context);
+        await SeedSubscriptionPlansAsync(context);
+        await SeedPipelineStagesAsync(context);
+        await SeedMarketplaceConfigAsync(context);
+        await SeedFieldMaskingConfigAsync(context);
         await SeedMenusAsync(context);
 
         var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
@@ -322,6 +326,149 @@ public static class SeedData
         }
 
         await context.RoleMenus.AddRangeAsync(entries);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedSubscriptionPlansAsync(EliteLeadsDbContext context)
+    {
+        if (await context.SubscriptionPlans.AnyAsync())
+            return;
+
+        var plans = new List<SubscriptionPlan>
+        {
+            new()
+            {
+                PlanName = "Free",
+                PriceMonthly = 0,
+                MaxLeads = 50,
+                MaxUsers = 1,
+                QuotaResetType = "Lifetime",
+                CanUsePipeline = false,
+                CanUseActivityLog = false,
+                CanExportData = false,
+                CanManageCampaigns = false,
+                CanUseRbac = false,
+                CanBypassMasking = false,
+                CanAccessMarketplace = true,
+                IsActive = true
+            },
+            new()
+            {
+                PlanName = "Pro",
+                PriceMonthly = 29,
+                MaxLeads = 500,
+                MaxUsers = 1,
+                QuotaResetType = "Monthly",
+                CanUsePipeline = true,
+                CanUseActivityLog = true,
+                CanExportData = true,
+                CanManageCampaigns = false,
+                CanUseRbac = false,
+                CanBypassMasking = false,
+                CanAccessMarketplace = true,
+                IsActive = true
+            },
+            new()
+            {
+                PlanName = "Team",
+                PriceMonthly = 99,
+                MaxLeads = -1,
+                MaxUsers = -1,
+                QuotaResetType = "Monthly",
+                CanUsePipeline = true,
+                CanUseActivityLog = true,
+                CanExportData = true,
+                CanManageCampaigns = true,
+                CanUseRbac = true,
+                CanBypassMasking = true,
+                CanAccessMarketplace = true,
+                IsActive = true
+            }
+        };
+
+        context.SubscriptionPlans.AddRange(plans);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedPipelineStagesAsync(EliteLeadsDbContext context)
+    {
+        if (await context.PipelineStages.AnyAsync())
+            return;
+
+        var stages = new List<PipelineStage>
+        {
+            new() { AgencyId = null, StageName = "New",         DisplayOrder = 1, Color = "#94A3B8", IsWon = false, IsLost = false },
+            new() { AgencyId = null, StageName = "Contacted",   DisplayOrder = 2, Color = "#60A5FA", IsWon = false, IsLost = false },
+            new() { AgencyId = null, StageName = "Qualified",   DisplayOrder = 3, Color = "#A78BFA", IsWon = false, IsLost = false },
+            new() { AgencyId = null, StageName = "Proposal",    DisplayOrder = 4, Color = "#F59E0B", IsWon = false, IsLost = false },
+            new() { AgencyId = null, StageName = "Negotiation", DisplayOrder = 5, Color = "#F97316", IsWon = false, IsLost = false },
+            new() { AgencyId = null, StageName = "Won",         DisplayOrder = 6, Color = "#22C55E", IsWon = true,  IsLost = false },
+            new() { AgencyId = null, StageName = "Lost",        DisplayOrder = 7, Color = "#EF4444", IsWon = false, IsLost = true  },
+        };
+
+        context.PipelineStages.AddRange(stages);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedMarketplaceConfigAsync(EliteLeadsDbContext context)
+    {
+        if (await context.MarketplaceConfigs.AnyAsync())
+            return;
+
+        context.MarketplaceConfigs.Add(new MarketplaceConfig
+        {
+            ConfigId = 1,
+            CreditsEarnedPerPublish = 3,
+            QuotaBoostPerPublish = 2,
+            CostToAcquireLead = 5,
+            MinContributionRatio = 0,
+            IsMarketplaceEnabled = true,
+            UpdatedAt = DateTime.UtcNow
+        });
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedFieldMaskingConfigAsync(EliteLeadsDbContext context)
+    {
+        if (await context.FieldMaskingConfigs.AnyAsync())
+            return;
+
+        var configs = new List<FieldMaskingConfig>
+        {
+            new()
+            {
+                EntityName = "Lead",
+                FieldName = "Email",
+                MaskingFormat = "Custom",
+                MaskPattern = "***@***.com",
+                AppliesToPlans = "Free,Pro",
+                IsActive = true,
+                UpdatedAt = DateTime.UtcNow
+            },
+            new()
+            {
+                EntityName = "Lead",
+                FieldName = "Phone",
+                MaskingFormat = "Partial",
+                MaskPattern = "***-***-{last4}",
+                AppliesToPlans = "Free",
+                IsActive = true,
+                UpdatedAt = DateTime.UtcNow
+            },
+            new()
+            {
+                EntityName = "Lead",
+                FieldName = "Website",
+                MaskingFormat = "Full",
+                MaskPattern = null,
+                AppliesToPlans = "Free",
+                IsActive = true,
+                UpdatedAt = DateTime.UtcNow
+            }
+        };
+
+        context.FieldMaskingConfigs.AddRange(configs);
         await context.SaveChangesAsync();
     }
 }
