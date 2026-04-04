@@ -57,5 +57,6 @@ public partial class Lead
     public virtual Lookup Status { get; set; } = null!;
 
     public virtual Agency? Agency { get; set; }
+
     public virtual ICollection<LeadCreditTransaction> CreditTransactions { get; set; } = new List<LeadCreditTransaction>();
 }

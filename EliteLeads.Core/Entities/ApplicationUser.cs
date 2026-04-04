@@ -77,8 +77,12 @@ public partial class ApplicationUser : IdentityUser<long>
     public virtual ICollection<UserRole> UserRoleUsers { get; set; } = new List<UserRole>();
 
     public virtual Agency? Agency { get; set; }
+
     public virtual SubscriptionPlan? SubscriptionPlan { get; set; }
+
     public virtual ICollection<LeadCreditTransaction> CreditTransactions { get; set; } = new List<LeadCreditTransaction>();
+
     public virtual ICollection<LeadTask> AssignedTasks { get; set; } = new List<LeadTask>();
+
     public virtual ICollection<LeadActivity> Activities { get; set; } = new List<LeadActivity>();
 }
