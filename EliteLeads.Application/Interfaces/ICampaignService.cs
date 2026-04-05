@@ -11,6 +11,6 @@ public interface ICampaignService
     Task<ApiResponse<CampaignResponseDto>> UpdateAsync(long campaignId, UpdateCampaignDto dto, long userId);
     Task<ApiResponse> DeleteAsync(long campaignId, long userId);
     Task<ApiResponse> AddLeadAsync(long campaignId, long acquisitionId, long userId);
-    Task<ApiResponse> RemoveLeadAsync(long campaignId, long acquisitionId);
+    Task<ApiResponse> RemoveLeadAsync(long campaignId, long acquisitionId, long userId);
     Task<ApiResponse<CampaignProgressDto>> GetProgressAsync(long campaignId, long userId);
 }

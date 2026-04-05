@@ -45,14 +45,14 @@ public class CampaignsController : ControllerBase
     public async Task<IActionResult> Update(long id, [FromBody] UpdateCampaignDto dto)
     {
         var result = await _campaigns.UpdateAsync(id, dto, GetCurrentUserId());
-        return result.Success ? Ok(result) : BadRequest(result);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
         var result = await _campaigns.DeleteAsync(id, GetCurrentUserId());
-        return result.Success ? Ok(result) : BadRequest(result);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 
     [HttpPost("{id:long}/leads/{acquisitionId:long}")]
@@ -65,7 +65,7 @@ public class CampaignsController : ControllerBase
     [HttpDelete("{id:long}/leads/{acquisitionId:long}")]
     public async Task<IActionResult> RemoveLead(long id, long acquisitionId)
     {
-        var result = await _campaigns.RemoveLeadAsync(id, acquisitionId);
+        var result = await _campaigns.RemoveLeadAsync(id, acquisitionId, GetCurrentUserId());
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

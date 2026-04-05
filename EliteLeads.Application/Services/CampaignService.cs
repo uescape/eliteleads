@@ -53,6 +53,10 @@ public class CampaignService : ICampaignService
         if (campaign == null)
             return ApiResponse<CampaignResponseDto>.Fail("Campaign not found.");
 
+        var userAgencyId = await GetUserAgencyIdAsync(userId);
+        if (campaign.AgencyId != userAgencyId)
+            return ApiResponse<CampaignResponseDto>.Fail("Campaign not found.");
+
         return ApiResponse<CampaignResponseDto>.Ok(MapToDto(campaign));
     }
 
@@ -91,6 +95,10 @@ public class CampaignService : ICampaignService
         if (campaign == null || campaign.IsDeleted)
             return ApiResponse<CampaignResponseDto>.Fail("Campaign not found.");
 
+        var userAgencyId = await GetUserAgencyIdAsync(userId);
+        if (campaign.AgencyId != userAgencyId)
+            return ApiResponse<CampaignResponseDto>.Fail("Campaign not found.");
+
         if (dto.Name != null) campaign.Name = dto.Name;
         if (dto.Description != null) campaign.Description = dto.Description;
         if (dto.StartDate.HasValue) campaign.StartDate = dto.StartDate;
@@ -110,6 +118,10 @@ public class CampaignService : ICampaignService
         if (campaign == null || campaign.IsDeleted)
             return ApiResponse.Fail("Campaign not found.");
 
+        var userAgencyId = await GetUserAgencyIdAsync(userId);
+        if (campaign.AgencyId != userAgencyId)
+            return ApiResponse.Fail("Campaign not found.");
+
         campaign.IsDeleted = true;
         campaign.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
@@ -124,8 +136,15 @@ public class CampaignService : ICampaignService
         if (campaign == null || campaign.IsDeleted)
             return ApiResponse.Fail("Campaign not found.");
 
+        var userAgencyId = await GetUserAgencyIdAsync(userId);
+        if (campaign.AgencyId != userAgencyId)
+            return ApiResponse.Fail("Campaign not found.");
+
         var acquisition = await _context.LeadAcquisitions.FindAsync(acquisitionId);
         if (acquisition == null || acquisition.IsDeleted == true)
+            return ApiResponse.Fail("Acquired lead not found.");
+
+        if (acquisition.AgencyId != userAgencyId)
             return ApiResponse.Fail("Acquired lead not found.");
 
         bool exists = await _context.CampaignLeads
@@ -148,8 +167,18 @@ public class CampaignService : ICampaignService
         return ApiResponse.Ok("Lead added to campaign.");
     }
 
-    public async Task<ApiResponse> RemoveLeadAsync(long campaignId, long acquisitionId)
+    public async Task<ApiResponse> RemoveLeadAsync(long campaignId, long acquisitionId, long userId)
     {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Campaigns);
+
+        var campaign = await _context.Campaigns.FindAsync(campaignId);
+        if (campaign == null || campaign.IsDeleted)
+            return ApiResponse.Fail("Campaign not found.");
+
+        var userAgencyId = await GetUserAgencyIdAsync(userId);
+        if (campaign.AgencyId != userAgencyId)
+            return ApiResponse.Fail("Campaign not found.");
+
         var cl = await _context.CampaignLeads
             .FirstOrDefaultAsync(x => x.CampaignId == campaignId && x.AcquiredLeadId == acquisitionId);
         if (cl == null)
@@ -176,6 +205,10 @@ public class CampaignService : ICampaignService
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.CampaignId == campaignId && !c.IsDeleted);
         if (campaign == null)
+            return ApiResponse<CampaignProgressDto>.Fail("Campaign not found.");
+
+        var userAgencyId = await GetUserAgencyIdAsync(userId);
+        if (campaign.AgencyId != userAgencyId)
             return ApiResponse<CampaignProgressDto>.Fail("Campaign not found.");
 
         var acquisitionIds = await _context.CampaignLeads
@@ -228,4 +261,10 @@ public class CampaignService : ICampaignService
         CreatedAt = c.CreatedAt,
         UpdatedAt = c.UpdatedAt
     };
+
+    private async Task<long?> GetUserAgencyIdAsync(long userId)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        return user?.AgencyId;
+    }
 }
