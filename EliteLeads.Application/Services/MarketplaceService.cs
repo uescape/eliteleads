@@ -115,7 +115,9 @@ public class MarketplaceService : IMarketplaceService
                     $"Insufficient credits. You have {balance} credits but need {config.CostToAcquireLead}.");
         }
 
-        // Create acquired-lead snapshot
+        // Create acquired-lead snapshot + credit debit + activity in one atomic transaction
+        await using var tx = await _context.Database.BeginTransactionAsync();
+
         var acquisition = new LeadAcquisition
         {
             LeadId = leadId,
@@ -134,12 +136,12 @@ public class MarketplaceService : IMarketplaceService
             IsDeleted = false
         };
         _context.LeadAcquisitions.Add(acquisition);
-        await _context.SaveChangesAsync(); // Generates AcquisitionId
+        await _context.SaveChangesAsync(); // Generates AcquisitionId — still inside transaction
 
         // Deduct credits if public lead
         if (lead.IsPublic == true)
         {
-            var debitTx = new LeadCreditTransaction
+            _context.LeadCreditTransactions.Add(new LeadCreditTransaction
             {
                 AgencyId = user.AgencyId,
                 UserId = userId,
@@ -149,23 +151,23 @@ public class MarketplaceService : IMarketplaceService
                 RelatedLeadId = leadId,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
-            };
-            _context.LeadCreditTransactions.Add(debitTx);
+            });
         }
 
         // Log acquisition activity
-        var activity = new LeadActivity
+        _context.LeadActivities.Add(new LeadActivity
         {
             AcquiredLeadId = acquisition.AcquisitionId,
             UserId = userId,
             ActivityType = "Acquired",
             NewValue = $"Lead #{leadId}",
             CreatedAt = DateTime.UtcNow
-        };
-        _context.LeadActivities.Add(activity);
+        });
 
         await _context.SaveChangesAsync();
-        await _enforcement.IncrementQuotaAsync(userId);
+        await _enforcement.IncrementQuotaAsync(userId); // ExecuteUpdateAsync on same connection — part of transaction
+
+        await tx.CommitAsync();
 
         return ApiResponse<AcquiredLeadResponseDto>.Ok(new AcquiredLeadResponseDto
         {
