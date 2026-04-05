@@ -12,16 +12,24 @@ namespace EliteLeads.API.Controllers;
 public class LeadsController : ControllerBase
 {
     private readonly ILeadService _leadService;
+    private readonly IDataMaskingService _maskingService;
 
-    public LeadsController(ILeadService leadService)
+    public LeadsController(ILeadService leadService, IDataMaskingService maskingService)
     {
         _leadService = leadService;
+        _maskingService = maskingService;
     }
 
     [HttpGet]
     public async Task<IActionResult> Search([FromQuery] LeadSearchDto search)
     {
         var result = await _leadService.SearchLeadsAsync(search);
+        if (result.Success && result.Data != null)
+        {
+            var userId = GetCurrentUserId();
+            foreach (var lead in result.Data.Items)
+                await _maskingService.ApplyMasksAsync(lead, userId);
+        }
         return Ok(result);
     }
 
@@ -31,6 +39,9 @@ public class LeadsController : ControllerBase
         var result = await _leadService.GetByIdAsync(id);
         if (!result.Success)
             return NotFound(result);
+
+        if (result.Data != null)
+            await _maskingService.ApplyMasksAsync(result.Data, GetCurrentUserId());
 
         return Ok(result);
     }
