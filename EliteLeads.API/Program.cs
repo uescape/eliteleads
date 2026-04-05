@@ -83,6 +83,7 @@ builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IPlanResolverService, PlanResolverService>();
 builder.Services.AddScoped<IPlanEnforcementService, PlanEnforcementService>();
+builder.Services.AddScoped<ILeadWorkflowService, LeadWorkflowService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()

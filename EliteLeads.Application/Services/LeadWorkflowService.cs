@@ -1,0 +1,362 @@
+using EliteLeads.Application.DTOs;
+using EliteLeads.Application.Interfaces;
+using EliteLeads.Common.Models;
+using EliteLeads.Domain.Entities;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace EliteLeads.Application.Services;
+
+public class LeadWorkflowService : ILeadWorkflowService
+{
+    private readonly EliteLeadsDbContext _context;
+    private readonly IPlanEnforcementService _enforcement;
+
+    public LeadWorkflowService(EliteLeadsDbContext context, IPlanEnforcementService enforcement)
+    {
+        _context = context;
+        _enforcement = enforcement;
+    }
+
+    // ── Acquired leads ────────────────────────────────────────────────────────
+
+    public async Task<ApiResponse<PagedResultDto<AcquiredLeadResponseDto>>> GetAcquiredLeadsAsync(
+        long userId, int page, int pageSize)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return ApiResponse<PagedResultDto<AcquiredLeadResponseDto>>.Fail("User not found.");
+
+        var query = user.AgencyId.HasValue
+            ? _context.LeadAcquisitions
+                .Include(a => a.Owner)
+                .Include(a => a.PipelineStage)
+                .Where(a => a.AgencyId == user.AgencyId && a.IsDeleted != true)
+            : _context.LeadAcquisitions
+                .Include(a => a.Owner)
+                .Include(a => a.PipelineStage)
+                .Where(a => a.OwnerId == userId && a.IsDeleted != true);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(a => a.AcquiredAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return ApiResponse<PagedResultDto<AcquiredLeadResponseDto>>.Ok(new PagedResultDto<AcquiredLeadResponseDto>
+        {
+            Items = items.Select(MapToDto).ToList(),
+            TotalCount = total,
+            Page = page,
+            PageSize = pageSize
+        });
+    }
+
+    public async Task<ApiResponse<AcquiredLeadResponseDto>> GetAcquiredLeadByIdAsync(
+        long acquisitionId, long userId)
+    {
+        var acquisition = await _context.LeadAcquisitions
+            .Include(a => a.Owner)
+            .Include(a => a.PipelineStage)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
+
+        if (acquisition == null)
+            return ApiResponse<AcquiredLeadResponseDto>.Fail("Acquired lead not found.");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (!CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse<AcquiredLeadResponseDto>.Fail("Acquired lead not found.");
+
+        return ApiResponse<AcquiredLeadResponseDto>.Ok(MapToDto(acquisition));
+    }
+
+    // ── Pipeline stages ───────────────────────────────────────────────────────
+
+    public async Task<ApiResponse<List<PipelineStageResponseDto>>> GetPipelineStagesAsync(long? agencyId)
+    {
+        var stages = await _context.PipelineStages
+            .Where(s => !s.IsDeleted && (s.AgencyId == null || s.AgencyId == agencyId))
+            .OrderBy(s => s.DisplayOrder)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return ApiResponse<List<PipelineStageResponseDto>>.Ok(stages.Select(s => new PipelineStageResponseDto
+        {
+            StageId = s.StageId,
+            AgencyId = s.AgencyId,
+            StageName = s.StageName,
+            DisplayOrder = s.DisplayOrder,
+            Color = s.Color,
+            IsWon = s.IsWon,
+            IsLost = s.IsLost
+        }).ToList());
+    }
+
+    public async Task<ApiResponse> MoveToStageAsync(long acquisitionId, long stageId, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Pipeline);
+
+        var acquisition = await _context.LeadAcquisitions
+            .Include(a => a.PipelineStage)
+            .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
+
+        if (acquisition == null)
+            return ApiResponse.Fail("Acquired lead not found.");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (!CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse.Fail("Acquired lead not found.");
+
+        var newStage = await _context.PipelineStages
+            .FirstOrDefaultAsync(s => s.StageId == stageId && !s.IsDeleted);
+        if (newStage == null)
+            return ApiResponse.Fail("Pipeline stage not found.");
+
+        var oldStageName = acquisition.PipelineStage?.StageName ?? "None";
+        acquisition.PipelineStageId = stageId;
+        acquisition.UpdatedAt = DateTime.UtcNow;
+
+        _context.LeadActivities.Add(new LeadActivity
+        {
+            AcquiredLeadId = acquisitionId,
+            UserId = userId,
+            ActivityType = "StageChanged",
+            OldValue = oldStageName,
+            NewValue = newStage.StageName,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+        return ApiResponse.Ok("Stage updated.");
+    }
+
+    // ── Activity log ──────────────────────────────────────────────────────────
+
+    public async Task<ApiResponse<List<ActivityResponseDto>>> GetActivitiesAsync(
+        long acquisitionId, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.ActivityLog);
+
+        var acquisition = await _context.LeadAcquisitions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
+
+        if (acquisition == null)
+            return ApiResponse<List<ActivityResponseDto>>.Fail("Acquired lead not found.");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (!CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse<List<ActivityResponseDto>>.Fail("Acquired lead not found.");
+
+        var activities = await _context.LeadActivities
+            .Include(a => a.User)
+            .Where(a => a.AcquiredLeadId == acquisitionId)
+            .OrderByDescending(a => a.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return ApiResponse<List<ActivityResponseDto>>.Ok(activities.Select(a => new ActivityResponseDto
+        {
+            ActivityId = a.ActivityId,
+            AcquiredLeadId = a.AcquiredLeadId,
+            UserId = a.UserId,
+            UserName = a.User?.FullName,
+            ActivityType = a.ActivityType,
+            OldValue = a.OldValue,
+            NewValue = a.NewValue,
+            Notes = a.Notes,
+            CreatedAt = a.CreatedAt
+        }).ToList());
+    }
+
+    // ── Tasks ─────────────────────────────────────────────────────────────────
+
+    public async Task<ApiResponse<List<TaskResponseDto>>> GetTasksAsync(long acquisitionId, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Pipeline);
+
+        var acquisition = await _context.LeadAcquisitions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
+
+        if (acquisition == null)
+            return ApiResponse<List<TaskResponseDto>>.Fail("Acquired lead not found.");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (!CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse<List<TaskResponseDto>>.Fail("Acquired lead not found.");
+
+        var tasks = await _context.LeadTasks
+            .Include(t => t.AssignedTo)
+            .Where(t => t.AcquiredLeadId == acquisitionId && !t.IsDeleted)
+            .OrderBy(t => t.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return ApiResponse<List<TaskResponseDto>>.Ok(tasks.Select(MapTaskToDto).ToList());
+    }
+
+    public async Task<ApiResponse<TaskResponseDto>> CreateTaskAsync(
+        long acquisitionId, CreateTaskDto dto, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Pipeline);
+
+        var acquisition = await _context.LeadAcquisitions
+            .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
+
+        if (acquisition == null)
+            return ApiResponse<TaskResponseDto>.Fail("Acquired lead not found.");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (!CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse<TaskResponseDto>.Fail("Acquired lead not found.");
+
+        var task = new LeadTask
+        {
+            AcquiredLeadId = acquisitionId,
+            AgencyId = acquisition.AgencyId,
+            CampaignId = dto.CampaignId,
+            AssignedToUserId = dto.AssignedToUserId,
+            Title = dto.Title,
+            Description = dto.Description,
+            DueDate = dto.DueDate,
+            Priority = dto.Priority,
+            Status = "Pending",
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow,
+            IsDeleted = false
+        };
+        _context.LeadTasks.Add(task);
+
+        _context.LeadActivities.Add(new LeadActivity
+        {
+            AcquiredLeadId = acquisitionId,
+            UserId = userId,
+            ActivityType = "TaskCreated",
+            NewValue = dto.Title,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+
+        var created = await _context.LeadTasks
+            .Include(t => t.AssignedTo)
+            .AsNoTracking()
+            .FirstAsync(t => t.TaskId == task.TaskId);
+
+        return ApiResponse<TaskResponseDto>.Ok(MapTaskToDto(created));
+    }
+
+    public async Task<ApiResponse<TaskResponseDto>> UpdateTaskAsync(
+        long taskId, UpdateTaskDto dto, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Pipeline);
+
+        var task = await _context.LeadTasks.FindAsync(taskId);
+        if (task == null || task.IsDeleted)
+            return ApiResponse<TaskResponseDto>.Fail("Task not found.");
+
+        if (dto.Title != null) task.Title = dto.Title;
+        if (dto.Description != null) task.Description = dto.Description;
+        if (dto.DueDate.HasValue) task.DueDate = dto.DueDate;
+        if (dto.Priority != null) task.Priority = dto.Priority;
+        if (dto.Status != null) task.Status = dto.Status;
+        if (dto.AssignedToUserId.HasValue) task.AssignedToUserId = dto.AssignedToUserId.Value;
+        task.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        var updated = await _context.LeadTasks
+            .Include(t => t.AssignedTo)
+            .AsNoTracking()
+            .FirstAsync(t => t.TaskId == taskId);
+
+        return ApiResponse<TaskResponseDto>.Ok(MapTaskToDto(updated));
+    }
+
+    public async Task<ApiResponse> CompleteTaskAsync(long taskId, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Pipeline);
+
+        var task = await _context.LeadTasks.FindAsync(taskId);
+        if (task == null || task.IsDeleted)
+            return ApiResponse.Fail("Task not found.");
+
+        task.Status = "Done";
+        task.CompletedAt = DateTime.UtcNow;
+        task.UpdatedAt = DateTime.UtcNow;
+
+        _context.LeadActivities.Add(new LeadActivity
+        {
+            AcquiredLeadId = task.AcquiredLeadId,
+            UserId = userId,
+            ActivityType = "TaskCompleted",
+            NewValue = task.Title,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+        return ApiResponse.Ok("Task completed.");
+    }
+
+    public async Task<ApiResponse> DeleteTaskAsync(long taskId, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Pipeline);
+
+        var task = await _context.LeadTasks.FindAsync(taskId);
+        if (task == null || task.IsDeleted)
+            return ApiResponse.Fail("Task not found.");
+
+        task.IsDeleted = true;
+        task.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return ApiResponse.Ok("Task deleted.");
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private static bool CanAccess(LeadAcquisition acquisition, long userId, long? userAgencyId)
+    {
+        return acquisition.OwnerId == userId
+            || (userAgencyId.HasValue && acquisition.AgencyId == userAgencyId);
+    }
+
+    private static AcquiredLeadResponseDto MapToDto(LeadAcquisition a) => new()
+    {
+        AcquisitionId = a.AcquisitionId,
+        LeadId = a.LeadId,
+        FirstName = a.FirstName,
+        LastName = a.LastName,
+        Email = a.Email,
+        Phone = a.Phone,
+        Title = a.Title,
+        OwnerId = a.OwnerId,
+        OwnerName = a.Owner?.FullName,
+        AgencyId = a.AgencyId,
+        PipelineStageId = a.PipelineStageId,
+        PipelineStageName = a.PipelineStage?.StageName,
+        CampaignId = a.CampaignId,
+        AcquiredAt = a.AcquiredAt
+    };
+
+    private static TaskResponseDto MapTaskToDto(LeadTask t) => new()
+    {
+        TaskId = t.TaskId,
+        AcquiredLeadId = t.AcquiredLeadId,
+        AgencyId = t.AgencyId,
+        CampaignId = t.CampaignId,
+        AssignedToUserId = t.AssignedToUserId,
+        AssignedToName = t.AssignedTo?.FullName,
+        Title = t.Title,
+        Description = t.Description,
+        DueDate = t.DueDate,
+        Priority = t.Priority,
+        Status = t.Status,
+        CompletedAt = t.CompletedAt,
+        CreatedAt = t.CreatedAt,
+        UpdatedAt = t.UpdatedAt
+    };
+}
