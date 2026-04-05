@@ -32,17 +32,18 @@ public class LeadWorkflowService : ILeadWorkflowService
                 .Include(a => a.Owner)
                 .Include(a => a.PipelineStage)
                 .Where(a => a.AgencyId == user.AgencyId && a.IsDeleted != true)
+                .AsNoTracking()
             : _context.LeadAcquisitions
                 .Include(a => a.Owner)
                 .Include(a => a.PipelineStage)
-                .Where(a => a.OwnerId == userId && a.IsDeleted != true);
+                .Where(a => a.OwnerId == userId && a.IsDeleted != true)
+                .AsNoTracking();
 
         var total = await query.CountAsync();
         var items = await query
             .OrderByDescending(a => a.AcquiredAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .AsNoTracking()
             .ToListAsync();
 
         return ApiResponse<PagedResultDto<AcquiredLeadResponseDto>>.Ok(new PagedResultDto<AcquiredLeadResponseDto>
@@ -75,8 +76,11 @@ public class LeadWorkflowService : ILeadWorkflowService
 
     // ── Pipeline stages ───────────────────────────────────────────────────────
 
-    public async Task<ApiResponse<List<PipelineStageResponseDto>>> GetPipelineStagesAsync(long? agencyId)
+    public async Task<ApiResponse<List<PipelineStageResponseDto>>> GetPipelineStagesAsync(long userId)
     {
+        var user = await _context.Users.FindAsync(userId);
+        var agencyId = user?.AgencyId;
+
         var stages = await _context.PipelineStages
             .Where(s => !s.IsDeleted && (s.AgencyId == null || s.AgencyId == agencyId))
             .OrderBy(s => s.DisplayOrder)
@@ -259,6 +263,13 @@ public class LeadWorkflowService : ILeadWorkflowService
         if (task == null || task.IsDeleted)
             return ApiResponse<TaskResponseDto>.Fail("Task not found.");
 
+        var acquisition = await _context.LeadAcquisitions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AcquisitionId == task.AcquiredLeadId && a.IsDeleted != true);
+        var user = await _context.Users.FindAsync(userId);
+        if (acquisition == null || !CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse<TaskResponseDto>.Fail("Task not found.");
+
         if (dto.Title != null) task.Title = dto.Title;
         if (dto.Description != null) task.Description = dto.Description;
         if (dto.DueDate.HasValue) task.DueDate = dto.DueDate;
@@ -285,6 +296,13 @@ public class LeadWorkflowService : ILeadWorkflowService
         if (task == null || task.IsDeleted)
             return ApiResponse.Fail("Task not found.");
 
+        var acquisition = await _context.LeadAcquisitions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AcquisitionId == task.AcquiredLeadId && a.IsDeleted != true);
+        var user = await _context.Users.FindAsync(userId);
+        if (acquisition == null || !CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse.Fail("Task not found.");
+
         task.Status = "Done";
         task.CompletedAt = DateTime.UtcNow;
         task.UpdatedAt = DateTime.UtcNow;
@@ -308,6 +326,13 @@ public class LeadWorkflowService : ILeadWorkflowService
 
         var task = await _context.LeadTasks.FindAsync(taskId);
         if (task == null || task.IsDeleted)
+            return ApiResponse.Fail("Task not found.");
+
+        var acquisition = await _context.LeadAcquisitions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AcquisitionId == task.AcquiredLeadId && a.IsDeleted != true);
+        var user = await _context.Users.FindAsync(userId);
+        if (acquisition == null || !CanAccess(acquisition, userId, user?.AgencyId))
             return ApiResponse.Fail("Task not found.");
 
         task.IsDeleted = true;

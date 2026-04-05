@@ -38,9 +38,9 @@ public class WorkflowController : ControllerBase
     // ── Pipeline stages ───────────────────────────────────────────────────────
 
     [HttpGet("pipeline-stages")]
-    public async Task<IActionResult> GetPipelineStages([FromQuery] long? agencyId)
+    public async Task<IActionResult> GetPipelineStages()
     {
-        var result = await _workflow.GetPipelineStagesAsync(agencyId);
+        var result = await _workflow.GetPipelineStagesAsync(GetCurrentUserId());
         return Ok(result);
     }
 
