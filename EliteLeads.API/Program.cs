@@ -1,4 +1,5 @@
 using System.Text;
+using EliteLeads.API.BackgroundServices;
 using EliteLeads.API.Middleware;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Application.Services;
@@ -80,6 +81,8 @@ builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
+builder.Services.AddScoped<IPlanResolverService, PlanResolverService>();
+builder.Services.AddScoped<IPlanEnforcementService, PlanEnforcementService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
@@ -88,6 +91,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
     });
+
+builder.Services.AddHostedService<QuotaResetService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
