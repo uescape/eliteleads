@@ -22,13 +22,12 @@ public class MarketplaceService : IMarketplaceService
     {
         await _enforcement.CheckFeatureAsync(userId, PlanFeature.Marketplace);
 
-        var lead = await _context.Leads.FindAsync(leadId);
-        if (lead == null || lead.IsDeleted == true)
+        var lead = await _context.Leads
+            .FirstOrDefaultAsync(l => l.LeadId == leadId && l.IsDeleted != true);
+        if (lead == null)
             return ApiResponse<PublishLeadResultDto>.Fail("Lead not found.");
 
-        var user = await _context.Users
-            .Include(u => u.Agency)
-            .FirstOrDefaultAsync(u => u.Id == userId);
+        var user = await _context.Users.FindAsync(userId);
         if (user == null)
             return ApiResponse<PublishLeadResultDto>.Fail("User not found.");
 
@@ -219,6 +218,6 @@ public class MarketplaceService : IMarketplaceService
     {
         return await _context.LeadCreditTransactions
             .Where(t => agencyId.HasValue ? t.AgencyId == agencyId : t.UserId == userId)
-            .SumAsync(t => t.Credits);
+            .SumAsync(t => (long?)t.Credits) ?? 0L;
     }
 }

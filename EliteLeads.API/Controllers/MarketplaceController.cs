@@ -45,7 +45,7 @@ public class MarketplaceController : ControllerBase
     public async Task<IActionResult> GetCredits()
     {
         var result = await _marketplace.GetCreditBalanceAsync(GetCurrentUserId());
-        return Ok(result);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 
     private long GetCurrentUserId()
