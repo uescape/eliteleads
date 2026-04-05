@@ -67,6 +67,7 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
+builder.Services.AddMemoryCache();
 
 // ── Repositories ──────────────────────────────────────────────────────────
 // Repository<T> and LeadRepository are in global namespace (Infrastructure)
@@ -84,6 +85,9 @@ builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IPlanResolverService, PlanResolverService>();
 builder.Services.AddScoped<IPlanEnforcementService, PlanEnforcementService>();
 builder.Services.AddScoped<ILeadWorkflowService, LeadWorkflowService>();
+builder.Services.AddScoped<IDataMaskingService, DataMaskingService>();
+builder.Services.AddScoped<IMarketplaceService, MarketplaceService>();
+builder.Services.AddScoped<ICampaignService, CampaignService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
