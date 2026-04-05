@@ -27,7 +27,7 @@ public class LeadsController : ControllerBase
         if (result.Success && result.Data != null)
         {
             var userId = GetCurrentUserId();
-            foreach (var lead in result.Data.Items)
+            foreach (var lead in result.Data.Items.Where(l => l != null))
                 await _maskingService.ApplyMasksAsync(lead, userId);
         }
         return Ok(result);
