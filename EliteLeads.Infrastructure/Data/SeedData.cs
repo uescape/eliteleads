@@ -21,7 +21,7 @@ public static class SeedData
         await SeedMenusAsync(context);
         await EnsureAgencyDashboardMenuAsync(context, roleManager);
 
-        var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
+        var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer", "SuperAdmin" };
 
         bool allExist = true;
         foreach (var r in requiredRoles)
@@ -68,6 +68,14 @@ public static class SeedData
                     NormalizedName = "VIEWER",
                     Description = "Read-only access to leads and reports.",
                     Permissions = "{\"can_view_reports\": true}"
+                },
+                new ApplicationRole
+                {
+                    Name = "SuperAdmin",
+                    RoleName = "SuperAdmin",
+                    NormalizedName = "SUPERADMIN",
+                    Description = "Platform-level super administrator with full cross-agency access.",
+                    Permissions = "{\"can_manage_platform\": true, \"can_manage_agencies\": true, \"can_manage_subscriptions\": true}"
                 }
             };
 
@@ -88,6 +96,7 @@ public static class SeedData
                 new { Username = "manager1", Email = "manager1@example.com", Password = "Password@2025", FullName = "Sales Manager One", Role = "Sales Manager" },
                 new { Username = "rep1", Email = "rep1@example.com", Password = "Password@2025", FullName = "Sales Rep One", Role = "Sales Rep" },
                 new { Username = "rep2", Email = "rep2@example.com", Password = "Password@2025", FullName = "Sales Rep Two", Role = "Viewer" },
+                new { Username = "superadmin", Email = "superadmin@eliteleads.com", Password = "SuperAdmin@2025", FullName = "Super Admin", Role = "SuperAdmin" },
             };
 
             foreach (var su in seedUsers)
@@ -117,6 +126,10 @@ public static class SeedData
                 {
                     foreach (var r in requiredRoles)
                         await userManager.AddToRoleAsync(user, r);
+                }
+                else if (su.Role == "SuperAdmin")
+                {
+                    await userManager.AddToRoleAsync(user, "SuperAdmin");
                 }
                 else
                 {
