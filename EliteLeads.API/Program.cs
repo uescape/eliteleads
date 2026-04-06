@@ -88,6 +88,7 @@ builder.Services.AddScoped<ILeadWorkflowService, LeadWorkflowService>();
 builder.Services.AddScoped<IDataMaskingService, DataMaskingService>();
 builder.Services.AddScoped<IMarketplaceService, MarketplaceService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
+builder.Services.AddScoped<IAgencyDashboardService, AgencyDashboardService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()

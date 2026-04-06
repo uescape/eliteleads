@@ -19,6 +19,7 @@ public static class SeedData
         await SeedMarketplaceConfigAsync(context);
         await SeedFieldMaskingConfigAsync(context);
         await SeedMenusAsync(context);
+        await EnsureAgencyDashboardMenuAsync(context, roleManager);
 
         var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
 
@@ -469,6 +470,54 @@ public static class SeedData
         };
 
         context.FieldMaskingConfigs.AddRange(configs);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureAgencyDashboardMenuAsync(
+        EliteLeadsDbContext context,
+        RoleManager<ApplicationRole> roleManager)
+    {
+        const string menuName = "Agency Dashboard";
+        const string menuPath = "/agencies/dashboard";
+
+        if (await context.Menus.AnyAsync(m => m.MenuName == menuName))
+            return;
+
+        var agenciesParent = await context.Menus
+            .FirstOrDefaultAsync(m => m.MenuName == "Agencies");
+        if (agenciesParent == null)
+            return;
+
+        var menu = new Menu
+        {
+            MenuName = menuName,
+            MenuPath = menuPath,
+            ParentMenuId = agenciesParent.MenuId,
+            DisplayOrder = 4,
+            Icon = "pi pi-chart-pie"
+        };
+        context.Menus.Add(menu);
+        await context.SaveChangesAsync();
+
+        // Assign to Admin and Sales Manager
+        var roleNames = new[] { "Admin", "Sales Manager" };
+        foreach (var roleName in roleNames)
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role == null) continue;
+
+            var exists = await context.RoleMenus
+                .AnyAsync(rm => rm.RoleId == role.Id && rm.MenuId == menu.MenuId);
+            if (!exists)
+            {
+                context.RoleMenus.Add(new RoleMenu
+                {
+                    RoleId = role.Id,
+                    MenuId = menu.MenuId,
+                    GrantedAt = DateTime.UtcNow
+                });
+            }
+        }
         await context.SaveChangesAsync();
     }
 }
