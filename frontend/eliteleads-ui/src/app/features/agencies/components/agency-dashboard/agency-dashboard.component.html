@@ -1,0 +1,157 @@
+@if (loading) {
+  <div class="agency-dashboard-loading">
+    <div class="skeleton-cards">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <p-skeleton width="100%" height="6rem" borderRadius="16px" />
+      }
+    </div>
+    <div class="skeleton-body">
+      <p-skeleton width="100%" height="20rem" borderRadius="12px" />
+    </div>
+  </div>
+}
+
+@if (dashboard) {
+  <div class="agency-dashboard">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h2 class="agency-name">{{ dashboard.agencyName }}</h2>
+      <span class="page-subtitle">Agency Dashboard</span>
+    </div>
+
+    <!-- Summary Cards (5 across) -->
+    <div class="summary-cards">
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <div class="card-icon-wrapper members-icon">
+            <i class="pi pi-users"></i>
+          </div>
+          <div class="card-details">
+            <div class="card-value">{{ dashboard.totalMembers }}</div>
+            <div class="card-label">Members</div>
+          </div>
+        </div>
+      </p-card>
+
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <div class="card-icon-wrapper leads-icon">
+            <i class="pi pi-user-plus"></i>
+          </div>
+          <div class="card-details">
+            <div class="card-value">{{ dashboard.totalAcquiredLeads }}</div>
+            <div class="card-label">Acquired Leads</div>
+          </div>
+        </div>
+      </p-card>
+
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <div class="card-icon-wrapper won-icon">
+            <i class="pi pi-check-circle"></i>
+          </div>
+          <div class="card-details">
+            <div class="card-value">{{ dashboard.wonLeads }}</div>
+            <div class="card-label">Won Leads</div>
+          </div>
+        </div>
+      </p-card>
+
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <div class="card-icon-wrapper campaigns-icon">
+            <i class="pi pi-megaphone"></i>
+          </div>
+          <div class="card-details">
+            <div class="card-value">{{ dashboard.activeCampaigns }}</div>
+            <div class="card-label">Campaigns</div>
+          </div>
+        </div>
+      </p-card>
+
+      <p-card styleClass="summary-card">
+        <div class="card-content">
+          <div class="card-icon-wrapper credits-icon">
+            <i class="pi pi-star"></i>
+          </div>
+          <div class="card-details">
+            <div class="card-value">{{ dashboard.creditBalance }}</div>
+            <div class="card-label">Credits</div>
+          </div>
+        </div>
+      </p-card>
+    </div>
+
+    <!-- Main Body: Campaigns (left) + Members (right) -->
+    <div class="main-content" [class.full-width]="dashboard.members.length === 0">
+
+      <!-- Campaign Progress Section -->
+      <div class="campaigns-section">
+        <h3 class="section-title">Campaign Progress</h3>
+
+        @if (dashboard.campaigns.length === 0) {
+          <div class="empty-state">
+            <i class="pi pi-megaphone empty-icon"></i>
+            <p>No active campaigns yet.</p>
+          </div>
+        } @else {
+          <div class="campaign-list">
+            @for (campaign of dashboard.campaigns; track campaign.campaignId) {
+              <p-card styleClass="campaign-card">
+                <div class="campaign-header">
+                  <span class="campaign-name">{{ campaign.campaignName }}</span>
+                  <span class="win-rate-badge">{{ getWinRate(campaign) }}% won</span>
+                </div>
+                <div class="campaign-meta">
+                  {{ campaign.totalLeads }} leads &nbsp;·&nbsp;
+                  <span class="won-text">{{ campaign.wonLeads }} won</span> &nbsp;·&nbsp;
+                  <span class="lost-text">{{ campaign.lostLeads }} lost</span>
+                </div>
+                <p-progressBar
+                  [value]="getWinRate(campaign)"
+                  styleClass="campaign-progress-bar"
+                  [showValue]="false" />
+                <div class="task-meta">
+                  {{ campaign.activeTasks }} active tasks &nbsp;·&nbsp; {{ campaign.completedTasks }} completed
+                </div>
+              </p-card>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Member Performance Table (owner only) -->
+      @if (dashboard.members.length > 0) {
+        <div class="members-section">
+          <h3 class="section-title">Member Performance</h3>
+          <p-table
+            [value]="dashboard.members"
+            styleClass="p-datatable-sm p-datatable-striped"
+            [tableStyle]="{ 'min-width': '100%' }">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Member</th>
+                <th style="text-align:right">Acquired</th>
+                <th style="text-align:right">Won</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-member>
+              <tr>
+                <td>{{ member.fullName }}</td>
+                <td style="text-align:right">{{ member.acquiredLeads }}</td>
+                <td style="text-align:right" class="won-cell">{{ member.wonLeads }}</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="3">No members with acquired leads.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+
+    </div>
+  </div>
+}

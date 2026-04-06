@@ -3,6 +3,10 @@ import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-
 
 export const AGENCIES_ROUTES: Routes = [
   {
+    path: 'dashboard',
+    loadComponent: () => import('./components/agency-dashboard/agency-dashboard.component').then(m => m.AgencyDashboardComponent)
+  },
+  {
     path: 'directory',
     loadComponent: () => import('../companies/components/company-list/company-list.component').then(m => m.CompanyListComponent)
   },
