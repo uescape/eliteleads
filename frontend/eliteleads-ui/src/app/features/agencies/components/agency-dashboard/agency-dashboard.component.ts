@@ -5,7 +5,6 @@ import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
-import { MessageModule } from 'primeng/message';
 import { AgencyDashboardService } from '../../services/agency-dashboard.service';
 import { AgencyDashboardDto, CampaignProgressDto } from '../../models/agency-dashboard.model';
 
@@ -17,8 +16,7 @@ import { AgencyDashboardDto, CampaignProgressDto } from '../../models/agency-das
     CardModule,
     TableModule,
     ProgressBarModule,
-    SkeletonModule,
-    MessageModule
+    SkeletonModule
   ],
   templateUrl: './agency-dashboard.component.html',
   styleUrl: './agency-dashboard.component.scss'
@@ -26,7 +24,6 @@ import { AgencyDashboardDto, CampaignProgressDto } from '../../models/agency-das
 export class AgencyDashboardComponent implements OnInit {
   dashboard: AgencyDashboardDto | null = null;
   loading = true;
-  error = '';
 
   constructor(
     private dashboardService: AgencyDashboardService,
