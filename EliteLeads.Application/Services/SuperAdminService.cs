@@ -94,6 +94,7 @@ public class SuperAdminService : ISuperAdminService
             .Include(a => a.SubscriptionPlan)
             .Include(a => a.Members)
             .AsNoTracking()
+            .AsSplitQuery()
             .FirstOrDefaultAsync(a => a.AgencyId == agencyId);
 
         if (agency == null)
@@ -112,7 +113,7 @@ public class SuperAdminService : ISuperAdminService
         {
             AgencyId = agency.AgencyId,
             AgencyName = agency.AgencyName,
-            OwnerName = agency.Owner.FullName ?? agency.Owner.UserName ?? "Unknown",
+            OwnerName = agency.Owner?.FullName ?? agency.Owner?.UserName ?? "Unknown",
             SubscriptionPlanId = agency.SubscriptionPlanId,
             PlanName = agency.SubscriptionPlan?.PlanName,
             SubscriptionStatus = agency.SubscriptionStatus,
@@ -157,6 +158,9 @@ public class SuperAdminService : ISuperAdminService
         var agency = await _context.Agencies.FindAsync(agencyId);
         if (agency == null)
             return ApiResponse<bool>.Fail("Agency not found.");
+
+        if (dto.NewQuotaUsed < 0)
+            return ApiResponse<bool>.Fail("Quota override value must be non-negative.");
 
         await _context.Users
             .Where(u => u.AgencyId == agencyId)
