@@ -222,4 +222,48 @@ public class MarketplaceService : IMarketplaceService
             .Where(t => agencyId.HasValue ? t.AgencyId == agencyId : t.UserId == userId)
             .SumAsync(t => (long?)t.Credits) ?? 0L;
     }
+
+    public async Task<ApiResponse<MarketplaceConfigDto>> GetConfigAsync()
+    {
+        var config = await _context.MarketplaceConfigs.FindAsync(1L);
+        if (config == null)
+            return ApiResponse<MarketplaceConfigDto>.Fail("Marketplace config not initialised.");
+
+        return ApiResponse<MarketplaceConfigDto>.Ok(new MarketplaceConfigDto
+        {
+            ConfigId = config.ConfigId,
+            CreditsEarnedPerPublish = config.CreditsEarnedPerPublish,
+            QuotaBoostPerPublish = config.QuotaBoostPerPublish,
+            CostToAcquireLead = config.CostToAcquireLead,
+            MinContributionRatio = config.MinContributionRatio,
+            IsMarketplaceEnabled = config.IsMarketplaceEnabled
+        });
+    }
+
+    public async Task<ApiResponse<MarketplaceConfigDto>> UpdateConfigAsync(UpdateMarketplaceConfigDto dto, long adminUserId)
+    {
+        var config = await _context.MarketplaceConfigs.FindAsync(1L);
+        if (config == null)
+            return ApiResponse<MarketplaceConfigDto>.Fail("Marketplace config not initialised.");
+
+        config.CreditsEarnedPerPublish = dto.CreditsEarnedPerPublish;
+        config.QuotaBoostPerPublish = dto.QuotaBoostPerPublish;
+        config.CostToAcquireLead = dto.CostToAcquireLead;
+        config.MinContributionRatio = dto.MinContributionRatio;
+        config.IsMarketplaceEnabled = dto.IsMarketplaceEnabled;
+        config.UpdatedBy = adminUserId;
+        config.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        return ApiResponse<MarketplaceConfigDto>.Ok(new MarketplaceConfigDto
+        {
+            ConfigId = config.ConfigId,
+            CreditsEarnedPerPublish = config.CreditsEarnedPerPublish,
+            QuotaBoostPerPublish = config.QuotaBoostPerPublish,
+            CostToAcquireLead = config.CostToAcquireLead,
+            MinContributionRatio = config.MinContributionRatio,
+            IsMarketplaceEnabled = config.IsMarketplaceEnabled
+        });
+    }
 }

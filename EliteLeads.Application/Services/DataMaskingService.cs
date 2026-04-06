@@ -1,5 +1,6 @@
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
+using EliteLeads.Common.Models;
 using EliteLeads.Domain.Entities;
 using EliteLeads.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -74,4 +75,76 @@ public class DataMaskingService : IDataMaskingService
             _ => value
         };
     }
+
+    public async Task<ApiResponse<List<FieldMaskingConfigDto>>> GetAllConfigsAsync()
+    {
+        var configs = await _context.FieldMaskingConfigs
+            .OrderBy(c => c.EntityName).ThenBy(c => c.FieldName)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return ApiResponse<List<FieldMaskingConfigDto>>.Ok(configs.Select(MapToDto).ToList());
+    }
+
+    public async Task<ApiResponse<FieldMaskingConfigDto>> CreateConfigAsync(UpsertFieldMaskingConfigDto dto, long adminUserId)
+    {
+        var config = new FieldMaskingConfig
+        {
+            EntityName = dto.EntityName,
+            FieldName = dto.FieldName,
+            MaskingFormat = dto.MaskingFormat,
+            MaskPattern = dto.MaskPattern,
+            AppliesToPlans = dto.AppliesToPlans,
+            IsActive = dto.IsActive,
+            UpdatedBy = adminUserId,
+            UpdatedAt = DateTime.UtcNow
+        };
+        _context.FieldMaskingConfigs.Add(config);
+        await _context.SaveChangesAsync();
+        _cache.Remove(CacheKey);
+        return ApiResponse<FieldMaskingConfigDto>.Ok(MapToDto(config));
+    }
+
+    public async Task<ApiResponse<FieldMaskingConfigDto>> UpdateConfigAsync(long configId, UpsertFieldMaskingConfigDto dto, long adminUserId)
+    {
+        var config = await _context.FieldMaskingConfigs.FindAsync(configId);
+        if (config == null)
+            return ApiResponse<FieldMaskingConfigDto>.Fail("Masking config not found.");
+
+        config.EntityName = dto.EntityName;
+        config.FieldName = dto.FieldName;
+        config.MaskingFormat = dto.MaskingFormat;
+        config.MaskPattern = dto.MaskPattern;
+        config.AppliesToPlans = dto.AppliesToPlans;
+        config.IsActive = dto.IsActive;
+        config.UpdatedBy = adminUserId;
+        config.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+        _cache.Remove(CacheKey);
+        return ApiResponse<FieldMaskingConfigDto>.Ok(MapToDto(config));
+    }
+
+    public async Task<ApiResponse<bool>> DeleteConfigAsync(long configId)
+    {
+        var config = await _context.FieldMaskingConfigs.FindAsync(configId);
+        if (config == null)
+            return ApiResponse<bool>.Fail("Masking config not found.");
+
+        _context.FieldMaskingConfigs.Remove(config);
+        await _context.SaveChangesAsync();
+        _cache.Remove(CacheKey);
+        return ApiResponse<bool>.Ok(true);
+    }
+
+    private static FieldMaskingConfigDto MapToDto(FieldMaskingConfig c) => new()
+    {
+        ConfigId = c.ConfigId,
+        EntityName = c.EntityName,
+        FieldName = c.FieldName,
+        MaskingFormat = c.MaskingFormat,
+        MaskPattern = c.MaskPattern,
+        AppliesToPlans = c.AppliesToPlans,
+        IsActive = c.IsActive
+    };
 }

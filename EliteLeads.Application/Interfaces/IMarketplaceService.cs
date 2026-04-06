@@ -24,4 +24,7 @@ public interface IMarketplaceService
     /// Returns the credit balance and the 10 most recent transactions for the user or their agency.
     /// </summary>
     Task<ApiResponse<CreditBalanceDto>> GetCreditBalanceAsync(long userId);
+
+    Task<ApiResponse<MarketplaceConfigDto>> GetConfigAsync();
+    Task<ApiResponse<MarketplaceConfigDto>> UpdateConfigAsync(UpdateMarketplaceConfigDto dto, long adminUserId);
 }
