@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -46,6 +47,22 @@ public class MarketplaceController : ControllerBase
     {
         var result = await _marketplace.GetCreditBalanceAsync(GetCurrentUserId());
         return result.Success ? Ok(result) : NotFound(result);
+    }
+
+    [HttpGet("config")]
+    [Authorize(Roles = "SuperAdmin")]
+    public async Task<IActionResult> GetConfig()
+    {
+        var result = await _service.GetConfigAsync();
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpPut("config")]
+    [Authorize(Roles = "SuperAdmin")]
+    public async Task<IActionResult> UpdateConfig([FromBody] UpdateMarketplaceConfigDto dto)
+    {
+        var result = await _service.UpdateConfigAsync(dto, GetCurrentUserId());
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 
     private long GetCurrentUserId()
