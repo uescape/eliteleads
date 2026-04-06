@@ -21,7 +21,7 @@ public static class SeedData
         await SeedMenusAsync(context);
         await EnsureAgencyDashboardMenuAsync(context, roleManager);
 
-        var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer", "SuperAdmin" };
+        var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
 
         bool allExist = true;
         foreach (var r in requiredRoles)
@@ -68,14 +68,6 @@ public static class SeedData
                     NormalizedName = "VIEWER",
                     Description = "Read-only access to leads and reports.",
                     Permissions = "{\"can_view_reports\": true}"
-                },
-                new ApplicationRole
-                {
-                    Name = "SuperAdmin",
-                    RoleName = "SuperAdmin",
-                    NormalizedName = "SUPERADMIN",
-                    Description = "Platform-level super administrator with full cross-agency access.",
-                    Permissions = "{\"can_manage_platform\": true, \"can_manage_agencies\": true, \"can_manage_subscriptions\": true}"
                 }
             };
 
@@ -96,7 +88,6 @@ public static class SeedData
                 new { Username = "manager1", Email = "manager1@example.com", Password = "Password@2025", FullName = "Sales Manager One", Role = "Sales Manager" },
                 new { Username = "rep1", Email = "rep1@example.com", Password = "Password@2025", FullName = "Sales Rep One", Role = "Sales Rep" },
                 new { Username = "rep2", Email = "rep2@example.com", Password = "Password@2025", FullName = "Sales Rep Two", Role = "Viewer" },
-                new { Username = "superadmin", Email = "superadmin@eliteleads.com", Password = "SuperAdmin@2025", FullName = "Super Admin", Role = "SuperAdmin" },
             };
 
             foreach (var su in seedUsers)
@@ -127,10 +118,6 @@ public static class SeedData
                     foreach (var r in requiredRoles)
                         await userManager.AddToRoleAsync(user, r);
                 }
-                else if (su.Role == "SuperAdmin")
-                {
-                    await userManager.AddToRoleAsync(user, "SuperAdmin");
-                }
                 else
                 {
                     await userManager.AddToRoleAsync(user, su.Role);
@@ -140,6 +127,9 @@ public static class SeedData
 
         // Seed role-menu assignments after roles are guaranteed to exist
         await SeedRoleMenusAsync(context, roleManager);
+
+        // Ensure SuperAdmin role and user exist independently (idempotent, never wipes existing data)
+        await EnsureSuperAdminAsync(userManager, roleManager);
     }
 
     private static async Task SeedLookupsAsync(EliteLeadsDbContext context)
@@ -484,6 +474,53 @@ public static class SeedData
 
         context.FieldMaskingConfigs.AddRange(configs);
         await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureSuperAdminAsync(
+        UserManager<ApplicationUser> userManager,
+        RoleManager<ApplicationRole> roleManager)
+    {
+        // Ensure the SuperAdmin role exists
+        var role = await roleManager.FindByNameAsync("SuperAdmin");
+        if (role == null)
+        {
+            var roleResult = await roleManager.CreateAsync(new ApplicationRole
+            {
+                Name = "SuperAdmin",
+                RoleName = "SuperAdmin",
+                NormalizedName = "SUPERADMIN",
+                Description = "Platform-level super administrator with full cross-agency access.",
+                Permissions = "{\"can_manage_platform\": true, \"can_manage_agencies\": true, \"can_manage_subscriptions\": true}"
+            });
+            if (!roleResult.Succeeded)
+                throw new Exception($"Failed to create SuperAdmin role: {string.Join(',', roleResult.Errors)}");
+        }
+
+        // Ensure the superadmin user exists
+        var user = await userManager.FindByEmailAsync("superadmin@eliteleads.com");
+        if (user == null)
+        {
+            user = new ApplicationUser
+            {
+                UserName = "superadmin",
+                Email = "superadmin@eliteleads.com",
+                FullName = "Super Admin",
+                EmailConfirmed = true,
+                IsActive = true
+            };
+
+            var createResult = await userManager.CreateAsync(user, "SuperAdmin@2025");
+            if (!createResult.Succeeded)
+                throw new Exception($"Failed to create superadmin user: {string.Join(',', createResult.Errors)}");
+        }
+
+        // Ensure the user has the SuperAdmin role
+        if (!await userManager.IsInRoleAsync(user, "SuperAdmin"))
+        {
+            var addRoleResult = await userManager.AddToRoleAsync(user, "SuperAdmin");
+            if (!addRoleResult.Succeeded)
+                throw new Exception($"Failed to assign SuperAdmin role: {string.Join(',', addRoleResult.Errors)}");
+        }
     }
 
     private static async Task EnsureAgencyDashboardMenuAsync(
