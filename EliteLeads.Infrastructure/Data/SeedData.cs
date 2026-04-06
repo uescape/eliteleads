@@ -497,27 +497,24 @@ public static class SeedData
             Icon = "pi pi-chart-pie"
         };
         context.Menus.Add(menu);
-        await context.SaveChangesAsync();
 
-        // Assign to Admin and Sales Manager
+        // Pre-load roles before adding to context, so a missing role just skips (no partial state)
         var roleNames = new[] { "Admin", "Sales Manager" };
         foreach (var roleName in roleNames)
         {
             var role = await roleManager.FindByNameAsync(roleName);
             if (role == null) continue;
 
-            var exists = await context.RoleMenus
-                .AnyAsync(rm => rm.RoleId == role.Id && rm.MenuId == menu.MenuId);
-            if (!exists)
+            // Use the menu navigation property — EF resolves the FK in a single SaveChangesAsync
+            context.RoleMenus.Add(new RoleMenu
             {
-                context.RoleMenus.Add(new RoleMenu
-                {
-                    RoleId = role.Id,
-                    MenuId = menu.MenuId,
-                    GrantedAt = DateTime.UtcNow
-                });
-            }
+                RoleId = role.Id,
+                Menu = menu,
+                GrantedAt = DateTime.UtcNow
+            });
         }
+
+        // Single save — menu + role assignments in one atomic operation
         await context.SaveChangesAsync();
     }
 }
