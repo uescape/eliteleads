@@ -53,7 +53,7 @@ public class MarketplaceController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> GetConfig()
     {
-        var result = await _service.GetConfigAsync();
+        var result = await _marketplace.GetConfigAsync();
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -61,7 +61,7 @@ public class MarketplaceController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> UpdateConfig([FromBody] UpdateMarketplaceConfigDto dto)
     {
-        var result = await _service.UpdateConfigAsync(dto, GetCurrentUserId());
+        var result = await _marketplace.UpdateConfigAsync(dto, GetCurrentUserId());
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
