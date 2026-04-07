@@ -247,7 +247,7 @@ public static class SeedData
             new() { MenuName = "My Active Pipeline",   MenuPath = "/leads/pipeline",               ParentMenuId = Id("Lead Center"),    DisplayOrder = 2, Icon = "pi pi-filter" },
             new() { MenuName = "Unassigned Pool",      MenuPath = "/leads/unassigned",             ParentMenuId = Id("Lead Center"),    DisplayOrder = 3, Icon = "pi pi-inbox" },
             new() { MenuName = "Task Scheduler",       MenuPath = "/leads/tasks",                  ParentMenuId = Id("Lead Center"),    DisplayOrder = 4, Icon = "pi pi-calendar" },
-            new() { MenuName = "Lost & Archived",      MenuPath = "/leads/archived",               ParentMenuId = Id("Lead Center"),    DisplayOrder = 5, Icon = "pi pi-archive" },
+            new() { MenuName = "Lost & Archived",      MenuPath = "/leads/archived",               ParentMenuId = Id("Lead Center"),    DisplayOrder = 5, Icon = "pi pi-folder" },
 
             // Inventory
             new() { MenuName = "Live Listings",        MenuPath = "/inventory/listings",           ParentMenuId = Id("Inventory"),      DisplayOrder = 1, Icon = "pi pi-list" },
