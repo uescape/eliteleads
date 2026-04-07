@@ -1,8 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TableModule } from 'primeng/table';
-import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MaskingConfigService, UpsertMaskingConfigDto } from '../../services/masking-config.service';
@@ -13,7 +11,7 @@ interface EditRow extends FieldMaskingConfigDto { editing: boolean; }
 @Component({
   selector: 'app-masking-config',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, CheckboxModule, MessageModule, SkeletonModule],
+  imports: [CommonModule, FormsModule, MessageModule, SkeletonModule],
   templateUrl: './masking-config.component.html',
   styleUrl: './masking-config.component.scss'
 })
@@ -45,6 +43,8 @@ export class MaskingConfigComponent implements OnInit {
   cancelEdit(row: EditRow): void { row.editing = false; }
 
   saveEdit(row: EditRow): void {
+    this.globalMsg = '';
+    this.globalError = '';
     const dto: UpsertMaskingConfigDto = {
       entityName: row.entityName,
       fieldName: row.fieldName,
@@ -68,6 +68,8 @@ export class MaskingConfigComponent implements OnInit {
 
   deleteRow(row: EditRow): void {
     if (!confirm(`Delete rule for ${row.entityName}.${row.fieldName}?`)) return;
+    this.globalMsg = '';
+    this.globalError = '';
     this.service.delete(row.configId).subscribe({
       next: (res) => {
         if (res.success) this.rows = this.rows.filter(r => r.configId !== row.configId);
@@ -82,6 +84,8 @@ export class MaskingConfigComponent implements OnInit {
   cancelAdd(): void { this.addingNew = false; }
 
   saveNew(): void {
+    this.globalMsg = '';
+    this.globalError = '';
     this.service.create(this.newRow).subscribe({
       next: (res) => {
         if (res.success && res.data) {

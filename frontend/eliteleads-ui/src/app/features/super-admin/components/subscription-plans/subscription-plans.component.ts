@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TableModule } from 'primeng/table';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
@@ -12,7 +11,7 @@ import { SubscriptionPlanDto } from '../../models/super-admin.model';
 @Component({
   selector: 'app-subscription-plans',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, CheckboxModule, InputNumberModule, MessageModule, SkeletonModule],
+  imports: [CommonModule, FormsModule, CheckboxModule, InputNumberModule, MessageModule, SkeletonModule],
   templateUrl: './subscription-plans.component.html',
   styleUrl: './subscription-plans.component.scss'
 })
