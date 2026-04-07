@@ -1,0 +1,43 @@
+<div class="sa-shell">
+  <nav class="sa-sidebar">
+    <div class="sa-logo">
+      <i class="pi pi-shield"></i>
+      <span>Super Admin</span>
+    </div>
+    <ul class="sa-nav">
+      <li>
+        <a routerLink="/super-admin/overview" routerLinkActive="active">
+          <i class="pi pi-chart-bar"></i> Platform Overview
+        </a>
+      </li>
+      <li>
+        <a routerLink="/super-admin/agencies" routerLinkActive="active">
+          <i class="pi pi-building"></i> Agencies
+        </a>
+      </li>
+      <li>
+        <a routerLink="/super-admin/plans" routerLinkActive="active">
+          <i class="pi pi-tag"></i> Subscription Plans
+        </a>
+      </li>
+      <li>
+        <a routerLink="/super-admin/masking" routerLinkActive="active">
+          <i class="pi pi-eye-slash"></i> Masking Config
+        </a>
+      </li>
+      <li>
+        <a routerLink="/super-admin/marketplace" routerLinkActive="active">
+          <i class="pi pi-shopping-cart"></i> Marketplace Config
+        </a>
+      </li>
+    </ul>
+    <div class="sa-back">
+      <a routerLink="/insights/dashboard">
+        <i class="pi pi-arrow-left"></i> Back to App
+      </a>
+    </div>
+  </nav>
+  <main class="sa-content">
+    <router-outlet />
+  </main>
+</div>

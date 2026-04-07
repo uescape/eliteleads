@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { superAdminGuard } from './core/guards/super-admin.guard';
 import { LayoutComponent } from './layout/layout.component';
 
 export const routes: Routes = [
@@ -12,6 +13,12 @@ export const routes: Routes = [
   {
     path: 'no-access',
     loadComponent: () => import('./features/auth/components/no-access/no-access.component').then(m => m.NoAccessComponent)
+  },
+  // Super Admin (separate layout shell)
+  {
+    path: 'super-admin',
+    canActivate: [authGuard, superAdminGuard],
+    loadChildren: () => import('./features/super-admin/super-admin.routes').then(m => m.SUPER_ADMIN_ROUTES)
   },
   // Authenticated layout shell
   {
