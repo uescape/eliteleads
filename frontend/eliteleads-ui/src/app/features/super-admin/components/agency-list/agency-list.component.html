@@ -1,0 +1,47 @@
+<div class="sa-page">
+  <h2 class="sa-page-title">Agencies</h2>
+
+  @if (error) {
+    <p-message severity="error" [text]="error" styleClass="mb-3" />
+  }
+
+  @if (loading) {
+    <p-skeleton width="100%" height="400px" borderRadius="12px" />
+  } @else {
+    <p-table
+      [value]="agencies"
+      styleClass="p-datatable-sm p-datatable-striped"
+      [rowHover]="true"
+      (onRowSelect)="openDetail($event.data)"
+      selectionMode="single"
+      [tableStyle]="{ 'min-width': '700px' }">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Agency</th>
+          <th>Plan</th>
+          <th>Status</th>
+          <th style="text-align:right">Members</th>
+          <th style="text-align:right">Leads</th>
+          <th style="text-align:right">Credits</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-agency>
+        <tr [style.cursor]="'pointer'" (click)="openDetail(agency)">
+          <td><strong>{{ agency.agencyName }}</strong></td>
+          <td>{{ agency.planName ?? '—' }}</td>
+          <td>
+            <span [class]="'status-badge status-' + (agency.subscriptionStatus ?? 'none' | lowercase)">
+              {{ agency.subscriptionStatus ?? '—' }}
+            </span>
+          </td>
+          <td style="text-align:right">{{ agency.memberCount }}</td>
+          <td style="text-align:right">{{ agency.acquiredLeads }}</td>
+          <td style="text-align:right">{{ agency.creditBalance | number }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="6" style="text-align:center;padding:2rem">No agencies found.</td></tr>
+      </ng-template>
+    </p-table>
+  }
+</div>

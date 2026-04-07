@@ -1,0 +1,20 @@
+.sa-page { max-width: 1200px; }
+
+.sa-page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 1.5rem;
+  color: var(--p-text-color);
+}
+
+.status-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 99px;
+
+  &.status-active  { background: #dcfce7; color: #16a34a; }
+  &.status-trial   { background: #fef9c3; color: #ca8a04; }
+  &.status-expired { background: #fee2e2; color: #dc2626; }
+  &.status-none    { background: #f3f4f6; color: #6b7280; }
+}
