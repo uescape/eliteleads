@@ -1,0 +1,100 @@
+<div class="sa-page">
+  <div class="sa-page-header">
+    <button class="back-btn" (click)="goBack()">
+      <i class="pi pi-arrow-left"></i> Agencies
+    </button>
+    @if (agency) {
+      <h2 class="sa-page-title">{{ agency.agencyName }}</h2>
+    }
+  </div>
+
+  @if (loading) {
+    <p-skeleton width="100%" height="300px" borderRadius="12px" />
+  }
+
+  @if (error) {
+    <p-message severity="error" [text]="error" />
+  }
+
+  @if (agency) {
+    <div class="detail-grid">
+
+      <!-- Agency Info -->
+      <p-card header="Agency Info" styleClass="detail-card">
+        <table class="info-table">
+          <tr><td class="info-label">Owner</td><td>{{ agency.ownerName }}</td></tr>
+          <tr><td class="info-label">Status</td><td>{{ agency.subscriptionStatus ?? '—' }}</td></tr>
+          <tr><td class="info-label">Sub Start</td><td>{{ agency.subscriptionStart ? (agency.subscriptionStart | date:'mediumDate') : '—' }}</td></tr>
+          <tr><td class="info-label">Sub End</td><td>{{ agency.subscriptionEnd ? (agency.subscriptionEnd | date:'mediumDate') : '—' }}</td></tr>
+          <tr><td class="info-label">Max Users</td><td>{{ agency.maxUsers }}</td></tr>
+          <tr><td class="info-label">Total Leads</td><td>{{ agency.totalAcquiredLeads }}</td></tr>
+          <tr><td class="info-label">Credit Balance</td><td><strong>{{ agency.creditBalance | number }}</strong></td></tr>
+        </table>
+      </p-card>
+
+      <!-- Plan Change -->
+      <p-card header="Subscription Plan" styleClass="detail-card">
+        <div class="inline-edit-row">
+          <p-select
+            [options]="planOptions"
+            [(ngModel)]="selectedPlanId"
+            placeholder="Select plan"
+            styleClass="plan-dropdown" />
+          <button class="save-btn" (click)="savePlan()">Save</button>
+        </div>
+        @if (planSaveMsg) { <p-message severity="success" [text]="planSaveMsg" styleClass="mt-2" /> }
+        @if (planSaveError) { <p-message severity="error" [text]="planSaveError" styleClass="mt-2" /> }
+      </p-card>
+
+      <!-- Quota Override -->
+      <p-card header="Quota Override" styleClass="detail-card">
+        <p class="help-text">Sets <code>LeadQuotaUsed</code> to this value for all agency members. Use 0 to fully reset.</p>
+        <div class="inline-edit-row">
+          <p-inputNumber [(ngModel)]="newQuotaUsed" [min]="0" styleClass="quota-input" />
+          <button class="save-btn" (click)="saveQuota()">Apply</button>
+        </div>
+        @if (quotaSaveMsg) { <p-message severity="success" [text]="quotaSaveMsg" styleClass="mt-2" /> }
+        @if (quotaSaveError) { <p-message severity="error" [text]="quotaSaveError" styleClass="mt-2" /> }
+      </p-card>
+
+      <!-- Credit Adjustment -->
+      <p-card header="Credit Adjustment" styleClass="detail-card">
+        <p class="help-text">Positive = add credits. Negative = deduct credits.</p>
+        <div class="inline-edit-row">
+          <p-inputNumber [(ngModel)]="creditAmount" placeholder="Amount" styleClass="quota-input" />
+          <input [(ngModel)]="creditReason" placeholder="Reason (optional)" class="reason-input" />
+          <button class="save-btn" (click)="saveCredit()">Apply</button>
+        </div>
+        @if (creditSaveMsg) { <p-message severity="success" [text]="creditSaveMsg" styleClass="mt-2" /> }
+        @if (creditSaveError) { <p-message severity="error" [text]="creditSaveError" styleClass="mt-2" /> }
+      </p-card>
+
+    </div>
+
+    <!-- Member Table -->
+    <div class="members-section">
+      <h3 class="section-title">Members ({{ agency.members.length }})</h3>
+      <p-table
+        [value]="agency.members"
+        styleClass="p-datatable-sm p-datatable-striped"
+        [tableStyle]="{ 'min-width': '500px' }">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th style="text-align:right">Quota Used</th>
+            <th style="text-align:right">Quota Limit</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-member>
+          <tr>
+            <td>{{ member.fullName }}</td>
+            <td>{{ member.email }}</td>
+            <td style="text-align:right">{{ member.leadQuotaUsed }}</td>
+            <td style="text-align:right">{{ member.quotaLimit === -1 ? '∞' : member.quotaLimit }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+</div>
