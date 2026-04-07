@@ -1,0 +1,52 @@
+<div class="sa-page">
+  <h2 class="sa-page-title">Subscription Plans</h2>
+
+  @if (error) { <p-message severity="error" [text]="error" /> }
+  @if (loading) { <p-skeleton width="100%" height="300px" borderRadius="12px" /> }
+
+  @if (!loading && !error) {
+    @for (plan of plans; track plan.planId) {
+      <div class="plan-card">
+        <div class="plan-header">
+          <span class="plan-name">{{ plan.planName }}</span>
+          <button class="save-btn" (click)="savePlan(plan)">Save Changes</button>
+        </div>
+
+        @if (saveMessages[plan.planId]) { <p-message severity="success" [text]="saveMessages[plan.planId]" styleClass="mb-2" /> }
+        @if (saveErrors[plan.planId]) { <p-message severity="error" [text]="saveErrors[plan.planId]" styleClass="mb-2" /> }
+
+        <table class="plan-table">
+          <tr>
+            <td class="field-label">Price / month ($)</td>
+            <td><p-inputNumber [(ngModel)]="plan.priceMonthly" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" styleClass="narrow-input" /></td>
+          </tr>
+          <tr>
+            <td class="field-label">Max Leads (-1 = unlimited)</td>
+            <td><p-inputNumber [(ngModel)]="plan.maxLeads" [min]="-1" styleClass="narrow-input" /></td>
+          </tr>
+          <tr>
+            <td class="field-label">Max Users (-1 = unlimited)</td>
+            <td><p-inputNumber [(ngModel)]="plan.maxUsers" [min]="-1" styleClass="narrow-input" /></td>
+          </tr>
+          <tr>
+            <td class="field-label">Quota Reset</td>
+            <td>
+              <select [(ngModel)]="plan.quotaResetType" class="select-input">
+                <option value="Lifetime">Lifetime</option>
+                <option value="Monthly">Monthly</option>
+              </select>
+            </td>
+          </tr>
+          <tr><td class="field-label">Pipeline &amp; Tasks</td><td><p-checkbox [(ngModel)]="plan.canUsePipeline" [binary]="true" /></td></tr>
+          <tr><td class="field-label">Activity Log</td><td><p-checkbox [(ngModel)]="plan.canUseActivityLog" [binary]="true" /></td></tr>
+          <tr><td class="field-label">Data Export</td><td><p-checkbox [(ngModel)]="plan.canExportData" [binary]="true" /></td></tr>
+          <tr><td class="field-label">Campaigns</td><td><p-checkbox [(ngModel)]="plan.canManageCampaigns" [binary]="true" /></td></tr>
+          <tr><td class="field-label">RBAC</td><td><p-checkbox [(ngModel)]="plan.canUseRbac" [binary]="true" /></td></tr>
+          <tr><td class="field-label">Bypass Masking</td><td><p-checkbox [(ngModel)]="plan.canBypassMasking" [binary]="true" /></td></tr>
+          <tr><td class="field-label">Marketplace Access</td><td><p-checkbox [(ngModel)]="plan.canAccessMarketplace" [binary]="true" /></td></tr>
+          <tr><td class="field-label">Active</td><td><p-checkbox [(ngModel)]="plan.isActive" [binary]="true" /></td></tr>
+        </table>
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,47 @@
+.sa-page { max-width: 600px; }
+
+.sa-page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 1.5rem;
+  color: var(--p-text-color);
+}
+
+.config-card {
+  background: var(--p-surface-card, #fff);
+  border: 1px solid var(--p-surface-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+.config-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  margin-bottom: 1.5rem;
+
+  tr + tr td { border-top: 1px solid var(--p-surface-border, #f3f4f6); }
+  td { padding: 0.625rem 0; }
+}
+
+.field-label {
+  color: var(--p-text-muted-color);
+  width: 60%;
+}
+
+:host ::ng-deep .narrow-input .p-inputtext { width: 120px; }
+
+.save-row { display: flex; justify-content: flex-end; }
+
+.save-btn {
+  background: #7c3aed;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  &:hover { background: #6d28d9; }
+}
+
+.mb-3 { margin-bottom: 0.75rem; }

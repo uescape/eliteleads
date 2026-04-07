@@ -1,0 +1,125 @@
+.sa-page { max-width: 1100px; }
+
+.sa-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.sa-page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--p-text-color);
+}
+
+.save-btn {
+  background: #7c3aed;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4375rem 0.875rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  &:hover { background: #6d28d9; }
+}
+
+.table-wrap {
+  overflow-x: auto;
+  background: var(--p-surface-card, #fff);
+  border: 1px solid var(--p-surface-border, #e2e8f0);
+  border-radius: 12px;
+}
+
+.mask-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th {
+    background: var(--p-surface-section, #f8f9fa);
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    color: var(--p-text-muted-color);
+    border-bottom: 1px solid var(--p-surface-border, #e2e8f0);
+  }
+
+  td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--p-surface-border, #f3f4f6);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+}
+
+.editing-row { background: #f0f9ff; }
+
+.cell-input {
+  border: 1px solid #93c5fd;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  width: 100%;
+  min-width: 70px;
+}
+
+.cell-select {
+  border: 1px solid #93c5fd;
+  border-radius: 4px;
+  padding: 0.25rem 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.actions {
+  white-space: nowrap;
+  text-align: right;
+
+  button + button { margin-left: 4px; }
+}
+
+.edit-btn {
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--p-surface-border, #d1d5db);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.del-btn {
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+  color: #dc2626;
+  background: #fff;
+  cursor: pointer;
+}
+
+.save-btn-sm {
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: none;
+  border-radius: 4px;
+  background: #7c3aed;
+  color: #fff;
+  cursor: pointer;
+}
+
+.cancel-btn {
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--p-surface-border, #d1d5db);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.badge-on  { background: #dcfce7; color: #16a34a; font-size: 0.75rem; padding: 0.125rem 0.5rem; border-radius: 99px; }
+.badge-off { background: #f3f4f6; color: #6b7280; font-size: 0.75rem; padding: 0.125rem 0.5rem; border-radius: 99px; }
+
+.mb-2 { margin-bottom: 0.5rem; }

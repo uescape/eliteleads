@@ -1,0 +1,77 @@
+<div class="sa-page">
+  <div class="sa-page-header">
+    <h2 class="sa-page-title">Field Masking Config</h2>
+    <button class="save-btn" (click)="startAdd()">+ Add Rule</button>
+  </div>
+
+  @if (globalMsg) { <p-message severity="success" [text]="globalMsg" styleClass="mb-2" /> }
+  @if (globalError) { <p-message severity="error" [text]="globalError" styleClass="mb-2" /> }
+  @if (error) { <p-message severity="error" [text]="error" /> }
+  @if (loading) { <p-skeleton width="100%" height="300px" borderRadius="12px" /> }
+
+  @if (!loading && !error) {
+    <div class="table-wrap">
+      <table class="mask-table">
+        <thead>
+          <tr>
+            <th>Entity</th><th>Field</th><th>Format</th><th>Pattern</th><th>Applies To</th><th>Active</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track row.configId) {
+            @if (!row.editing) {
+              <tr>
+                <td>{{ row.entityName }}</td>
+                <td>{{ row.fieldName }}</td>
+                <td>{{ row.maskingFormat }}</td>
+                <td>{{ row.maskPattern ?? '—' }}</td>
+                <td>{{ row.appliesToPlans }}</td>
+                <td><span [class]="row.isActive ? 'badge-on' : 'badge-off'">{{ row.isActive ? 'Yes' : 'No' }}</span></td>
+                <td class="actions">
+                  <button class="edit-btn" (click)="startEdit(row)">Edit</button>
+                  <button class="del-btn" (click)="deleteRow(row)">Del</button>
+                </td>
+              </tr>
+            } @else {
+              <tr class="editing-row">
+                <td><input [(ngModel)]="row.entityName" class="cell-input" /></td>
+                <td><input [(ngModel)]="row.fieldName" class="cell-input" /></td>
+                <td>
+                  <select [(ngModel)]="row.maskingFormat" class="cell-select">
+                    <option>Partial</option><option>Full</option><option>Custom</option>
+                  </select>
+                </td>
+                <td><input [(ngModel)]="row.maskPattern" class="cell-input" placeholder="optional" /></td>
+                <td><input [(ngModel)]="row.appliesToPlans" class="cell-input" placeholder="Free,Pro" /></td>
+                <td><input type="checkbox" [(ngModel)]="row.isActive" /></td>
+                <td class="actions">
+                  <button class="save-btn-sm" (click)="saveEdit(row)">Save</button>
+                  <button class="cancel-btn" (click)="cancelEdit(row)">&#10005;</button>
+                </td>
+              </tr>
+            }
+          }
+
+          @if (addingNew) {
+            <tr class="editing-row">
+              <td><input [(ngModel)]="newRow.entityName" class="cell-input" placeholder="Lead" /></td>
+              <td><input [(ngModel)]="newRow.fieldName" class="cell-input" placeholder="Email" /></td>
+              <td>
+                <select [(ngModel)]="newRow.maskingFormat" class="cell-select">
+                  <option>Partial</option><option>Full</option><option>Custom</option>
+                </select>
+              </td>
+              <td><input [(ngModel)]="newRow.maskPattern" class="cell-input" placeholder="optional" /></td>
+              <td><input [(ngModel)]="newRow.appliesToPlans" class="cell-input" placeholder="Free,Pro" /></td>
+              <td><input type="checkbox" [(ngModel)]="newRow.isActive" /></td>
+              <td class="actions">
+                <button class="save-btn-sm" (click)="saveNew()">Save</button>
+                <button class="cancel-btn" (click)="cancelAdd()">&#10005;</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
