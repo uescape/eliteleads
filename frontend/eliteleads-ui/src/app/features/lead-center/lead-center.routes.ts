@@ -7,18 +7,12 @@ export const LEAD_CENTER_ROUTES: Routes = [
     loadComponent: () => import('../leads/components/lead-list/lead-list.component').then(m => m.LeadListComponent)
   },
   {
-    path: 'leads/:id',
-    loadComponent: () => import('./components/lead-detail/lead-detail.component').then(m => m.LeadDetailComponent)
-  },
-  {
     path: 'pipeline',
-    component: ComingSoonComponent,
-    data: { title: 'My Active Pipeline' }
+    loadComponent: () => import('./components/pipeline-kanban/pipeline-kanban.component').then(m => m.PipelineKanbanComponent)
   },
   {
     path: 'unassigned',
-    component: ComingSoonComponent,
-    data: { title: 'Unassigned Pool' }
+    loadComponent: () => import('./components/unassigned-pool/unassigned-pool.component').then(m => m.UnassignedPoolComponent)
   },
   {
     path: 'tasks',
@@ -27,8 +21,11 @@ export const LEAD_CENTER_ROUTES: Routes = [
   },
   {
     path: 'archived',
-    component: ComingSoonComponent,
-    data: { title: 'Lost & Archived' }
+    loadComponent: () => import('./components/lost-archived/lost-archived.component').then(m => m.LostArchivedComponent)
+  },
+  {
+    path: 'leads/:id',
+    loadComponent: () => import('./components/lead-detail/lead-detail.component').then(m => m.LeadDetailComponent)
   },
   { path: '', redirectTo: 'search', pathMatch: 'full' }
 ];
