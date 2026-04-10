@@ -39,8 +39,8 @@ export interface TaskResponseDto {
   title: string;
   description?: string;
   dueDate?: string;
-  priority: string;
-  status: string;
+  priority: 'Low' | 'Medium' | 'High' | 'Critical';
+  status: 'Pending' | 'InProgress' | 'Done';
   completedAt?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -50,7 +50,7 @@ export interface CreateTaskDto {
   title: string;
   description?: string;
   dueDate?: string;
-  priority: string;
+  priority: 'Low' | 'Medium' | 'High' | 'Critical';
   assignedToUserId: number;
   campaignId?: number;
 }
@@ -59,8 +59,8 @@ export interface UpdateTaskDto {
   title?: string;
   description?: string;
   dueDate?: string;
-  priority?: string;
-  status?: string;
+  priority?: 'Low' | 'Medium' | 'High' | 'Critical';
+  status?: 'Pending' | 'InProgress' | 'Done';
   assignedToUserId?: number;
 }
 
