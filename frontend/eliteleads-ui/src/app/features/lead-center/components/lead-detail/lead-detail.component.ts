@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { TabsModule } from 'primeng/tabs';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -15,6 +17,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { WorkflowService } from '../../../../core/services/workflow.service';
 import { UserService } from '../../../../core/services/user.service';
@@ -46,12 +49,15 @@ import { User } from '../../../../core/models/user.model';
     ToastModule,
     ConfirmDialogModule,
     InputTextModule,
+    TooltipModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './lead-detail.component.html',
   styleUrl: './lead-detail.component.scss',
 })
-export class LeadDetailComponent implements OnInit {
+export class LeadDetailComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
+
   acquisitionId!: number;
   lead: AcquiredLeadResponseDto | null = null;
   stages: PipelineStageResponseDto[] = [];
@@ -62,6 +68,9 @@ export class LeadDetailComponent implements OnInit {
   loadingLead = true;
   loadingTasks = false;
   loadingActivities = false;
+
+  tasksLoaded = false;
+  activitiesLoaded = false;
 
   selectedStageId: number | null = null;
   stageOptions: { label: string; value: number }[] = [];
@@ -93,103 +102,131 @@ export class LeadDetailComponent implements OnInit {
     this.loadUsers();
   }
 
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   loadLead(): void {
     this.loadingLead = true;
-    this.workflowService.getAcquiredLead(this.acquisitionId).subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.lead = res.data;
-          this.selectedStageId = res.data.pipelineStageId ?? null;
-        } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Lead not found' });
-        }
-        this.loadingLead = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load lead' });
-        this.loadingLead = false;
-      },
-    });
+    this.workflowService.getAcquiredLead(this.acquisitionId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res.success && res.data) {
+            this.lead = res.data;
+            this.selectedStageId = res.data.pipelineStageId ?? null;
+          } else {
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Lead not found' });
+          }
+          this.loadingLead = false;
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load lead' });
+          this.loadingLead = false;
+        },
+      });
   }
 
   loadStages(): void {
-    this.workflowService.getPipelineStages().subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.stages = res.data;
-          this.stageOptions = res.data.map((s) => ({ label: s.stageName, value: s.stageId }));
-        }
-      },
-    });
+    this.workflowService.getPipelineStages()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res.success && res.data) {
+            this.stages = res.data;
+            this.stageOptions = res.data.map((s) => ({ label: s.stageName, value: s.stageId }));
+          }
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load pipeline stages' });
+        },
+      });
   }
 
   loadUsers(): void {
-    this.userService.getAll().subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.users = res.data;
-          this.userOptions = res.data.map((u) => ({
-            label: u.fullName,
-            value: u.id,
-          }));
-        }
-      },
-    });
+    this.userService.getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res.success && res.data) {
+            this.users = res.data;
+            this.userOptions = res.data.map((u) => ({
+              label: u.fullName,
+              value: u.id,
+            }));
+          }
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load users' });
+        },
+      });
   }
 
   loadTasks(): void {
     this.loadingTasks = true;
-    this.workflowService.getTasks(this.acquisitionId).subscribe({
-      next: (res) => {
-        this.tasks = res.data ?? [];
-        this.loadingTasks = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load tasks' });
-        this.loadingTasks = false;
-      },
-    });
+    this.workflowService.getTasks(this.acquisitionId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.tasks = res.data ?? [];
+          this.tasksLoaded = true;
+          this.loadingTasks = false;
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load tasks' });
+          this.loadingTasks = false;
+        },
+      });
   }
 
   loadActivities(): void {
     this.loadingActivities = true;
-    this.workflowService.getActivities(this.acquisitionId).subscribe({
-      next: (res) => {
-        this.activities = res.data ?? [];
-        this.loadingActivities = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load activities' });
-        this.loadingActivities = false;
-      },
-    });
+    this.workflowService.getActivities(this.acquisitionId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.activities = res.data ?? [];
+          this.activitiesLoaded = true;
+          this.loadingActivities = false;
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load activities' });
+          this.loadingActivities = false;
+        },
+      });
   }
 
   onTabChange(index: string | number | undefined): void {
-    const i = Number(index);
-    if (i === 1 && this.tasks.length === 0 && !this.loadingTasks) {
+    const tabIndex = Number(index);
+    if (tabIndex === 1 && !this.tasksLoaded && !this.loadingTasks) {
       this.loadTasks();
     }
-    if (i === 2 && this.activities.length === 0 && !this.loadingActivities) {
+    if (tabIndex === 2 && !this.activitiesLoaded && !this.loadingActivities) {
       this.loadActivities();
     }
   }
 
   onStageChange(): void {
     if (this.selectedStageId == null) return;
-    this.workflowService.moveToStage(this.acquisitionId, this.selectedStageId).subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.lead = res.data;
-          this.messageService.add({ severity: 'success', summary: 'Stage Updated', detail: `Moved to ${res.data.pipelineStageName}` });
-        } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Stage update failed' });
-        }
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update stage' });
-      },
-    });
+    const previousStageId = this.lead?.pipelineStageId ?? null;
+    this.workflowService.moveToStage(this.acquisitionId, this.selectedStageId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res.success && res.data) {
+            this.lead = res.data;
+            this.messageService.add({ severity: 'success', summary: 'Stage Updated', detail: `Moved to ${res.data.pipelineStageName}` });
+          } else {
+            this.selectedStageId = previousStageId;
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Stage update failed' });
+          }
+        },
+        error: () => {
+          this.selectedStageId = previousStageId;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update stage' });
+        },
+      });
   }
 
   openTaskDialog(): void {
@@ -204,34 +241,38 @@ export class LeadDetailComponent implements OnInit {
       return;
     }
     this.taskError = '';
-    this.workflowService.createTask(this.acquisitionId, this.newTask).subscribe({
-      next: (res) => {
-        if (res.success) {
-          this.showTaskDialog = false;
-          this.loadTasks();
-          this.messageService.add({ severity: 'success', summary: 'Task Created', detail: this.newTask.title });
-        } else {
-          this.taskError = res.message || 'Failed to create task.';
-        }
-      },
-      error: (err) => {
-        this.taskError = err.error?.message || 'Failed to create task.';
-      },
-    });
+    this.workflowService.createTask(this.acquisitionId, this.newTask)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.showTaskDialog = false;
+            this.loadTasks();
+            this.messageService.add({ severity: 'success', summary: 'Task Created', detail: this.newTask.title });
+          } else {
+            this.taskError = res.message || 'Failed to create task.';
+          }
+        },
+        error: (err) => {
+          this.taskError = err.error?.message || 'Failed to create task.';
+        },
+      });
   }
 
   completeTask(task: TaskResponseDto): void {
-    this.workflowService.completeTask(task.taskId).subscribe({
-      next: (res) => {
-        if (res.success) {
-          this.loadTasks();
-          this.messageService.add({ severity: 'success', summary: 'Task Completed', detail: task.title });
-        }
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to complete task' });
-      },
-    });
+    this.workflowService.completeTask(task.taskId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.loadTasks();
+            this.messageService.add({ severity: 'success', summary: 'Task Completed', detail: task.title });
+          }
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to complete task' });
+        },
+      });
   }
 
   confirmDeleteTask(task: TaskResponseDto): void {
@@ -240,15 +281,17 @@ export class LeadDetailComponent implements OnInit {
       header: 'Confirm Delete',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
-        this.workflowService.deleteTask(task.taskId).subscribe({
-          next: () => {
-            this.loadTasks();
-            this.messageService.add({ severity: 'success', summary: 'Deleted', detail: 'Task removed' });
-          },
-          error: () => {
-            this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete task' });
-          },
-        });
+        this.workflowService.deleteTask(task.taskId)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.loadTasks();
+              this.messageService.add({ severity: 'success', summary: 'Deleted', detail: 'Task removed' });
+            },
+            error: () => {
+              this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete task' });
+            },
+          });
       },
     });
   }
