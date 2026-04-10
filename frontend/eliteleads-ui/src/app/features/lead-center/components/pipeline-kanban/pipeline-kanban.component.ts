@@ -40,7 +40,9 @@ export interface KanbanColumn {
 })
 export class PipelineKanbanComponent implements OnInit, OnDestroy {
   columns: KanbanColumn[] = [];
+  connectedLists: string[] = [];
   loading = true;
+  moving = false;
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -122,10 +124,7 @@ export class PipelineKanbanComponent implements OnInit, OnDestroy {
         leads: leads.filter(l => l.pipelineStageId === s.stageId),
       })),
     ];
-  }
-
-  getConnectedLists(): string[] {
-    return this.columns.map((_, i) => `column-${i}`);
+    this.connectedLists = this.columns.map((_, i) => `column-${i}`);
   }
 
   onDrop(event: CdkDragDrop<AcquiredLeadResponseDto[]>, targetColumn: KanbanColumn): void {
@@ -154,6 +153,7 @@ export class PipelineKanbanComponent implements OnInit, OnDestroy {
     lead.pipelineStageId = targetStageId;
     lead.pipelineStageName = targetColumn.stageName;
 
+    this.moving = true;
     this.workflowService.moveToStage(lead.acquisitionId, targetStageId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -162,10 +162,12 @@ export class PipelineKanbanComponent implements OnInit, OnDestroy {
             this.revertMove(event, lead, prevStageId);
             this.messageService.add({ severity: 'error', summary: 'Move Failed', detail: res.message || 'Could not update stage' });
           }
+          this.moving = false;
         },
         error: () => {
           this.revertMove(event, lead, prevStageId);
           this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to move lead to new stage' });
+          this.moving = false;
         },
       });
   }

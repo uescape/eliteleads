@@ -13,7 +13,7 @@
     </div>
   } @else {
     <div class="kanban-board" cdkDropListGroup>
-      @for (col of columns; track col.stageId; let i = $index) {
+      @for (col of columns; track (col.stageId ?? -1); let i = $index) {
         <div class="kanban-column">
           <div class="column-header" [style.borderTopColor]="col.color">
             <span class="column-name">{{ col.stageName }}</span>
@@ -25,7 +25,8 @@
             [id]="'column-' + i"
             cdkDropList
             [cdkDropListData]="col.leads"
-            [cdkDropListConnectedTo]="getConnectedLists()"
+            [cdkDropListConnectedTo]="connectedLists"
+            [cdkDropListDisabled]="moving"
             (cdkDropListDropped)="onDrop($event, col)"
           >
             @for (lead of col.leads; track lead.acquisitionId) {
