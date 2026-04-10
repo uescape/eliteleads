@@ -1,0 +1,225 @@
+<p-toast />
+<p-confirmDialog />
+
+@if (loadingLead) {
+  <div class="lead-detail-loading">
+    <p-skeleton width="100%" height="3rem" styleClass="mb-3" />
+    <p-skeleton width="100%" height="12rem" />
+  </div>
+}
+
+@if (!loadingLead && lead) {
+  <div class="lead-detail">
+
+    <!-- Header -->
+    <div class="page-header">
+      <p-button icon="pi pi-arrow-left" [text]="true" severity="secondary" (onClick)="goBack()" />
+      <div class="header-info">
+        <h2>{{ lead.firstName }} {{ lead.lastName }}</h2>
+        @if (lead.title) {
+          <span class="lead-title">{{ lead.title }}</span>
+        }
+      </div>
+      @if (lead.pipelineStageName) {
+        <p-tag [value]="lead.pipelineStageName" [severity]="getStageSeverity(lead)" />
+      }
+    </div>
+
+    <!-- Tabs -->
+    <p-tabs [value]="0" (valueChange)="onTabChange($event)">
+
+      <!-- Tab 0: Overview -->
+      <p-tabpanel header="Overview" [value]="0">
+        <p-card>
+          <div class="overview-grid">
+            <div class="overview-field">
+              <span class="field-label">Email</span>
+              <span class="field-value">{{ lead.email || '—' }}</span>
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Phone</span>
+              <span class="field-value">{{ lead.phone || '—' }}</span>
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Title</span>
+              <span class="field-value">{{ lead.title || '—' }}</span>
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Owner</span>
+              <span class="field-value">{{ lead.ownerName || '—' }}</span>
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Pipeline Stage</span>
+              <span class="field-value">{{ lead.pipelineStageName || 'Unassigned' }}</span>
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Acquired</span>
+              <span class="field-value">{{ lead.acquiredAt | date:'medium' }}</span>
+            </div>
+          </div>
+        </p-card>
+      </p-tabpanel>
+
+      <!-- Tab 1: Pipeline & Tasks -->
+      <p-tabpanel header="Pipeline & Tasks" [value]="1">
+        <!-- Stage selector -->
+        <div class="stage-row">
+          <label class="stage-label">Pipeline Stage</label>
+          <p-select
+            [(ngModel)]="selectedStageId"
+            [options]="stageOptions"
+            placeholder="Select stage"
+            (onChange)="onStageChange()"
+          />
+        </div>
+
+        <!-- Tasks -->
+        <div class="tasks-header">
+          <h3>Tasks</h3>
+          <p-button label="Add Task" icon="pi pi-plus" size="small" (onClick)="openTaskDialog()" />
+        </div>
+
+        @if (loadingTasks) {
+          <p-skeleton width="100%" height="8rem" />
+        } @else {
+          <p-table
+            [value]="tasks"
+            styleClass="p-datatable-sm p-datatable-striped"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Title</th>
+                <th>Priority</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Assigned To</th>
+                <th>Actions</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-task>
+              <tr>
+                <td>{{ task.title }}</td>
+                <td>
+                  <p-tag [value]="task.priority" [severity]="getTaskPrioritySeverity(task.priority)" />
+                </td>
+                <td>{{ task.dueDate ? (task.dueDate | date:'shortDate') : '—' }}</td>
+                <td>
+                  <p-tag [value]="task.status" [severity]="getTaskStatusSeverity(task.status)" />
+                </td>
+                <td>{{ task.assignedToName || '—' }}</td>
+                <td>
+                  @if (task.status !== 'Done') {
+                    <p-button
+                      icon="pi pi-check"
+                      severity="success"
+                      [rounded]="true"
+                      [text]="true"
+                      pTooltip="Complete"
+                      (onClick)="completeTask(task)"
+                    />
+                  }
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [rounded]="true"
+                    [text]="true"
+                    pTooltip="Delete"
+                    (onClick)="confirmDeleteTask(task)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="6" class="text-center">No tasks yet. Add one above.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </p-tabpanel>
+
+      <!-- Tab 2: Activity Log -->
+      <p-tabpanel header="Activity Log" [value]="2">
+        @if (loadingActivities) {
+          <p-skeleton width="100%" height="10rem" />
+        } @else {
+          <p-table
+            [value]="activities"
+            styleClass="p-datatable-sm p-datatable-striped"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Type</th>
+                <th>Change</th>
+                <th>Notes</th>
+                <th>User</th>
+                <th>Date</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-activity>
+              <tr>
+                <td>{{ activity.activityType }}</td>
+                <td>
+                  @if (activity.oldValue || activity.newValue) {
+                    <span class="change-old">{{ activity.oldValue || '—' }}</span>
+                    <i class="pi pi-arrow-right change-arrow"></i>
+                    <span class="change-new">{{ activity.newValue || '—' }}</span>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>{{ activity.notes || '—' }}</td>
+                <td>{{ activity.userName || '—' }}</td>
+                <td>{{ activity.createdAt | date:'short' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="5" class="text-center">No activity recorded yet.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </p-tabpanel>
+
+    </p-tabs>
+  </div>
+}
+
+<!-- Create Task Dialog -->
+<p-dialog
+  header="Add Task"
+  [(visible)]="showTaskDialog"
+  [modal]="true"
+  [style]="{ width: '500px' }"
+>
+  @if (taskError) {
+    <div class="task-error">{{ taskError }}</div>
+  }
+  <div class="task-form">
+    <div class="field">
+      <label>Title *</label>
+      <input type="text" pInputText [(ngModel)]="newTask.title" class="w-full" placeholder="Task title" />
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea pTextarea [(ngModel)]="newTask.description" rows="3" class="w-full" placeholder="Optional description"></textarea>
+    </div>
+    <div class="field">
+      <label>Due Date</label>
+      <p-datepicker [(ngModel)]="newTask.dueDate" [showIcon]="true" dateFormat="yy-mm-dd" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label>Priority</label>
+      <p-select [(ngModel)]="newTask.priority" [options]="priorityOptions" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label>Assigned To</label>
+      <p-select [(ngModel)]="newTask.assignedToUserId" [options]="userOptions" styleClass="w-full" />
+    </div>
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showTaskDialog = false" />
+    <p-button label="Create Task" icon="pi pi-check" (onClick)="saveTask()" />
+  </ng-template>
+</p-dialog>

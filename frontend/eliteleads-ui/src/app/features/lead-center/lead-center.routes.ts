@@ -7,6 +7,10 @@ export const LEAD_CENTER_ROUTES: Routes = [
     loadComponent: () => import('../leads/components/lead-list/lead-list.component').then(m => m.LeadListComponent)
   },
   {
+    path: 'leads/:id',
+    loadComponent: () => import('./components/lead-detail/lead-detail.component').then(m => m.LeadDetailComponent)
+  },
+  {
     path: 'pipeline',
     component: ComingSoonComponent,
     data: { title: 'My Active Pipeline' }

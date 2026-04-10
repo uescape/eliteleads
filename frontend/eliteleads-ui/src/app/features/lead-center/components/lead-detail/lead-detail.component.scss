@@ -1,0 +1,96 @@
+.lead-detail-loading {
+  padding: 1.5rem;
+}
+
+.lead-detail {
+  padding: 1.5rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+
+  .header-info {
+    flex: 1;
+
+    h2 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .lead-title {
+      color: var(--text-color-secondary);
+      font-size: 0.9rem;
+    }
+  }
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+.overview-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  .field-label {
+    font-size: 0.8rem;
+    color: var(--text-color-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .field-value {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+}
+
+.stage-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+
+  .stage-label {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.change-old { color: var(--red-400); }
+.change-new { color: var(--green-500); font-weight: 500; }
+.change-arrow { margin: 0 0.4rem; color: var(--text-color-secondary); }
+
+.task-error {
+  color: var(--red-500);
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.task-form .field {
+  margin-bottom: 1rem;
+
+  label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    font-size: 0.9rem;
+  }
+}
