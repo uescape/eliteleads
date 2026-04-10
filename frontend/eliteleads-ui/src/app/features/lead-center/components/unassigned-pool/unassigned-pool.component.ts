@@ -108,6 +108,6 @@ export class UnassignedPoolComponent implements OnInit, OnDestroy {
   }
 
   viewLead(lead: AcquiredLeadResponseDto): void {
-    this.router.navigate(['/lead-center/leads', lead.acquisitionId]);
+    this.router.navigate(['/leads/leads', lead.acquisitionId]);
   }
 }

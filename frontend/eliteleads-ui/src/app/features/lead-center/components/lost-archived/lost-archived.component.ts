@@ -32,6 +32,7 @@ import { AcquiredLeadResponseDto, PipelineStageResponseDto } from '../../../../c
 export class LostArchivedComponent implements OnInit, OnDestroy {
   leads: AcquiredLeadResponseDto[] = [];
   wonLostStageIds = new Set<number>();
+  private stageWonIds = new Set<number>();
   loading = true;
   private destroy$ = new Subject<void>();
 
@@ -51,6 +52,9 @@ export class LostArchivedComponent implements OnInit, OnDestroy {
       if (stagesLoaded && leadsLoaded) {
         this.wonLostStageIds = new Set(
           stages.filter(s => s.isWon || s.isLost).map(s => s.stageId)
+        );
+        this.stageWonIds = new Set(
+          stages.filter(s => s.isWon).map(s => s.stageId)
         );
         this.leads = allLeads.filter(
           l => l.pipelineStageId != null && this.wonLostStageIds.has(l.pipelineStageId)
@@ -94,13 +98,13 @@ export class LostArchivedComponent implements OnInit, OnDestroy {
   }
 
   getStageSeverity(lead: AcquiredLeadResponseDto): 'success' | 'danger' | 'secondary' {
-    const name = lead.pipelineStageName?.toLowerCase() ?? '';
-    if (name.includes('won')) return 'success';
-    if (name.includes('lost')) return 'danger';
+    if (lead.pipelineStageId == null) return 'secondary';
+    if (this.stageWonIds.has(lead.pipelineStageId)) return 'success';
+    if (this.wonLostStageIds.has(lead.pipelineStageId)) return 'danger';
     return 'secondary';
   }
 
   viewLead(lead: AcquiredLeadResponseDto): void {
-    this.router.navigate(['/lead-center/leads', lead.acquisitionId]);
+    this.router.navigate(['/leads/leads', lead.acquisitionId]);
   }
 }
