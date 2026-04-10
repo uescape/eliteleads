@@ -1,0 +1,50 @@
+<p-toast />
+
+<div class="archived-page">
+  <div class="page-header">
+    <h2>Lost & Archived</h2>
+    <span class="subtitle">Leads in Won or Lost pipeline stages</span>
+  </div>
+
+  @if (loading) {
+    <p-skeleton width="100%" height="12rem" />
+  } @else {
+    <p-table [value]="leads" styleClass="p-datatable-striped">
+      <ng-template #header>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Stage</th>
+          <th>Owner</th>
+          <th>Acquired</th>
+          <th>Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-lead>
+        <tr>
+          <td>{{ lead.firstName }} {{ lead.lastName }}</td>
+          <td>{{ lead.email || '—' }}</td>
+          <td>
+            <p-tag [value]="lead.pipelineStageName || ''" [severity]="getStageSeverity(lead)" />
+          </td>
+          <td>{{ lead.ownerName || '—' }}</td>
+          <td>{{ lead.acquiredAt | date:'shortDate' }}</td>
+          <td>
+            <p-button
+              icon="pi pi-eye"
+              [text]="true"
+              severity="info"
+              pTooltip="View Lead"
+              (onClick)="viewLead(lead)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="6" class="text-center">No won or lost leads yet.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</div>
