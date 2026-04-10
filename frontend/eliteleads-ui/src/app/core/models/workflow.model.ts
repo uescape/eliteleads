@@ -1,0 +1,77 @@
+export interface AcquiredLeadResponseDto {
+  acquisitionId: number;
+  leadId?: number;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  title?: string;
+  ownerId: number;
+  ownerName?: string;
+  agencyId?: number;
+  pipelineStageId?: number;
+  pipelineStageName?: string;
+  campaignId?: number;
+  acquiredAt?: string;
+}
+
+export interface PipelineStageResponseDto {
+  stageId: number;
+  agencyId?: number;
+  stageName: string;
+  displayOrder: number;
+  color?: string;
+  isWon: boolean;
+  isLost: boolean;
+}
+
+export interface MoveStageDto {
+  stageId: number;
+}
+
+export interface TaskResponseDto {
+  taskId: number;
+  acquiredLeadId: number;
+  agencyId?: number;
+  campaignId?: number;
+  assignedToUserId: number;
+  assignedToName?: string;
+  title: string;
+  description?: string;
+  dueDate?: string;
+  priority: string;
+  status: string;
+  completedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateTaskDto {
+  title: string;
+  description?: string;
+  dueDate?: string;
+  priority: string;
+  assignedToUserId: number;
+  campaignId?: number;
+}
+
+export interface UpdateTaskDto {
+  title?: string;
+  description?: string;
+  dueDate?: string;
+  priority?: string;
+  status?: string;
+  assignedToUserId?: number;
+}
+
+export interface ActivityResponseDto {
+  activityId: number;
+  acquiredLeadId: number;
+  userId: number;
+  userName?: string;
+  activityType: string;
+  oldValue?: string;
+  newValue?: string;
+  notes?: string;
+  createdAt: string;
+}
