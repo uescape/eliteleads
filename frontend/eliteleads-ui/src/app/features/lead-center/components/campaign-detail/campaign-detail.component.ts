@@ -98,7 +98,10 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
           if (res.success && res.data) this.progress = res.data;
           this.progressLoading = false;
         },
-        error: () => { this.progressLoading = false; }
+        error: () => {
+          this.progressLoading = false;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load campaign progress' });
+        }
       });
   }
 

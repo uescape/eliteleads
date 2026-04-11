@@ -31,26 +31,26 @@
           </div>
         } @else if (progress) {
           <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-            <div class="card text-center border-1 surface-border">
-              <div class="text-3xl font-bold text-primary">{{ progress.totalLeads }}</div>
-              <div class="text-color-secondary mt-1">Total Leads</div>
-            </div>
-            <div class="card text-center border-1 surface-border">
-              <div class="text-3xl font-bold text-green-500">{{ progress.wonLeads }}</div>
-              <div class="text-color-secondary mt-1">Won</div>
-            </div>
-            <div class="card text-center border-1 surface-border">
-              <div class="text-3xl font-bold text-red-500">{{ progress.lostLeads }}</div>
-              <div class="text-color-secondary mt-1">Lost</div>
-            </div>
-            <div class="card text-center border-1 surface-border">
-              <div class="text-3xl font-bold text-orange-500">{{ progress.activeTasks }}</div>
-              <div class="text-color-secondary mt-1">Active Tasks</div>
-            </div>
-            <div class="card text-center border-1 surface-border">
-              <div class="text-3xl font-bold text-blue-500">{{ progress.completedTasks }}</div>
-              <div class="text-color-secondary mt-1">Completed Tasks</div>
-            </div>
+            <p-card styleClass="stat-card text-center">
+              <div class="text-3xl font-bold">{{ progress.totalLeads }}</div>
+              <div class="text-sm text-color-secondary mt-1">Total Leads</div>
+            </p-card>
+            <p-card styleClass="stat-card text-center">
+              <div class="text-3xl font-bold">{{ progress.wonLeads }}</div>
+              <div class="text-sm text-color-secondary mt-1">Won</div>
+            </p-card>
+            <p-card styleClass="stat-card text-center">
+              <div class="text-3xl font-bold">{{ progress.lostLeads }}</div>
+              <div class="text-sm text-color-secondary mt-1">Lost</div>
+            </p-card>
+            <p-card styleClass="stat-card text-center">
+              <div class="text-3xl font-bold">{{ progress.activeTasks }}</div>
+              <div class="text-sm text-color-secondary mt-1">Active Tasks</div>
+            </p-card>
+            <p-card styleClass="stat-card text-center">
+              <div class="text-3xl font-bold">{{ progress.completedTasks }}</div>
+              <div class="text-sm text-color-secondary mt-1">Completed Tasks</div>
+            </p-card>
           </div>
         }
 
@@ -102,7 +102,7 @@
           <p-table [value]="campaignLeads" [rowHover]="true" styleClass="p-datatable-sm">
             <ng-template #header>
               <tr>
-                <th>Name</th>
+                <th>Full Name</th>
                 <th>Pipeline Stage</th>
                 <th>Acquired Date</th>
                 <th style="width:8rem">Actions</th>
