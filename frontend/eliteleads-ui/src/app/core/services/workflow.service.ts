@@ -70,8 +70,8 @@ export class WorkflowService {
     );
   }
 
-  completeTask(taskId: number): Observable<ApiResponse<TaskResponseDto>> {
-    return this.http.put<ApiResponse<TaskResponseDto>>(
+  completeTask(taskId: number): Observable<ApiResponse<void>> {
+    return this.http.put<ApiResponse<void>>(
       `${this.apiUrl}/tasks/${taskId}/complete`,
       {}
     );
@@ -86,6 +86,23 @@ export class WorkflowService {
   getActivities(acquisitionId: number): Observable<ApiResponse<ActivityResponseDto[]>> {
     return this.http.get<ApiResponse<ActivityResponseDto[]>>(
       `${this.apiUrl}/acquired-leads/${acquisitionId}/activities`
+    );
+  }
+
+  getAllTasks(
+    page = 1,
+    pageSize = 20,
+    status?: string,
+    priority?: string
+  ): Observable<ApiResponse<PagedResult<TaskResponseDto>>> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('pageSize', pageSize.toString());
+    if (status) params = params.set('status', status);
+    if (priority) params = params.set('priority', priority);
+    return this.http.get<ApiResponse<PagedResult<TaskResponseDto>>>(
+      `${this.apiUrl}/tasks`,
+      { params }
     );
   }
 }

@@ -341,6 +341,51 @@ public class LeadWorkflowService : ILeadWorkflowService
         return ApiResponse.Ok("Task deleted.");
     }
 
+    public async Task<ApiResponse<PagedResultDto<TaskResponseDto>>> GetAllTasksAsync(
+        long userId, int page, int pageSize, string? status, string? priority)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return ApiResponse<PagedResultDto<TaskResponseDto>>.Fail("User not found.");
+
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Pipeline);
+
+        var query = user.AgencyId.HasValue
+            ? _context.LeadTasks
+                .Include(t => t.AssignedTo)
+                .Include(t => t.AcquiredLead)
+                .Where(t => t.AgencyId == user.AgencyId && !t.IsDeleted)
+                .AsNoTracking()
+            : _context.LeadTasks
+                .Include(t => t.AssignedTo)
+                .Include(t => t.AcquiredLead)
+                .Where(t => t.AcquiredLead.OwnerId == userId && !t.IsDeleted)
+                .AsNoTracking();
+
+        if (!string.IsNullOrEmpty(status))
+            query = query.Where(t => t.Status == status);
+
+        if (!string.IsNullOrEmpty(priority))
+            query = query.Where(t => t.Priority == priority);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderBy(t => t.DueDate == null)
+            .ThenBy(t => t.DueDate)
+            .ThenBy(t => t.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return ApiResponse<PagedResultDto<TaskResponseDto>>.Ok(new PagedResultDto<TaskResponseDto>
+        {
+            Items = items.Select(MapTaskToDto).ToList(),
+            TotalCount = total,
+            Page = page,
+            PageSize = pageSize
+        });
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static bool CanAccess(LeadAcquisition acquisition, long userId, long? userAgencyId)
@@ -375,6 +420,8 @@ public class LeadWorkflowService : ILeadWorkflowService
         CampaignId = t.CampaignId,
         AssignedToUserId = t.AssignedToUserId,
         AssignedToName = t.AssignedTo?.FullName,
+        LeadFirstName = t.AcquiredLead?.FirstName,
+        LeadLastName = t.AcquiredLead?.LastName,
         Title = t.Title,
         Description = t.Description,
         DueDate = t.DueDate,

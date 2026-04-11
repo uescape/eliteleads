@@ -97,6 +97,17 @@ public class WorkflowController : ControllerBase
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    [HttpGet("tasks")]
+    public async Task<IActionResult> GetAllTasks(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? status = null,
+        [FromQuery] string? priority = null)
+    {
+        var result = await _workflow.GetAllTasksAsync(GetCurrentUserId(), page, pageSize, status, priority);
+        return Ok(result);
+    }
+
     private long GetCurrentUserId()
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
