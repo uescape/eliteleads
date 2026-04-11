@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-soon.component';
 
 export const LEAD_CENTER_ROUTES: Routes = [
   {
@@ -15,9 +14,16 @@ export const LEAD_CENTER_ROUTES: Routes = [
     loadComponent: () => import('./components/unassigned-pool/unassigned-pool.component').then(m => m.UnassignedPoolComponent)
   },
   {
+    path: 'campaigns',
+    loadComponent: () => import('./components/campaign-list/campaign-list.component').then(m => m.CampaignListComponent)
+  },
+  {
+    path: 'campaigns/:id',
+    loadComponent: () => import('./components/campaign-detail/campaign-detail.component').then(m => m.CampaignDetailComponent)
+  },
+  {
     path: 'tasks',
-    component: ComingSoonComponent,
-    data: { title: 'Task Scheduler' }
+    loadComponent: () => import('./components/task-scheduler/task-scheduler.component').then(m => m.TaskSchedulerComponent)
   },
   {
     path: 'archived',
