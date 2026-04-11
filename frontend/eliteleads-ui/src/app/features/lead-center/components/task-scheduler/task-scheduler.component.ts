@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MessageService } from 'primeng/api';
-import { TableModule } from 'primeng/table';
+import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
@@ -134,8 +134,8 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
     this.loadTasks(1);
   }
 
-  onPageChange(event: any): void {
-    const page = Math.floor(event.first / event.rows) + 1;
+  onPageChange(event: TableLazyLoadEvent): void {
+    const page = Math.floor((event.first ?? 0) / (event.rows ?? this.pageSize)) + 1;
     this.loadTasks(page);
   }
 
@@ -145,8 +145,8 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
       .subscribe({
         next: res => { if (res.success && res.data) this.users = res.data; },
         error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load users' });
-      }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load users' });
+        }
       });
   }
 
@@ -155,8 +155,9 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: res => {
-          if (res.success) {
-            task.status = 'Done';
+          if (res.success && res.data) {
+            const idx = this.tasks.findIndex(t => t.taskId === task.taskId);
+            if (idx >= 0) this.tasks[idx] = res.data;
           } else {
             this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message ?? 'Failed to complete task' });
           }
