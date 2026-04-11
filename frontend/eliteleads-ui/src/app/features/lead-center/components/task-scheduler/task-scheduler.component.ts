@@ -155,9 +155,9 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: res => {
-          if (res.success && res.data) {
+          if (res.success) {
             const idx = this.tasks.findIndex(t => t.taskId === task.taskId);
-            if (idx >= 0) this.tasks[idx] = res.data;
+            if (idx >= 0) this.tasks[idx] = { ...this.tasks[idx], status: 'Done' };
           } else {
             this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message ?? 'Failed to complete task' });
           }

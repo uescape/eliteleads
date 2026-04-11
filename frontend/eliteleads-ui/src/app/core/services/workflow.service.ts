@@ -70,8 +70,8 @@ export class WorkflowService {
     );
   }
 
-  completeTask(taskId: number): Observable<ApiResponse<TaskResponseDto>> {
-    return this.http.put<ApiResponse<TaskResponseDto>>(
+  completeTask(taskId: number): Observable<ApiResponse<void>> {
+    return this.http.put<ApiResponse<void>>(
       `${this.apiUrl}/tasks/${taskId}/complete`,
       {}
     );

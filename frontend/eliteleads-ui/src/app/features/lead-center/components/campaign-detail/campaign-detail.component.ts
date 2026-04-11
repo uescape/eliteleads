@@ -122,7 +122,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
           if (res.success && res.data) {
             const all = res.data.items;
             this.campaignLeads = all.filter(l => l.campaignId === this.campaignId);
-            this.availableLeads = all.filter(l => l.campaignId === undefined);
+            this.availableLeads = all.filter(l => l.campaignId == null);
             this.leadsLoaded = true;
           }
           this.leadsLoading = false;
