@@ -57,6 +57,8 @@ public class TaskResponseDto
     public long? CampaignId { get; set; }
     public long AssignedToUserId { get; set; }
     public string? AssignedToName { get; set; }
+    public string? LeadFirstName { get; set; }
+    public string? LeadLastName { get; set; }
     public string Title { get; set; } = null!;
     public string? Description { get; set; }
     public DateTime? DueDate { get; set; }

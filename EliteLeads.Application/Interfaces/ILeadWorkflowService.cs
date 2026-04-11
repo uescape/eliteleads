@@ -22,4 +22,6 @@ public interface ILeadWorkflowService
     Task<ApiResponse<TaskResponseDto>> UpdateTaskAsync(long taskId, UpdateTaskDto dto, long userId);
     Task<ApiResponse> CompleteTaskAsync(long taskId, long userId);
     Task<ApiResponse> DeleteTaskAsync(long taskId, long userId);
+    Task<ApiResponse<PagedResultDto<TaskResponseDto>>> GetAllTasksAsync(
+        long userId, int page, int pageSize, string? status, string? priority);
 }
