@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule, DatePipe, Location } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -24,7 +24,7 @@ import { AcquiredLeadResponseDto } from '../../../../core/models/workflow.model'
   selector: 'app-campaign-detail',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, DatePipe,
+    FormsModule, DatePipe,
     TabsModule, CardModule, TableModule, ButtonModule,
     TagModule, SelectModule, DialogModule, ToastModule, SkeletonModule, TooltipModule
   ],
@@ -106,13 +106,15 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
   }
 
   onTabChange(index: string | number | undefined): void {
+    if (index == null) return;
     if (Number(index) === 1 && !this.leadsLoaded) {
       this.loadLeads();
     }
   }
 
-  loadLeads(): void {
+  private loadLeads(onComplete?: () => void): void {
     this.leadsLoading = true;
+    // Fetches up to 500 leads for client-side filtering. Sufficient for most agencies; revisit if scale requires server-side filtering.
     this.workflowService.getAcquiredLeads(1, 500)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -120,15 +122,17 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
           if (res.success && res.data) {
             const all = res.data.items;
             this.campaignLeads = all.filter(l => l.campaignId === this.campaignId);
-            this.availableLeads = all.filter(l => l.campaignId == null);
+            this.availableLeads = all.filter(l => l.campaignId === undefined);
+            this.leadsLoaded = true;
           }
-          this.leadsLoaded = true;
           this.leadsLoading = false;
+          onComplete?.();
         },
         error: () => {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
-          this.leadsLoaded = true;
           this.leadsLoading = false;
+          this.leadsLoaded = true;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
+          // Don't open dialog on error
         }
       });
   }
@@ -153,9 +157,14 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
   }
 
   openAddLeadDialog(): void {
-    if (!this.leadsLoaded) this.loadLeads();
     this.selectedLeadToAdd = null;
-    this.showAddLeadDialog = true;
+    if (this.leadsLoaded) {
+      this.showAddLeadDialog = true;
+    } else {
+      this.loadLeads(() => {
+        this.showAddLeadDialog = true;
+      });
+    }
   }
 
   confirmAddLead(): void {
