@@ -88,4 +88,21 @@ export class WorkflowService {
       `${this.apiUrl}/acquired-leads/${acquisitionId}/activities`
     );
   }
+
+  getAllTasks(
+    page = 1,
+    pageSize = 20,
+    status?: string,
+    priority?: string
+  ): Observable<ApiResponse<PagedResult<TaskResponseDto>>> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('pageSize', pageSize.toString());
+    if (status) params = params.set('status', status);
+    if (priority) params = params.set('priority', priority);
+    return this.http.get<ApiResponse<PagedResult<TaskResponseDto>>>(
+      `${this.apiUrl}/tasks`,
+      { params }
+    );
+  }
 }

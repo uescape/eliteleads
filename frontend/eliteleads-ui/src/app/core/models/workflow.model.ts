@@ -36,6 +36,8 @@ export interface TaskResponseDto {
   campaignId?: number;
   assignedToUserId: number;
   assignedToName?: string;
+  leadFirstName?: string;
+  leadLastName?: string;
   title: string;
   description?: string;
   dueDate?: string;
