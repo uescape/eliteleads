@@ -144,7 +144,9 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: res => { if (res.success && res.data) this.users = res.data; },
-        error: () => {}
+        error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load users' });
+      }
       });
   }
 
