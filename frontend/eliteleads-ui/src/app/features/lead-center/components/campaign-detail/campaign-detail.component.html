@@ -1,0 +1,189 @@
+<p-toast />
+
+<div class="card">
+  <!-- Header -->
+  <div class="flex items-center gap-3 mb-4">
+    <p-button icon="pi pi-arrow-left" [text]="true" severity="secondary" (onClick)="goBack()" />
+    @if (loading) {
+      <p-skeleton width="200px" height="1.5rem" />
+    } @else if (campaign) {
+      <h2 class="text-xl font-semibold m-0">{{ campaign.name }}</h2>
+      <p-tag
+        [value]="campaign.status"
+        [severity]="getStatusSeverity(campaign.status)"
+      />
+    }
+  </div>
+
+  @if (loading) {
+    <p-skeleton height="200px" />
+  } @else if (campaign) {
+    <p-tabs [value]="0" (valueChange)="onTabChange($event)">
+
+      <!-- Tab 1: Overview -->
+      <p-tabpanel header="Overview" [value]="0">
+        <!-- Progress metric cards -->
+        @if (progressLoading) {
+          <div class="grid grid-cols-5 gap-4 mb-6">
+            @for (_ of [1,2,3,4,5]; track _) {
+              <p-skeleton height="5rem" />
+            }
+          </div>
+        } @else if (progress) {
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+            <div class="card text-center border-1 surface-border">
+              <div class="text-3xl font-bold text-primary">{{ progress.totalLeads }}</div>
+              <div class="text-color-secondary mt-1">Total Leads</div>
+            </div>
+            <div class="card text-center border-1 surface-border">
+              <div class="text-3xl font-bold text-green-500">{{ progress.wonLeads }}</div>
+              <div class="text-color-secondary mt-1">Won</div>
+            </div>
+            <div class="card text-center border-1 surface-border">
+              <div class="text-3xl font-bold text-red-500">{{ progress.lostLeads }}</div>
+              <div class="text-color-secondary mt-1">Lost</div>
+            </div>
+            <div class="card text-center border-1 surface-border">
+              <div class="text-3xl font-bold text-orange-500">{{ progress.activeTasks }}</div>
+              <div class="text-color-secondary mt-1">Active Tasks</div>
+            </div>
+            <div class="card text-center border-1 surface-border">
+              <div class="text-3xl font-bold text-blue-500">{{ progress.completedTasks }}</div>
+              <div class="text-color-secondary mt-1">Completed Tasks</div>
+            </div>
+          </div>
+        }
+
+        <!-- Campaign info -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="text-color-secondary text-sm">Description</span>
+            <span>{{ campaign.description || '—' }}</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-color-secondary text-sm">Status</span>
+            <p-select
+              [(ngModel)]="campaign.status"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              (onChange)="onStatusChange()"
+              styleClass="w-full"
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-color-secondary text-sm">Start Date</span>
+            <span>{{ campaign.startDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-color-secondary text-sm">End Date</span>
+            <span>{{ campaign.endDate | date:'mediumDate' }}</span>
+          </div>
+        </div>
+      </p-tabpanel>
+
+      <!-- Tab 2: Leads -->
+      <p-tabpanel header="Leads" [value]="1">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-color-secondary">{{ campaignLeads.length }} lead(s) in this campaign</span>
+          <p-button
+            label="Add Lead"
+            icon="pi pi-plus"
+            size="small"
+            (onClick)="openAddLeadDialog()"
+          />
+        </div>
+
+        @if (leadsLoading) {
+          @for (_ of [1,2,3]; track _) {
+            <p-skeleton height="2.5rem" styleClass="mb-2" />
+          }
+        } @else {
+          <p-table [value]="campaignLeads" [rowHover]="true" styleClass="p-datatable-sm">
+            <ng-template #header>
+              <tr>
+                <th>Name</th>
+                <th>Pipeline Stage</th>
+                <th>Acquired Date</th>
+                <th style="width:8rem">Actions</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-lead>
+              <tr>
+                <td class="font-medium">{{ getLeadFullName(lead) }}</td>
+                <td>{{ lead.pipelineStageName || '—' }}</td>
+                <td>{{ lead.acquiredAt | date:'mediumDate' }}</td>
+                <td>
+                  <p-button
+                    icon="pi pi-eye"
+                    [rounded]="true"
+                    [text]="true"
+                    severity="info"
+                    pTooltip="View Lead"
+                    (onClick)="viewLead(lead.acquisitionId)"
+                  />
+                  <p-button
+                    icon="pi pi-times"
+                    [rounded]="true"
+                    [text]="true"
+                    severity="danger"
+                    pTooltip="Remove from Campaign"
+                    (onClick)="removeLead(lead)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4" class="text-center py-8 text-color-secondary">
+                  No leads in this campaign. Click "Add Lead" to assign one.
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </p-tabpanel>
+
+    </p-tabs>
+  }
+</div>
+
+<!-- Add Lead Dialog -->
+<p-dialog
+  [(visible)]="showAddLeadDialog"
+  header="Add Lead to Campaign"
+  [modal]="true"
+  [style]="{ width: '480px' }"
+  [draggable]="false"
+>
+  <div class="pt-2">
+    <p class="text-color-secondary mb-3">Select an unassigned lead to add to this campaign.</p>
+    <p-select
+      [(ngModel)]="selectedLeadToAdd"
+      [options]="availableLeads"
+      optionLabel="firstName"
+      placeholder="Select a lead..."
+      [filter]="true"
+      filterBy="firstName,lastName,email"
+      class="w-full"
+    >
+      <ng-template #item let-lead>
+        <div>{{ getLeadFullName(lead) }}</div>
+        <div class="text-sm text-color-secondary">{{ lead.email }}</div>
+      </ng-template>
+      <ng-template #selectedItem let-lead>
+        {{ getLeadFullName(lead) }}
+      </ng-template>
+    </p-select>
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showAddLeadDialog = false" />
+    <p-button
+      label="Add Lead"
+      icon="pi pi-check"
+      (onClick)="confirmAddLead()"
+      [loading]="addingLead"
+      [disabled]="!selectedLeadToAdd"
+    />
+  </ng-template>
+</p-dialog>
