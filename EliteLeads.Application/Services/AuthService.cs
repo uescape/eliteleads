@@ -53,8 +53,6 @@ public class AuthService : IAuthService
         await _userManager.UpdateAsync(user);
 
         var authResponse = await GenerateAuthResponseAsync(user);
-        var permissions = await _permissionService.GetUserPermissionsAsync(user.Id);
-        authResponse.Permissions = permissions.ToList();
         return ApiResponse<AuthResponseDto>.Ok(authResponse, "Login successful.");
     }
 
@@ -117,6 +115,7 @@ public class AuthService : IAuthService
         var roles = await _userManager.GetRolesAsync(user);
         var token = GenerateJwtToken(user, roles);
         var refreshToken = GenerateRefreshToken();
+        var permissions = await _permissionService.GetUserPermissionsAsync(user.Id);
 
         return new AuthResponseDto
         {
@@ -128,7 +127,8 @@ public class AuthService : IAuthService
                 Id = user.Id,
                 Email = user.Email!,
                 FullName = user.FullName ?? string.Empty,
-                Roles = roles.ToList()
+                Roles = roles.ToList(),
+                Permissions = permissions.ToList()
             }
         };
     }
