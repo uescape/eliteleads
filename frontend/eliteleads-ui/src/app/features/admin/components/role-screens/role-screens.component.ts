@@ -76,9 +76,14 @@ export class RoleScreensComponent implements OnInit {
   onRoleChange(): void {
     if (this.selectedRoleId == null) return;
     this.selectedMenuIds.clear();
-    this.menuService.getRoleMenus(this.selectedRoleId).subscribe(assignment => {
-      assignment.assignedMenuIds.forEach(id => this.selectedMenuIds.add(id));
-      this.originalMenuIds = new Set(this.selectedMenuIds);
+    this.menuService.getRoleMenus(this.selectedRoleId).subscribe({
+      next: assignment => {
+        assignment.assignedMenuIds.forEach(id => this.selectedMenuIds.add(id));
+        this.originalMenuIds = new Set(this.selectedMenuIds);
+      },
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load role menus.' });
+      }
     });
   }
 
