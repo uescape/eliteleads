@@ -22,6 +22,7 @@ public class LookupService : ILookupService
         // Agency users see their agency lookups (AgencyId matches)
         // SuperAdmin (agencyId = null) sees master lookups (AgencyId = null, UserId = null)
         var query = _context.Lookups
+            .Include(l => l.Parent)
             .Where(l => l.TypeCode == typeCode && l.AgencyId == agencyId && l.UserId == null)
             .AsNoTracking();
 
