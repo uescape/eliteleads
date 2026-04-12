@@ -66,6 +66,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EliteLeads.Core\EliteLeads.Domain.csproj" />
+    <ProjectReference Include="..\EliteLeads.Common\EliteLeads.Common.csproj" />
   </ItemGroup>
 
 </Project>

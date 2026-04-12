@@ -1,5 +1,8 @@
+using System.Security.Claims;
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
+using EliteLeads.Common.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EliteLeads.API.Controllers;
@@ -43,5 +46,17 @@ public class AuthController : ControllerBase
             return Unauthorized(result);
 
         return Ok(result);
+    }
+
+    [HttpGet("permissions")]
+    [Authorize]
+    public async Task<IActionResult> GetMyPermissions()
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!long.TryParse(userIdStr, out var userId))
+            return Unauthorized();
+
+        var perms = await _authService.GetCurrentUserPermissionsAsync(userId);
+        return Ok(ApiResponse<List<string>>.Ok(perms));
     }
 }

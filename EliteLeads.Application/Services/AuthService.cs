@@ -17,15 +17,18 @@ public class AuthService : IAuthService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly JwtSettings _jwtSettings;
+    private readonly IPermissionService _permissionService;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        IOptions<JwtSettings> jwtSettings)
+        IOptions<JwtSettings> jwtSettings,
+        IPermissionService permissionService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _jwtSettings = jwtSettings.Value;
+        _permissionService = permissionService;
     }
 
     public async Task<ApiResponse<AuthResponseDto>> LoginAsync(LoginDto dto)
@@ -50,6 +53,8 @@ public class AuthService : IAuthService
         await _userManager.UpdateAsync(user);
 
         var authResponse = await GenerateAuthResponseAsync(user);
+        var permissions = await _permissionService.GetUserPermissionsAsync(user.Id);
+        authResponse.Permissions = permissions.ToList();
         return ApiResponse<AuthResponseDto>.Ok(authResponse, "Login successful.");
     }
 
@@ -99,6 +104,12 @@ public class AuthService : IAuthService
 
         var authResponse = await GenerateAuthResponseAsync(user);
         return ApiResponse<AuthResponseDto>.Ok(authResponse, "Token refreshed.");
+    }
+
+    public async Task<List<string>> GetCurrentUserPermissionsAsync(long userId)
+    {
+        var perms = await _permissionService.GetUserPermissionsAsync(userId);
+        return perms.ToList();
     }
 
     private async Task<AuthResponseDto> GenerateAuthResponseAsync(ApplicationUser user)

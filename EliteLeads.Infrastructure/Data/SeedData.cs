@@ -128,6 +128,9 @@ public static class SeedData
         // Seed role-menu assignments after roles are guaranteed to exist
         await SeedRoleMenusAsync(context, roleManager);
 
+        // Seed role-permission assignments
+        await SeedRolePermissionsAsync(context, roleManager);
+
         // Ensure SuperAdmin role and user exist independently (idempotent, never wipes existing data)
         await EnsureSuperAdminAsync(userManager, roleManager);
     }
@@ -269,8 +272,9 @@ public static class SeedData
             // Settings/Admin
             new() { MenuName = "Staff Accounts",       MenuPath = "/admin/staff",                  ParentMenuId = Id("Settings/Admin"), DisplayOrder = 1, Icon = "pi pi-user" },
             new() { MenuName = "Roles & RBAC",         MenuPath = "/admin/rbac",                   ParentMenuId = Id("Settings/Admin"), DisplayOrder = 2, Icon = "pi pi-lock" },
-            new() { MenuName = "System Audit Trail",   MenuPath = "/admin/audit",                  ParentMenuId = Id("Settings/Admin"), DisplayOrder = 3, Icon = "pi pi-shield" },
-            new() { MenuName = "Global Config",        MenuPath = "/admin/config",                 ParentMenuId = Id("Settings/Admin"), DisplayOrder = 4, Icon = "pi pi-sliders-h" },
+            new() { MenuName = "User Permissions",     MenuPath = "/admin/user-permissions",       ParentMenuId = Id("Settings/Admin"), DisplayOrder = 3, Icon = "pi pi-user-edit" },
+            new() { MenuName = "System Audit Trail",   MenuPath = "/admin/audit",                  ParentMenuId = Id("Settings/Admin"), DisplayOrder = 4, Icon = "pi pi-shield" },
+            new() { MenuName = "Global Config",        MenuPath = "/admin/config",                 ParentMenuId = Id("Settings/Admin"), DisplayOrder = 5, Icon = "pi pi-sliders-h" },
         };
 
         context.Menus.AddRange(children);
@@ -305,12 +309,13 @@ public static class SeedData
             ["Admin"] = menus.Select(m => m.MenuId).ToList(),
 
             ["Sales Manager"] = MenuSet(
-                "Global Dashboard", "Agency Performance", "Lead Velocity", "Conversion Reports",
-                "Search", "My Active Pipeline", "Unassigned Pool", "Task Scheduler", "Lost & Archived",
-                "Agency Directory"),
+                "Global Dashboard", "Conversion Reports",
+                "Search", "My Active Pipeline", "Unassigned Pool", "Campaigns",
+                "Task Scheduler", "Lost & Archived"),
 
             ["Sales Rep"] = MenuSet(
-                "Global Dashboard", "Search", "My Active Pipeline", "Task Scheduler"),
+                "Global Dashboard",
+                "Search", "My Active Pipeline", "Task Scheduler"),
 
             ["Viewer"] = MenuSet(
                 "Global Dashboard", "Conversion Reports"),
@@ -522,6 +527,106 @@ public static class SeedData
             if (!addRoleResult.Succeeded)
                 throw new Exception($"Failed to assign SuperAdmin role: {string.Join(',', addRoleResult.Errors)}");
         }
+    }
+
+    private static async Task SeedRolePermissionsAsync(
+        EliteLeadsDbContext context,
+        RoleManager<ApplicationRole> roleManager)
+    {
+        if (await context.RolePermissions.AnyAsync())
+            return;
+
+        var assignments = new Dictionary<string, string[]>
+        {
+            ["Admin"] = new[]
+            {
+                EliteLeads.Common.Permissions.ViewLeads,
+                EliteLeads.Common.Permissions.ManageLeads,
+                EliteLeads.Common.Permissions.AssignLeads,
+                EliteLeads.Common.Permissions.ImportLeads,
+                EliteLeads.Common.Permissions.ViewCampaigns,
+                EliteLeads.Common.Permissions.ManageCampaigns,
+                EliteLeads.Common.Permissions.ViewTasks,
+                EliteLeads.Common.Permissions.ManageTasks,
+                EliteLeads.Common.Permissions.AssignTasks,
+                EliteLeads.Common.Permissions.ViewReports,
+                EliteLeads.Common.Permissions.ViewAgencyReport,
+                EliteLeads.Common.Permissions.ManageUsers,
+                EliteLeads.Common.Permissions.ManageRoles,
+                EliteLeads.Common.Permissions.ManageConfig,
+                EliteLeads.Common.Permissions.ViewAuditTrail,
+                EliteLeads.Common.Permissions.ManageIntegrations,
+            },
+            ["Sales Manager"] = new[]
+            {
+                EliteLeads.Common.Permissions.ViewLeads,
+                EliteLeads.Common.Permissions.ManageLeads,
+                EliteLeads.Common.Permissions.AssignLeads,
+                EliteLeads.Common.Permissions.ViewCampaigns,
+                EliteLeads.Common.Permissions.ManageCampaigns,
+                EliteLeads.Common.Permissions.ViewTasks,
+                EliteLeads.Common.Permissions.ManageTasks,
+                EliteLeads.Common.Permissions.AssignTasks,
+                EliteLeads.Common.Permissions.ViewReports,
+            },
+            ["Sales Rep"] = new[]
+            {
+                EliteLeads.Common.Permissions.ViewLeads,
+                EliteLeads.Common.Permissions.ManageLeads,
+                EliteLeads.Common.Permissions.ViewTasks,
+                EliteLeads.Common.Permissions.ManageTasks,
+                EliteLeads.Common.Permissions.ViewReports,
+            },
+            ["Viewer"] = new[]
+            {
+                EliteLeads.Common.Permissions.ViewReports,
+            },
+            ["SuperAdmin"] = new[]
+            {
+                EliteLeads.Common.Permissions.ManagePlatform,
+                EliteLeads.Common.Permissions.ManageAgencies,
+                EliteLeads.Common.Permissions.UploadPlatformLeads,
+                EliteLeads.Common.Permissions.ManageSubscriptions,
+            },
+        };
+
+        var entries = new List<Domain.Entities.RolePermission>();
+        foreach (var (roleName, perms) in assignments)
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role == null) continue;
+            entries.AddRange(perms.Select(p => new Domain.Entities.RolePermission
+            {
+                RoleId = role.Id,
+                Permission = p,
+                GrantedAt = DateTime.UtcNow
+            }));
+        }
+
+        await context.RolePermissions.AddRangeAsync(entries);
+        await context.SaveChangesAsync();
+    }
+
+    public static async Task MigrateRoleMenusAsync(IServiceProvider services)
+    {
+        var roleManager = services.GetRequiredService<RoleManager<ApplicationRole>>();
+        var context = services.GetRequiredService<EliteLeadsDbContext>();
+
+        // Wipe standard role menus (preserves custom/manually-added entries)
+        var standardRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
+        var roleIds = await context.Roles
+            .Where(r => standardRoles.Contains(r.Name!))
+            .Select(r => r.Id)
+            .ToListAsync();
+
+        var toDelete = await context.RoleMenus
+            .Where(rm => roleIds.Contains(rm.RoleId))
+            .ToListAsync();
+        context.RoleMenus.RemoveRange(toDelete);
+        await context.SaveChangesAsync();
+
+        // Re-seed with updated matrix
+        await SeedRoleMenusAsync(context, roleManager);
     }
 
     private static async Task EnsureAgencyDashboardMenuAsync(
