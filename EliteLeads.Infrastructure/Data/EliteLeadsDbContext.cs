@@ -42,6 +42,10 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<RoleMenu> RoleMenus { get; set; }
 
+        public virtual DbSet<UserMenu> UserMenus { get; set; }
+        public virtual DbSet<RolePermission> RolePermissions { get; set; }
+        public virtual DbSet<UserPermission> UserPermissions { get; set; }
+
         public virtual DbSet<SavedSearch> SavedSearches { get; set; }
 
         public virtual DbSet<Agency> Agencies { get; set; }
@@ -490,6 +494,64 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(d => d.ModifiedByNavigation).WithMany()
                     .HasForeignKey(d => d.ModifiedBy)
                     .HasConstraintName("FkLookupsModifiedBy");
+
+                entity.HasOne(e => e.Agency)
+                      .WithMany()
+                      .HasForeignKey(e => e.AgencyId)
+                      .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.MasterLookup)
+                      .WithMany()
+                      .HasForeignKey(e => e.MasterLookupId)
+                      .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.UserNavigation)
+                      .WithMany()
+                      .HasForeignKey(e => e.UserId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // UserMenu
+            builder.Entity<UserMenu>(entity =>
+            {
+                entity.HasKey(e => e.UserMenuId);
+                entity.HasIndex(e => new { e.UserId, e.MenuId }).IsUnique();
+                entity.HasOne(e => e.User)
+                      .WithMany()
+                      .HasForeignKey(e => e.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.Menu)
+                      .WithMany()
+                      .HasForeignKey(e => e.MenuId)
+                      .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.GrantedByNavigation)
+                      .WithMany()
+                      .HasForeignKey(e => e.GrantedBy)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // RolePermission
+            builder.Entity<RolePermission>(entity =>
+            {
+                entity.HasKey(e => e.RolePermissionId);
+                entity.HasIndex(e => new { e.RoleId, e.Permission }).IsUnique();
+                entity.HasOne(e => e.Role)
+                      .WithMany()
+                      .HasForeignKey(e => e.RoleId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // UserPermission
+            builder.Entity<UserPermission>(entity =>
+            {
+                entity.HasKey(e => e.UserPermissionId);
+                entity.HasIndex(e => new { e.UserId, e.Permission }).IsUnique();
+                entity.HasOne(e => e.User)
+                      .WithMany()
+                      .HasForeignKey(e => e.UserId)
+                      .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.GrantedByNavigation)
+                      .WithMany()
+                      .HasForeignKey(e => e.GrantedBy)
+                      .OnDelete(DeleteBehavior.Restrict);
             });
 
             builder.Entity<SavedSearch>(entity =>

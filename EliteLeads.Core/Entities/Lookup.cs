@@ -15,6 +15,14 @@ public class Lookup
     public DateTime? CreatedOn { get; set; }
     public long? ModifiedBy { get; set; }
     public DateTime? ModifiedOn { get; set; }
+    public long? AgencyId { get; set; }
+    public long? UserId { get; set; }
+    public long? MasterLookupId { get; set; }
+    public bool IsCustom { get; set; } = false;
+
+    public virtual Agency? Agency { get; set; }
+    public virtual ApplicationUser? UserNavigation { get; set; }
+    public virtual Lookup? MasterLookup { get; set; }
 
     public virtual Lookup? Parent { get; set; }
     public virtual ICollection<Lookup> Children { get; set; } = new List<Lookup>();

@@ -1182,6 +1182,9 @@ namespace EliteLeads.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
 
@@ -1207,6 +1210,12 @@ namespace EliteLeads.API.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsCustom")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("MasterLookupId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("ModifiedBy")
                         .HasColumnType("bigint");
 
@@ -1227,17 +1236,26 @@ namespace EliteLeads.API.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ValueText")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AgencyId");
+
                     b.HasIndex("CreatedBy");
+
+                    b.HasIndex("MasterLookupId");
 
                     b.HasIndex("ModifiedBy");
 
                     b.HasIndex("ParentId");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex(new[] { "TypeCode" }, "IdxLookupsTypeCode");
 
@@ -1435,6 +1453,32 @@ namespace EliteLeads.API.Migrations
                     b.ToTable("RoleMenus");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.RolePermission", b =>
+                {
+                    b.Property<long>("RolePermissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("RolePermissionId"));
+
+                    b.Property<DateTime?>("GrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("RolePermissionId");
+
+                    b.HasIndex("RoleId", "Permission")
+                        .IsUnique();
+
+                    b.ToTable("RolePermissions");
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.SavedSearch", b =>
                 {
                     b.Property<long>("SearchId")
@@ -1548,6 +1592,75 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("UpdatedBy");
 
                     b.ToTable("SubscriptionPlans", (string)null);
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
+                {
+                    b.Property<long>("UserMenuId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("UserMenuId"));
+
+                    b.Property<DateTime?>("GrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("GrantedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("MenuId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("UserMenuId");
+
+                    b.HasIndex("GrantedBy");
+
+                    b.HasIndex("MenuId");
+
+                    b.HasIndex("UserId", "MenuId")
+                        .IsUnique();
+
+                    b.ToTable("UserMenus");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.UserPermission", b =>
+                {
+                    b.Property<long>("UserPermissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("UserPermissionId"));
+
+                    b.Property<DateTime?>("GrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("GrantedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("UserPermissionId");
+
+                    b.HasIndex("GrantedBy");
+
+                    b.HasIndex("UserId", "Permission")
+                        .IsUnique();
+
+                    b.ToTable("UserPermissions");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>
@@ -2135,10 +2248,20 @@ namespace EliteLeads.API.Migrations
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Lookup", b =>
                 {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "CreatedByNavigation")
                         .WithMany()
                         .HasForeignKey("CreatedBy")
                         .HasConstraintName("FkLookupsCreatedBy");
+
+                    b.HasOne("EliteLeads.Domain.Entities.Lookup", "MasterLookup")
+                        .WithMany()
+                        .HasForeignKey("MasterLookupId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "ModifiedByNavigation")
                         .WithMany()
@@ -2151,11 +2274,22 @@ namespace EliteLeads.API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FkLookupsParent");
 
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "UserNavigation")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Agency");
+
                     b.Navigation("CreatedByNavigation");
+
+                    b.Navigation("MasterLookup");
 
                     b.Navigation("ModifiedByNavigation");
 
                     b.Navigation("Parent");
+
+                    b.Navigation("UserNavigation");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.MarketplaceConfig", b =>
@@ -2230,6 +2364,17 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.RolePermission", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationRole", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.SavedSearch", b =>
                 {
                     b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "CreatedByNavigation")
@@ -2264,6 +2409,50 @@ namespace EliteLeads.API.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("UpdatedByNavigation");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "GrantedByNavigation")
+                        .WithMany()
+                        .HasForeignKey("GrantedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EliteLeads.Domain.Entities.Menu", "Menu")
+                        .WithMany()
+                        .HasForeignKey("MenuId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GrantedByNavigation");
+
+                    b.Navigation("Menu");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.UserPermission", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "GrantedByNavigation")
+                        .WithMany()
+                        .HasForeignKey("GrantedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("GrantedByNavigation");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>
