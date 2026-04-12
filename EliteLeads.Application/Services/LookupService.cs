@@ -16,11 +16,13 @@ public class LookupService : ILookupService
         _context = context;
     }
 
-    public async Task<ApiResponse<List<LookupResponseDto>>> GetByTypeCodeAsync(string typeCode, bool activeOnly = true)
+    public async Task<ApiResponse<List<LookupResponseDto>>> GetByTypeCodeAsync(
+        string typeCode, long? agencyId = null, bool activeOnly = true)
     {
+        // Agency users see their agency lookups (AgencyId matches)
+        // SuperAdmin (agencyId = null) sees master lookups (AgencyId = null, UserId = null)
         var query = _context.Lookups
-            .Include(l => l.Parent)
-            .Where(l => l.TypeCode == typeCode)
+            .Where(l => l.TypeCode == typeCode && l.AgencyId == agencyId && l.UserId == null)
             .AsNoTracking();
 
         if (activeOnly)
@@ -34,9 +36,10 @@ public class LookupService : ILookupService
         return ApiResponse<List<LookupResponseDto>>.Ok(items);
     }
 
-    public async Task<ApiResponse<List<string>>> GetTypeCodesAsync()
+    public async Task<ApiResponse<List<string>>> GetTypeCodesAsync(long? agencyId = null)
     {
         var codes = await _context.Lookups
+            .Where(l => l.AgencyId == agencyId && l.UserId == null)
             .Select(l => l.TypeCode)
             .Distinct()
             .OrderBy(c => c)
@@ -44,6 +47,37 @@ public class LookupService : ILookupService
             .ToListAsync();
 
         return ApiResponse<List<string>>.Ok(codes);
+    }
+
+    public async Task SeedAgencyLookupsAsync(long agencyId)
+    {
+        var alreadySeeded = await _context.Lookups
+            .AnyAsync(l => l.AgencyId == agencyId);
+        if (alreadySeeded) return;
+
+        var masterLookups = await _context.Lookups
+            .Where(l => l.AgencyId == null && l.UserId == null && l.IsActive)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var agencyCopies = masterLookups.Select(m => new Domain.Entities.Lookup
+        {
+            TypeCode = m.TypeCode,
+            SubTypeCode = m.SubTypeCode,
+            DisplayText = m.DisplayText,
+            ValueText = m.ValueText,
+            Description = m.Description,
+            CustomParam = m.CustomParam,
+            IsActive = true,
+            AgencyId = agencyId,
+            UserId = null,
+            MasterLookupId = m.Id,
+            IsCustom = false,
+            CreatedOn = DateTime.UtcNow
+        }).ToList();
+
+        _context.Lookups.AddRange(agencyCopies);
+        await _context.SaveChangesAsync();
     }
 
     public async Task<ApiResponse<LookupResponseDto>> GetByIdAsync(long id)

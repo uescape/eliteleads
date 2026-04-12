@@ -21,14 +21,14 @@ public class LookupsController : ControllerBase
     [HttpGet("types")]
     public async Task<IActionResult> GetTypeCodes()
     {
-        var result = await _lookupService.GetTypeCodesAsync();
+        var result = await _lookupService.GetTypeCodesAsync(GetCurrentAgencyId());
         return Ok(result);
     }
 
     [HttpGet("type/{typeCode}")]
     public async Task<IActionResult> GetByTypeCode(string typeCode, [FromQuery] bool activeOnly = true)
     {
-        var result = await _lookupService.GetByTypeCodeAsync(typeCode, activeOnly);
+        var result = await _lookupService.GetByTypeCodeAsync(typeCode, GetCurrentAgencyId(), activeOnly);
         return Ok(result);
     }
 
@@ -81,5 +81,12 @@ public class LookupsController : ControllerBase
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return long.Parse(claim!);
+    }
+
+    private long? GetCurrentAgencyId()
+    {
+        // SuperAdmin has no AgencyId → returns null (sees master lookups)
+        var agencyIdStr = User.FindFirstValue("AgencyId");
+        return long.TryParse(agencyIdStr, out var id) ? id : null;
     }
 }
