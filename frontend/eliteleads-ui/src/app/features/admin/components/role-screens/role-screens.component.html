@@ -1,14 +1,15 @@
 <p-toast />
 
-<div class="role-screens-page">
-  <div class="page-header">
-    <h2>Roles &amp; RBAC</h2>
-    <p class="page-subtitle">Assign screens to roles. Users see only screens their role has access to.</p>
-  </div>
+<div class="card">
+  <h2 class="text-xl font-semibold mb-4">Role Permissions</h2>
 
-  <p-card>
-    <div class="role-selector">
-      <label class="role-label">Select Role</label>
+  @if (loading) {
+    <p-skeleton height="2.5rem" styleClass="mb-4 w-64" />
+    @for (_ of [1,2,3]; track _) {
+      <p-skeleton height="8rem" styleClass="mb-3" />
+    }
+  } @else {
+    <div class="flex gap-4 items-center mb-6">
       <p-select
         [(ngModel)]="selectedRoleId"
         [options]="roles"
@@ -16,48 +17,72 @@
         optionValue="value"
         placeholder="Select a role..."
         (onChange)="onRoleChange()"
-        styleClass="role-dropdown"
+        styleClass="w-64"
       />
-    </div>
-
-    @if (selectedRoleId != null) {
-      <div class="screens-list">
-        @for (parent of parentMenus; track parent.menuId) {
-          <div class="screen-group">
-            <div class="group-header">
-              <i [class]="parent.icon ?? 'pi pi-folder'"></i>
-              <span>{{ parent.menuName }}</span>
-            </div>
-            @for (child of childrenOf(parent.menuId); track child.menuId) {
-              <div class="screen-item">
-                <p-checkbox
-                  [binary]="true"
-                  [ngModel]="isSelected(child.menuId)"
-                  (ngModelChange)="toggleMenu(child)"
-                  [inputId]="'menu-' + child.menuId"
-                />
-                <label [for]="'menu-' + child.menuId" class="screen-label">
-                  <i [class]="child.icon ?? 'pi pi-circle'"></i>
-                  {{ child.menuName }}
-                </label>
-              </div>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="save-row">
+      @if (selectedRoleId !== null) {
         <p-button
           label="Save Changes"
           icon="pi pi-save"
-          (onClick)="save()"
+          (onClick)="requestSave()"
           [loading]="saving"
         />
-      </div>
-    }
+      }
+    </div>
 
-    @if (selectedRoleId == null && !loading) {
-      <p class="select-prompt">Select a role above to manage its screen access.</p>
+    @if (selectedRoleId !== null) {
+      @for (section of sections; track section.parentId) {
+        <div class="mb-4 border border-surface rounded-lg overflow-hidden">
+          <!-- Section header -->
+          <div
+            class="flex justify-between items-center px-4 py-3 bg-surface-50 cursor-pointer"
+            (click)="toggleSection(section)"
+          >
+            <div class="flex items-center gap-3">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="isSectionFullySelected(section)"
+                (onClick)="$event.stopPropagation(); toggleSection(section)"
+              />
+              <span class="font-semibold">{{ section.parentName }}</span>
+              @if (isSectionPartiallySelected(section)) {
+                <p-tag value="partial" severity="warn" />
+              }
+            </div>
+            <span class="text-sm text-color-secondary">
+              {{ selectedCountInSection(section) }} / {{ section.children.length }}
+            </span>
+          </div>
+          <!-- Children -->
+          <div class="px-4 py-3 flex flex-wrap gap-4">
+            @for (child of section.children; track child.menuId) {
+              <div class="flex items-center gap-2 w-48">
+                <p-checkbox
+                  [binary]="true"
+                  [ngModel]="isSelected(child.menuId)"
+                  (onChange)="toggleMenu(child)"
+                />
+                <span class="text-sm">{{ child.menuName }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
     }
-  </p-card>
+  }
 </div>
+
+<!-- Confirm diff dialog -->
+<p-dialog
+  [(visible)]="showConfirmDialog"
+  header="Confirm Changes"
+  [modal]="true"
+  [style]="{ width: '400px' }"
+  [draggable]="false"
+>
+  <p class="my-2">{{ diffSummary }}</p>
+  <p class="text-sm text-color-secondary">This will take effect immediately for all users with this role.</p>
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showConfirmDialog = false" />
+    <p-button label="Confirm" icon="pi pi-check" (onClick)="confirmSave()" />
+  </ng-template>
+</p-dialog>
