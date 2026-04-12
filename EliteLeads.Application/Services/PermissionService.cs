@@ -24,14 +24,12 @@ public class PermissionService : IPermissionService
         if (user == null) return new HashSet<string>();
 
         var roleNames = await _userManager.GetRolesAsync(user);
-        var roleIds = await _context.Roles
-            .Where(r => roleNames.Contains(r.Name!))
-            .Select(r => r.Id)
-            .ToListAsync();
-
-        // Collect role permissions
+        // Collect role permissions in a single query (role ID lookup as subquery)
         var rolePerms = await _context.RolePermissions
-            .Where(rp => roleIds.Contains(rp.RoleId))
+            .Where(rp => _context.Roles
+                .Where(r => roleNames.Contains(r.Name!))
+                .Select(r => r.Id)
+                .Contains(rp.RoleId))
             .Select(rp => rp.Permission)
             .Distinct()
             .ToListAsync();
