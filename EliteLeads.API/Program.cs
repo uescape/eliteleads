@@ -66,7 +66,17 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-builder.Services.AddAuthorization();
+// Authorization with auto-registered permission policies
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in EliteLeads.Common.Permissions.All())
+    {
+        options.AddPolicy(permission, policy =>
+            policy.Requirements.Add(new EliteLeads.API.Authorization.PermissionRequirement(permission)));
+    }
+});
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
+    EliteLeads.API.Authorization.PermissionAuthorizationHandler>();
 builder.Services.AddMemoryCache();
 
 // ── Repositories ──────────────────────────────────────────────────────────
@@ -91,6 +101,7 @@ builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IAgencyDashboardService, AgencyDashboardService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminService>();
 builder.Services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
+builder.Services.AddScoped<IPermissionService, PermissionService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
