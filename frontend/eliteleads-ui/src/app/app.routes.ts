@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { superAdminGuard } from './core/guards/super-admin.guard';
+import { roleGuard } from './core/guards/role.guard';
 import { LayoutComponent } from './layout/layout.component';
 
 export const routes: Routes = [
@@ -29,31 +30,43 @@ export const routes: Routes = [
       // Insights
       {
         path: 'insights',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep', 'Viewer'] },
         loadChildren: () => import('./features/insights/insights.routes').then(m => m.INSIGHTS_ROUTES)
       },
       // Lead Center
       {
         path: 'leads',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep'] },
         loadChildren: () => import('./features/lead-center/lead-center.routes').then(m => m.LEAD_CENTER_ROUTES)
       },
       // Inventory
       {
         path: 'inventory',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
         loadChildren: () => import('./features/inventory/inventory.routes').then(m => m.INVENTORY_ROUTES)
       },
       // Data
       {
         path: 'data',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
         loadChildren: () => import('./features/data/data.routes').then(m => m.DATA_ROUTES)
       },
       // Agencies
       {
         path: 'agencies',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
         loadChildren: () => import('./features/agencies/agencies.routes').then(m => m.AGENCIES_ROUTES)
       },
       // Admin
       {
         path: 'admin',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
         loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
       },
       // Profile (unchanged)
