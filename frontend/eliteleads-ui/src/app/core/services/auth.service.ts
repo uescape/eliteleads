@@ -4,6 +4,7 @@ import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import { AuthResponse, LoginRequest, RegisterRequest, UserInfo } from '../models/auth.model';
+import { PermissionService } from './permission.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -12,7 +13,12 @@ export class AuthService {
 
   currentUser$ = this.currentUserSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private permissionService: PermissionService) {
+    const storedUser = this.getStoredUser();
+    if (storedUser) {
+      this.permissionService.load(storedUser.permissions ?? []);
+    }
+  }
 
   login(request: LoginRequest): Observable<ApiResponse<AuthResponse>> {
     return this.http.post<ApiResponse<AuthResponse>>(`${this.apiUrl}/login`, request).pipe(
@@ -39,6 +45,7 @@ export class AuthService {
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
     this.currentUserSubject.next(null);
+    this.permissionService.clear();
   }
 
   getToken(): string | null {
@@ -61,11 +68,16 @@ export class AuthService {
     return this.currentUserSubject.value;
   }
 
+  getUserRoles(): string[] {
+    return this.currentUserSubject.value?.roles ?? [];
+  }
+
   private storeAuth(auth: AuthResponse): void {
     localStorage.setItem('token', auth.token);
     localStorage.setItem('refreshToken', auth.refreshToken);
     localStorage.setItem('user', JSON.stringify(auth.user));
     this.currentUserSubject.next(auth.user);
+    this.permissionService.load(auth.user.permissions ?? []);
   }
 
   private getStoredUser(): UserInfo | null {

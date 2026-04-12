@@ -22,4 +22,5 @@ export interface UserInfo {
   email: string;
   fullName: string;
   roles: string[];
+  permissions: string[];
 }
