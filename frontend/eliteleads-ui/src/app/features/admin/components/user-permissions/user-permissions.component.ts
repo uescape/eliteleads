@@ -120,11 +120,11 @@ export class UserPermissionsComponent implements OnInit, OnDestroy {
   cycleOverride(item: UserMenuAssignmentDto): void {
     const current = this.getOverrideState(item.menuId);
     if (current === 'default') {
-      this.overrides[item.menuId] = !item.roleGranted ? true : false;
+      this.overrides[item.menuId] = true;   // default → granted
     } else if (current === 'granted') {
-      this.overrides[item.menuId] = false;
+      this.overrides[item.menuId] = false;  // granted → revoked
     } else {
-      delete this.overrides[item.menuId];
+      delete this.overrides[item.menuId];   // revoked → default (clear override)
     }
   }
 
