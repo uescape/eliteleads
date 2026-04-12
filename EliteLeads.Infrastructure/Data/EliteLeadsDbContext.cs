@@ -547,7 +547,7 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasOne(e => e.User)
                       .WithMany()
                       .HasForeignKey(e => e.UserId)
-                      .OnDelete(DeleteBehavior.Restrict);
+                      .OnDelete(DeleteBehavior.Cascade);
                 entity.HasOne(e => e.GrantedByNavigation)
                       .WithMany()
                       .HasForeignKey(e => e.GrantedBy)
