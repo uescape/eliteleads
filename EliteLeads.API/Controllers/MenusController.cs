@@ -69,4 +69,33 @@ public class MenusController : ControllerBase
             return BadRequest(result);
         return Ok(result);
     }
+
+    /// <summary>Returns all menus with role + override state for a specific user.</summary>
+    [HttpGet("users/{userId:long}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetUserMenuAssignment(long userId)
+    {
+        var result = await _menuService.GetUserMenuAssignmentAsync(userId);
+        if (!result.Success) return NotFound(result);
+        return Ok(result);
+    }
+
+    /// <summary>Saves user menu overrides. null value = clear override.</summary>
+    [HttpPut("users/{userId:long}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateUserMenus(long userId, [FromBody] UpdateUserMenuOverridesDto dto)
+    {
+        var result = await _menuService.UpdateUserMenusAsync(userId, dto.Overrides);
+        if (!result.Success) return BadRequest(result);
+        return Ok(result);
+    }
+
+    /// <summary>Clears all menu overrides for a user, reverting to pure role.</summary>
+    [HttpDelete("users/{userId:long}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ClearUserMenuOverrides(long userId)
+    {
+        var result = await _menuService.ClearUserMenuOverridesAsync(userId);
+        return Ok(result);
+    }
 }

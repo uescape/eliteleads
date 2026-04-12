@@ -28,3 +28,21 @@ public class UpdateRoleMenusDto
 {
     public List<long> MenuIds { get; set; } = new();
 }
+
+public class UserMenuAssignmentDto
+{
+    public long MenuId { get; set; }
+    public string MenuName { get; set; } = "";
+    public string? MenuPath { get; set; }
+    public long? ParentMenuId { get; set; }
+    public int DisplayOrder { get; set; }
+    public bool RoleGranted { get; set; }
+    public bool? UserOverride { get; set; }   // null = no override, true = granted, false = revoked
+    public bool EffectiveAccess { get; set; }
+}
+
+public class UpdateUserMenuOverridesDto
+{
+    // menuId → true (grant) | false (revoke) | null (clear override)
+    public Dictionary<long, bool?> Overrides { get; set; } = new();
+}
