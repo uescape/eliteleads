@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
-import { MenuItemDto, RoleDto, RoleMenuAssignmentDto } from '../models/menu.model';
+import { MenuItemDto, RoleDto, RoleMenuAssignmentDto, UserMenuAssignmentDto } from '../models/menu.model';
 
 @Injectable({ providedIn: 'root' })
 export class MenuService {
@@ -37,5 +37,19 @@ export class MenuService {
 
   updateRoleMenus(roleId: number, menuIds: number[]): Observable<void> {
     return this.http.put<void>(`${this.apiUrl}/roles/${roleId}`, { menuIds });
+  }
+
+  getUserMenuAssignment(userId: number): Observable<UserMenuAssignmentDto[]> {
+    return this.http.get<ApiResponse<UserMenuAssignmentDto[]>>(`${this.apiUrl}/users/${userId}`).pipe(
+      map(r => r.data ?? [])
+    );
+  }
+
+  updateUserMenus(userId: number, overrides: Record<number, boolean | null>): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/users/${userId}`, { overrides });
+  }
+
+  clearUserMenuOverrides(userId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/users/${userId}`);
   }
 }

@@ -11,6 +11,10 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./components/role-screens/role-screens.component').then(m => m.RoleScreensComponent)
   },
   {
+    path: 'user-permissions',
+    loadComponent: () => import('./components/user-permissions/user-permissions.component').then(m => m.UserPermissionsComponent)
+  },
+  {
     path: 'audit',
     component: ComingSoonComponent,
     data: { title: 'System Audit Trail' }
