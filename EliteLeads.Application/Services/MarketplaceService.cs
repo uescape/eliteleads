@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Models;
@@ -267,6 +268,102 @@ public class MarketplaceService : IMarketplaceService
         });
     }
 
-    public Task<ApiResponse<MarketplaceListingsPagedDto>> GetListingsAsync(MarketplaceListingsQueryDto query, long userId)
-        => throw new NotImplementedException();
+    public async Task<ApiResponse<MarketplaceListingsPagedDto>> GetListingsAsync(
+        MarketplaceListingsQueryDto query, long userId)
+    {
+        await _enforcement.CheckFeatureAsync(userId, PlanFeature.Marketplace);
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return ApiResponse<MarketplaceListingsPagedDto>.Fail("User not found.");
+
+        var config = await _context.MarketplaceConfigs.FindAsync(1L);
+        long costPerLead = config?.CostToAcquireLead ?? 5;
+
+        // Parse advanced filter JSON
+        MarketplaceFilterDto? filter = null;
+        if (!string.IsNullOrWhiteSpace(query.FiltersJson))
+        {
+            try
+            {
+                filter = JsonSerializer.Deserialize<MarketplaceFilterDto>(query.FiltersJson,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+            catch { /* invalid JSON — ignore filter */ }
+        }
+
+        // Base query: public leads not deleted
+        var q = _context.Leads
+            .Include(l => l.Company)
+            .Where(l => l.IsPublic == true && l.IsDeleted != true)
+            .AsNoTracking();
+
+        // Free-text search across masked name, title, company
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var s = query.Search.Trim().ToLower();
+            q = q.Where(l =>
+                (l.FirstName != null && l.FirstName.ToLower().Contains(s)) ||
+                (l.LastName  != null && l.LastName.ToLower().Contains(s)) ||
+                (l.Title     != null && l.Title.ToLower().Contains(s)) ||
+                (l.Company   != null && l.Company.CompanyName != null && l.Company.CompanyName.ToLower().Contains(s)));
+        }
+
+        // Advanced filters
+        if (filter != null)
+        {
+            if (!string.IsNullOrWhiteSpace(filter.FirstName))
+                q = q.Where(l => l.FirstName != null && l.FirstName.ToLower().Contains(filter.FirstName.ToLower()));
+            if (!string.IsNullOrWhiteSpace(filter.LastName))
+                q = q.Where(l => l.LastName != null && l.LastName.ToLower().Contains(filter.LastName.ToLower()));
+            if (!string.IsNullOrWhiteSpace(filter.Title))
+                q = q.Where(l => l.Title != null && l.Title.ToLower().Contains(filter.Title.ToLower()));
+            if (!string.IsNullOrWhiteSpace(filter.Company))
+                q = q.Where(l => l.Company != null && l.Company.CompanyName != null
+                    && l.Company.CompanyName.ToLower().Contains(filter.Company.ToLower()));
+            if (filter.PublishedFrom.HasValue)
+                q = q.Where(l => l.UpdatedAt >= filter.PublishedFrom.Value);
+            if (filter.PublishedTo.HasValue)
+                q = q.Where(l => l.UpdatedAt <= filter.PublishedTo.Value);
+        }
+
+        var totalCount = await q.CountAsync();
+
+        var pageSize = Math.Min(query.PageSize, 50);
+        var page = Math.Max(query.Page, 1);
+
+        var leads = await q
+            .OrderByDescending(l => l.UpdatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        // Determine which leads the caller's agency has already acquired
+        var leadIds = leads.Select(l => l.LeadId).ToList();
+        var acquiredIds = await _context.LeadAcquisitions
+            .Where(a => leadIds.Contains(a.LeadId ?? 0)
+                && (user.AgencyId.HasValue ? a.AgencyId == user.AgencyId : a.OwnerId == userId)
+                && a.IsDeleted != true)
+            .Select(a => a.LeadId)
+            .ToHashSetAsync();
+
+        var items = leads.Select(l => new MarketplaceListingDto
+        {
+            LeadId      = l.LeadId,
+            MaskedName  = $"{(l.FirstName?.Length > 0 ? l.FirstName[0] + "." : "?")} {l.LastName}".Trim(),
+            Title       = l.Title,
+            CompanyName = l.Company?.CompanyName,
+            PublishedAt = l.UpdatedAt,
+            CostInCredits = costPerLead,
+            IsAcquired  = acquiredIds.Contains(l.LeadId)
+        }).ToList();
+
+        return ApiResponse<MarketplaceListingsPagedDto>.Ok(new MarketplaceListingsPagedDto
+        {
+            Items      = items,
+            TotalCount = totalCount,
+            Page       = page,
+            PageSize   = pageSize
+        });
+    }
 }
