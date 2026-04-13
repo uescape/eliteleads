@@ -1,0 +1,109 @@
+<p-toast />
+
+<div class="inventory-logs">
+
+  <!-- Toolbar -->
+  <div class="logs-toolbar">
+    <div class="search-wrap">
+      <i class="pi pi-search"></i>
+      <input
+        pInputText
+        type="text"
+        placeholder="Search logs…"
+        [(ngModel)]="searchText"
+        (ngModelChange)="onSearchChange()"
+        class="search-input"
+      />
+    </div>
+
+    <div class="type-chips">
+      <span
+        class="type-chip"
+        *ngFor="let t of typeOptions"
+        [class.active]="activeType === t"
+        [attr.data-type]="t"
+        (click)="setType(t)"
+      >
+        {{ t }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Log rows -->
+  <div class="logs-list">
+
+    <!-- Skeleton -->
+    <ng-container *ngIf="loading">
+      <div class="log-row skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <p-skeleton shape="circle" size="10px" />
+        <p-skeleton width="72px" height="22px" borderRadius="4px" />
+        <div class="log-content">
+          <p-skeleton width="200px" height="13px" />
+          <p-skeleton width="140px" height="11px" styleClass="mt-1" />
+        </div>
+        <p-skeleton width="70px" height="11px" />
+      </div>
+    </ng-container>
+
+    <!-- Rows -->
+    <ng-container *ngIf="!loading">
+      <div class="log-row" *ngFor="let log of logs">
+        <div class="dot" [style.background]="getDotColor(log.type)"></div>
+
+        <p-tag
+          [value]="log.type.toUpperCase()"
+          [severity]="getTagSeverity(log.type)"
+          class="type-badge"
+        />
+
+        <div class="log-content">
+          <!-- Acquired / Added -->
+          <ng-container *ngIf="log.type !== 'Imported'">
+            <div class="log-primary">
+              {{ log.leadName }}
+              <span class="log-secondary" *ngIf="log.title"> — {{ log.title }}</span>
+              <span class="log-secondary" *ngIf="log.companyName"> · {{ log.companyName }}</span>
+            </div>
+            <div class="log-sub">
+              {{ log.type === 'Acquired' ? 'Acquired from marketplace' : 'Added manually' }}
+              by <span class="actor">{{ log.performedByName }}</span>
+            </div>
+          </ng-container>
+
+          <!-- Imported -->
+          <ng-container *ngIf="log.type === 'Imported'">
+            <div class="log-primary">{{ log.fileName ?? 'Unnamed import' }}</div>
+            <div class="log-sub">
+              <span class="success-count">{{ log.successfulRecords ?? 0 }} added</span>
+              <ng-container *ngIf="(log.failedRecords ?? 0) > 0">
+                &nbsp;·&nbsp;<span class="fail-count">{{ log.failedRecords }} failed</span>
+              </ng-container>
+              &nbsp;·&nbsp; by <span class="actor">{{ log.performedByName }}</span>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="log-meta">
+          <div>{{ log.occurredAt | date:'MMM d, y' }}</div>
+          <div class="credits-spent" *ngIf="log.creditsSpent">−{{ log.creditsSpent }} cr</div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="logs.length === 0">
+        <i class="pi pi-list"></i>
+        <p>No intake activity yet.</p>
+      </div>
+    </ng-container>
+
+  </div>
+
+  <!-- Paginator -->
+  <p-paginator
+    *ngIf="totalRecords > pageSize"
+    [rows]="pageSize"
+    [totalRecords]="totalRecords"
+    (onPageChange)="onPageChange($event)"
+  />
+
+</div>
