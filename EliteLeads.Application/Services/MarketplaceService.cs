@@ -266,4 +266,7 @@ public class MarketplaceService : IMarketplaceService
             IsMarketplaceEnabled = config.IsMarketplaceEnabled
         });
     }
+
+    public Task<ApiResponse<MarketplaceListingsPagedDto>> GetListingsAsync(MarketplaceListingsQueryDto query, long userId)
+        => throw new NotImplementedException();
 }
