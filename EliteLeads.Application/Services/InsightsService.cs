@@ -296,7 +296,209 @@ public class InsightsService : IInsightsService
         });
     }
 
-    // ── Conversion Reports (stub — implemented in Task 4) ─────────────────
-    public Task<ApiResponse<ConversionReportsDto>> GetConversionReportsAsync(DateTime from, DateTime to, long userId)
-        => Task.FromResult(ApiResponse<ConversionReportsDto>.Ok(new ConversionReportsDto()));
+    // ── Conversion Reports ────────────────────────────────────────────────
+    public async Task<ApiResponse<ConversionReportsDto>> GetConversionReportsAsync(DateTime from, DateTime to, long userId)
+    {
+        var agencyId = await ResolveAgencyIdAsync(userId);
+        if (agencyId == 0)
+            return ApiResponse<ConversionReportsDto>.Fail("Agency account required.");
+
+        var spanDays = (to - from).TotalDays;
+
+        // Get won stage IDs once (reuse across all queries)
+        var wonStageIds = await _context.PipelineStages
+            .Where(ps => ps.IsWon && !ps.IsDeleted)
+            .AsNoTracking()
+            .Select(ps => ps.StageId)
+            .ToListAsync();
+
+        var lostStageIds = await _context.PipelineStages
+            .Where(ps => ps.IsLost && !ps.IsDeleted)
+            .AsNoTracking()
+            .Select(ps => ps.StageId)
+            .ToListAsync();
+
+        // ── Win/Loss trend ─────────────────────────────────────────────────
+        var winLossRaw = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
+                && a.UpdatedAt.HasValue && a.UpdatedAt >= from && a.UpdatedAt <= to
+                && a.PipelineStageId.HasValue)
+            .AsNoTracking()
+            .Select(a => new { UpdatedAt = a.UpdatedAt!.Value, a.PipelineStageId })
+            .ToListAsync();
+
+        var winLossBuckets = winLossRaw
+            .Where(a => wonStageIds.Contains(a.PipelineStageId!.Value) || lostStageIds.Contains(a.PipelineStageId!.Value))
+            .Select(a => GetGroupKey(a.UpdatedAt, spanDays)).Distinct().OrderBy(d => d).ToList();
+
+        var winLossTrend = winLossBuckets.Select(d => new WinLossTrendPointDto
+        {
+            Date = d,
+            Won = winLossRaw.Count(a => a.PipelineStageId.HasValue && wonStageIds.Contains(a.PipelineStageId.Value) && GetGroupKey(a.UpdatedAt, spanDays) == d),
+            Lost = winLossRaw.Count(a => a.PipelineStageId.HasValue && lostStageIds.Contains(a.PipelineStageId.Value) && GetGroupKey(a.UpdatedAt, spanDays) == d)
+        }).ToList();
+
+        // ── Win rate by source ────────────────────────────────────────────
+        // Source is a nav property — project SourceId then resolve display text in memory
+        var sourceRaw = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
+                && a.AcquiredAt >= from && a.AcquiredAt <= to)
+            .AsNoTracking()
+            .Select(a => new { a.SourceId, a.PipelineStageId })
+            .ToListAsync();
+
+        var sourceIds = sourceRaw.Where(a => a.SourceId.HasValue).Select(a => a.SourceId!.Value).Distinct().ToList();
+        var sourceNameMap = await _context.Lookups
+            .Where(l => sourceIds.Contains(l.Id))
+            .AsNoTracking()
+            .Select(l => new { l.Id, l.DisplayText })
+            .ToListAsync();
+        var sourceDisplayMap = sourceNameMap.ToDictionary(l => l.Id, l => l.DisplayText);
+
+        var bySource = sourceRaw
+            .GroupBy(a => a.SourceId.HasValue ? sourceDisplayMap.GetValueOrDefault(a.SourceId.Value, "Unknown") : "Unknown")
+            .Select(g =>
+            {
+                var total = g.Count();
+                var won = g.Count(a => a.PipelineStageId.HasValue && wonStageIds.Contains(a.PipelineStageId.Value));
+                return new SourceConversionDto
+                {
+                    SourceName = g.Key,
+                    Total = total,
+                    Won = won,
+                    WinRate = total > 0 ? Math.Round((double)won / total * 100, 1) : 0
+                };
+            })
+            .OrderByDescending(s => s.Total)
+            .ToList();
+
+        // ── Win rate by member ────────────────────────────────────────────
+        // OwnerId is non-nullable long on the entity
+        var memberRaw = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
+                && a.AcquiredAt >= from && a.AcquiredAt <= to)
+            .AsNoTracking()
+            .Select(a => new { a.OwnerId, a.PipelineStageId })
+            .ToListAsync();
+
+        var ownerIds = memberRaw.Select(a => a.OwnerId).Distinct().ToList();
+        var ownerNames = await _context.Users
+            .Where(u => ownerIds.Contains(u.Id))
+            .AsNoTracking()
+            .Select(u => new { u.Id, u.FullName })
+            .ToListAsync();
+        var ownerNameMap = ownerNames.ToDictionary(u => u.Id, u => u.FullName ?? "Unknown");
+
+        var byMember = memberRaw
+            .GroupBy(a => ownerNameMap.GetValueOrDefault(a.OwnerId, "Unknown"))
+            .Select(g =>
+            {
+                var total = g.Count();
+                var won = g.Count(a => a.PipelineStageId.HasValue && wonStageIds.Contains(a.PipelineStageId.Value));
+                return new MemberConversionDto
+                {
+                    MemberName = g.Key,
+                    Total = total,
+                    Won = won,
+                    WinRate = total > 0 ? Math.Round((double)won / total * 100, 1) : 0
+                };
+            })
+            .OrderByDescending(m => m.Total)
+            .ToList();
+
+        // ── Campaign conversions ──────────────────────────────────────────
+        var campaigns = await _context.Campaigns
+            .Where(c => c.AgencyId == agencyId && !c.IsDeleted)
+            .AsNoTracking()
+            .Select(c => new { c.CampaignId, c.Name })
+            .ToListAsync();
+
+        var campaignIds = campaigns.Select(c => c.CampaignId).ToList();
+
+        // EF Core can translate AcquiredLead nav property access in SELECT projections via generated JOIN
+        var campaignLeadRaw = await _context.CampaignLeads
+            .Where(cl => campaignIds.Contains(cl.CampaignId) && cl.AcquiredLead.IsDeleted != true)
+            .AsNoTracking()
+            .Select(cl => new
+            {
+                cl.CampaignId,
+                PipelineStageId = cl.AcquiredLead.PipelineStageId
+            })
+            .ToListAsync();
+
+        var campaignConversions = campaigns.Select(c =>
+        {
+            var leads = campaignLeadRaw.Where(cl => cl.CampaignId == c.CampaignId).ToList();
+            var won = leads.Count(l => l.PipelineStageId.HasValue && wonStageIds.Contains(l.PipelineStageId.Value));
+            return new CampaignConversionDto
+            {
+                CampaignName = c.Name,
+                TotalLeads = leads.Count,
+                WonLeads = won,
+                ConversionRate = leads.Count > 0 ? Math.Round((double)won / leads.Count * 100, 1) : 0
+            };
+        }).OrderByDescending(c => c.TotalLeads).ToList();
+
+        // ── Marketplace ROI ───────────────────────────────────────────────
+        var creditTxns = await _context.LeadCreditTransactions
+            .Where(t => t.AgencyId == agencyId && t.Credits < 0
+                && t.CreatedAt >= from && t.CreatedAt <= to)
+            .AsNoTracking()
+            .Select(t => new { t.CreatedAt, t.Credits })
+            .ToListAsync();
+
+        var totalCreditsSpent = -creditTxns.Sum(t => t.Credits);
+
+        var roiAcqs = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
+                && a.AcquiredAt.HasValue && a.AcquiredAt >= from && a.AcquiredAt <= to)
+            .AsNoTracking()
+            .Select(a => new
+            {
+                AcquiredAt = a.AcquiredAt!.Value,
+                a.PipelineStageId
+            })
+            .ToListAsync();
+
+        var leadsAcquired = roiAcqs.Count;
+        var leadsWon = roiAcqs.Count(a => a.PipelineStageId.HasValue && wonStageIds.Contains(a.PipelineStageId.Value));
+
+        var roiBuckets = creditTxns.Select(t => GetGroupKey(t.CreatedAt, spanDays))
+            .Concat(roiAcqs.Where(a => a.PipelineStageId.HasValue && wonStageIds.Contains(a.PipelineStageId.Value))
+                .Select(a => GetGroupKey(a.AcquiredAt, spanDays)))
+            .Distinct().OrderBy(d => d).ToList();
+
+        var creditsByDate = creditTxns.GroupBy(t => GetGroupKey(t.CreatedAt, spanDays))
+            .ToDictionary(g => g.Key, g => -g.Sum(t => t.Credits));
+        var winsByDate = roiAcqs
+            .Where(a => a.PipelineStageId.HasValue && wonStageIds.Contains(a.PipelineStageId.Value))
+            .GroupBy(a => GetGroupKey(a.AcquiredAt, spanDays))
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var roiTrend = roiBuckets.Select(d => new RoiTrendPointDto
+        {
+            Date = d,
+            CreditsSpent = creditsByDate.GetValueOrDefault(d),
+            Wins = winsByDate.GetValueOrDefault(d)
+        }).ToList();
+
+        return ApiResponse<ConversionReportsDto>.Ok(new ConversionReportsDto
+        {
+            WinLoss = new WinLossDto
+            {
+                Trend = winLossTrend,
+                BySource = bySource,
+                ByMember = byMember
+            },
+            Campaigns = campaignConversions,
+            MarketplaceRoi = new MarketplaceRoiDto
+            {
+                TotalCreditsSpent = totalCreditsSpent,
+                LeadsAcquired = leadsAcquired,
+                LeadsWon = leadsWon,
+                CostPerWin = leadsWon > 0 ? Math.Round((double)totalCreditsSpent / leadsWon, 2) : null,
+                Trend = roiTrend
+            }
+        });
+    }
 }
