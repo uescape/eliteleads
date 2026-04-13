@@ -4,7 +4,10 @@ import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-
 export const INVENTORY_ROUTES: Routes = [
   {
     path: 'listings',
-    component: ComingSoonComponent,
+    loadComponent: () =>
+      import('./components/live-listings/live-listings.component').then(
+        m => m.LiveListingsComponent
+      ),
     data: { title: 'Live Listings' }
   },
   {
@@ -14,7 +17,10 @@ export const INVENTORY_ROUTES: Routes = [
   },
   {
     path: 'logs',
-    component: ComingSoonComponent,
+    loadComponent: () =>
+      import('./components/inventory-logs/inventory-logs.component').then(
+        m => m.InventoryLogsComponent
+      ),
     data: { title: 'Inventory Logs' }
   },
   { path: '', redirectTo: 'listings', pathMatch: 'full' }
