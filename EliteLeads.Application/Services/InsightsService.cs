@@ -415,15 +415,14 @@ public class InsightsService : IInsightsService
 
         var campaignIds = campaigns.Select(c => c.CampaignId).ToList();
 
-        // EF Core can translate AcquiredLead nav property access in SELECT projections via generated JOIN
+        // Explicit Join to avoid navigation property access in WHERE clause
         var campaignLeadRaw = await _context.CampaignLeads
-            .Where(cl => campaignIds.Contains(cl.CampaignId) && cl.AcquiredLead.IsDeleted != true)
+            .Where(cl => campaignIds.Contains(cl.CampaignId))
+            .Join(_context.LeadAcquisitions.Where(a => a.IsDeleted != true),
+                  cl => cl.AcquiredLeadId,
+                  a => a.AcquisitionId,
+                  (cl, a) => new { cl.CampaignId, a.PipelineStageId })
             .AsNoTracking()
-            .Select(cl => new
-            {
-                cl.CampaignId,
-                PipelineStageId = cl.AcquiredLead.PipelineStageId
-            })
             .ToListAsync();
 
         var campaignConversions = campaigns.Select(c =>
@@ -470,6 +469,8 @@ public class InsightsService : IInsightsService
 
         var creditsByDate = creditTxns.GroupBy(t => GetGroupKey(t.CreatedAt, spanDays))
             .ToDictionary(g => g.Key, g => -g.Sum(t => t.Credits));
+        // Wins bucketed by AcquiredAt (purchase date), not the stage-change date.
+        // This is an approximation — see similar note on wonByMember in GetAgencyPerformanceAsync.
         var winsByDate = roiAcqs
             .Where(a => a.PipelineStageId.HasValue && wonStageIds.Contains(a.PipelineStageId.Value))
             .GroupBy(a => GetGroupKey(a.AcquiredAt, spanDays))
