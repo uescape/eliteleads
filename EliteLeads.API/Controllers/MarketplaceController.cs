@@ -40,6 +40,28 @@ public class MarketplaceController : ControllerBase
     }
 
     /// <summary>
+    /// Returns paginated masked public leads available to acquire.
+    /// Accepts optional free-text search and a JSON filter object via query string.
+    /// </summary>
+    [HttpGet("listings")]
+    public async Task<IActionResult> GetListings(
+        [FromQuery] string? search,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? filters = null)
+    {
+        var query = new MarketplaceListingsQueryDto
+        {
+            Search      = search,
+            Page        = page,
+            PageSize    = pageSize,
+            FiltersJson = filters
+        };
+        var result = await _marketplace.GetListingsAsync(query, GetCurrentUserId());
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>
     /// Returns the credit balance and 10 most recent transactions for the current user/agency.
     /// </summary>
     [HttpGet("credits")]

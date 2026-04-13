@@ -1,0 +1,142 @@
+.inventory-logs {
+  display: flex;
+  flex-direction: column;
+}
+
+.logs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--surface-border);
+  flex-wrap: wrap;
+
+  .search-wrap {
+    flex: 1;
+    min-width: 180px;
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    i {
+      position: absolute;
+      left: 10px;
+      color: var(--text-color-secondary);
+    }
+
+    .search-input {
+      width: 100%;
+      padding-left: 32px;
+    }
+  }
+
+  .type-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+
+    .type-chip {
+      padding: 4px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid var(--surface-border);
+      color: var(--text-color-secondary);
+      background: var(--surface-ground);
+      transition: all 0.15s;
+
+      &:hover { border-color: var(--primary-color); color: var(--primary-color); }
+
+      &.active {
+        background: var(--primary-color);
+        color: var(--primary-color-text);
+        border-color: var(--primary-color);
+        font-weight: 600;
+      }
+
+      &[data-type="Acquired"].active { background: var(--blue-400); border-color: var(--blue-400); }
+      &[data-type="Imported"].active { background: var(--orange-400); border-color: var(--orange-400); }
+      &[data-type="Added"].active    { background: var(--green-400); border-color: var(--green-400); color: #1e1e2e; }
+    }
+  }
+}
+
+.logs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px;
+}
+
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-card);
+  border-radius: 8px;
+  padding: 10px 14px;
+
+  &.skeleton-row { background: transparent; }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .type-badge {
+    flex-shrink: 0;
+    width: 80px;
+    text-align: center;
+  }
+
+  .log-content {
+    flex: 1;
+    min-width: 0;
+
+    .log-primary {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-color);
+
+      .log-secondary {
+        font-weight: 400;
+        color: var(--text-color-secondary);
+      }
+    }
+
+    .log-sub {
+      font-size: 11px;
+      color: var(--text-color-secondary);
+      margin-top: 2px;
+
+      .actor { color: var(--primary-color); }
+      .success-count { color: var(--green-400); }
+      .fail-count { color: var(--red-400); }
+    }
+  }
+
+  .log-meta {
+    text-align: right;
+    font-size: 11px;
+    color: var(--text-color-secondary);
+    white-space: nowrap;
+
+    .credits-spent { color: var(--green-400); margin-top: 2px; }
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  color: var(--text-color-secondary);
+  gap: 12px;
+
+  i { font-size: 2.5rem; }
+  p { margin: 0; font-size: 14px; }
+}

@@ -27,4 +27,11 @@ public interface IMarketplaceService
 
     Task<ApiResponse<MarketplaceConfigDto>> GetConfigAsync();
     Task<ApiResponse<MarketplaceConfigDto>> UpdateConfigAsync(UpdateMarketplaceConfigDto dto, long adminUserId);
+
+    /// <summary>
+    /// Returns a paginated, masked list of public leads available in the marketplace pool.
+    /// Filters by search text and/or structured filter object. Marks each listing as
+    /// IsAcquired = true if the caller's agency already owns it.
+    /// </summary>
+    Task<ApiResponse<MarketplaceListingsPagedDto>> GetListingsAsync(MarketplaceListingsQueryDto query, long userId);
 }
