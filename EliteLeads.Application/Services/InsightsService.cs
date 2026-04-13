@@ -217,14 +217,11 @@ public class InsightsService : IInsightsService
         }).ToList();
 
         // ── Time in stage: from StageChanged activity log ─────────────────
-        var agencyAcqIds = await _context.LeadAcquisitions
-            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true)
-            .AsNoTracking()
-            .Select(a => a.AcquisitionId)
-            .ToListAsync();
-
         var stageActivities = await _context.LeadActivities
-            .Where(a => agencyAcqIds.Contains(a.AcquiredLeadId)
+            .Where(a => _context.LeadAcquisitions
+                    .Any(acq => acq.AcquisitionId == a.AcquiredLeadId
+                             && acq.AgencyId == agencyId
+                             && acq.IsDeleted != true)
                 && a.ActivityType == "StageChanged"
                 && a.CreatedAt >= from && a.CreatedAt <= to)
             .OrderBy(a => a.AcquiredLeadId)
@@ -268,7 +265,7 @@ public class InsightsService : IInsightsService
 
         var exitingDates = await _context.LeadAcquisitions
             .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
-                && a.UpdatedAt >= from && a.UpdatedAt <= to
+                && a.UpdatedAt.HasValue && a.UpdatedAt >= from && a.UpdatedAt <= to
                 && a.PipelineStageId != null)
             .AsNoTracking()
             .Join(_context.PipelineStages.Where(ps => (ps.IsWon || ps.IsLost) && !ps.IsDeleted),
