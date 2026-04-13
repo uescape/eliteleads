@@ -2,8 +2,8 @@ namespace EliteLeads.Application.DTOs;
 
 public class InventoryLogEntryDto
 {
-    public string EntryId { get; set; } = null!;        // "acq-123", "imp-456", "add-789"
-    public string Type { get; set; } = null!;           // "Acquired" | "Imported" | "Added"
+    public string EntryId { get; set; } = string.Empty;        // "acq-123", "imp-456", "add-789"
+    public string Type { get; set; } = string.Empty;           // "Acquired" | "Imported" | "Added"
     public string? LeadName { get; set; }               // Masked: "J. Smith"
     public string? Title { get; set; }
     public string? CompanyName { get; set; }
@@ -11,7 +11,7 @@ public class InventoryLogEntryDto
     public int? TotalRecords { get; set; }              // Imported only
     public int? SuccessfulRecords { get; set; }         // Imported only
     public int? FailedRecords { get; set; }             // Imported only
-    public string PerformedByName { get; set; } = null!;
+    public string PerformedByName { get; set; } = string.Empty;
     public DateTime OccurredAt { get; set; }
     public long? CreditsSpent { get; set; }             // Acquired only
 }
