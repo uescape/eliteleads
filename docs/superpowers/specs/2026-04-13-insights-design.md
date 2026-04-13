@@ -75,37 +75,43 @@ Location: `EliteLeads.Application/Services/InsightsService.cs`
 
 All queries are scoped to `AgencyId` of the calling user (resolved via `Users` table from `userId`). Uses `AsNoTracking()` throughout.
 
+**Entity notes (verified against migration/snapshot):**
+- `LeadAcquisition.PipelineStageId` — direct FK to current stage (updated by `MoveToStageAsync`). Use this for current-stage queries.
+- `LeadActivity` — stage change log: `ActivityType = "StageChanged"`, `AcquiredLeadId`, `UserId`, `CreatedAt`, `OldValue` (old stage name), `NewValue` (new stage name). No `AgencyId` column — scope via join to `LeadAcquisition.AgencyId`.
+- `LeadAcquisition.OwnerId` — the assigned owner (not `CreatedBy`). `CreatedBy` is who acquired it from marketplace.
+- `LeadHistory` — audit log (JSON `OldValues`/`NewValues`). Not used by InsightsService; use `LeadActivity` for stage changes.
+
 **`GetAgencyPerformanceAsync`:**
 1. Resolve `agencyId` from `userId`
 2. Determine resolution from `(to - from).TotalDays`
-3. **Members leaderboard** — for each agency user:
-   - `AcquiredLeads`: `LeadAcquisitions.Count(a => a.AgencyId == agencyId && a.CreatedBy == userId && a.AcquiredAt >= from && a.AcquiredAt <= to && a.IsDeleted != true)`
-   - `WonLeads`: `LeadHistories` where `PipelineStage.IsWon == true && ChangedBy == userId && ChangeTime >= from && ChangeTime <= to`, distinct by `AcquisitionId`
-   - `ActiveCampaigns`: `Campaigns.Count(c => c.AgencyId == agencyId && c.CreatedBy == userId && c.Status == "Active" && c.IsDeleted != true)`
-   - `TasksCompleted`: `LeadTasks.Count(t => t.AgencyId == agencyId && t.AssignedToUserId == userId && t.CompletedAt >= from && t.CompletedAt <= to && !t.IsDeleted)`
+3. **Members leaderboard** — fetch all agency users; for each:
+   - `AcquiredLeads`: `LeadAcquisitions.Count(a => a.AgencyId == agencyId && a.OwnerId == memberId && a.AcquiredAt >= from && a.AcquiredAt <= to && a.IsDeleted != true)`
+   - `WonLeads`: `LeadAcquisitions.Count(a => a.AgencyId == agencyId && a.OwnerId == memberId && a.IsDeleted != true && a.PipelineStage != null && a.PipelineStage.IsWon && a.UpdatedAt >= from && a.UpdatedAt <= to)`
+   - `ActiveCampaigns`: `Campaigns.Count(c => c.AgencyId == agencyId && c.CreatedBy == memberId && c.Status == "Active" && c.IsDeleted != true)`
+   - `TasksCompleted`: `LeadTasks.Count(t => t.AgencyId == agencyId && t.AssignedToUserId == memberId && t.CompletedAt >= from && t.CompletedAt <= to && !t.IsDeleted)`
 4. **Credit trend** — `LeadCreditTransactions` where `AgencyId == agencyId && CreatedAt >= from && CreatedAt <= to`, group by resolution date, sum `Credits` where `Credits < 0` (debits) → negate to positive
 5. **Credits by member** — same transactions grouped by `UserId`, join user name, sum debits
 6. **Intake trend** — three sources grouped by resolution date:
    - Acquired: `LeadAcquisitions.AcquiredAt` within range, `AgencyId` match
-   - Imported: `ImportLogs.ImportTime` within range, userId in agency users list
+   - Imported: `ImportLogs.ImportTime` within range, `UserId` in agency users id list
    - Added: `Leads` where `AgencyId == agencyId && CreatedAt >= from && CreatedAt <= to && (IsPublic == null || IsPublic == false)` and no `LeadAcquisition` for that `LeadId` scoped to the agency
-   - Merge the three into a unified date-keyed list filling missing dates with 0
+   - Merge the three into a unified date-keyed dictionary, filling missing dates with 0
 
 **`GetLeadVelocityAsync`:**
 1. Resolve `agencyId`
-2. **Funnel (current snapshot)** — for each active `PipelineStage` (agency-scoped, `!IsDeleted`): count `LeadAcquisitions` whose latest `LeadHistory.PipelineStageId` matches. "Latest" = max `ChangeTime` per `AcquisitionId`. Return `(StageName, Color, LeadCount)` ordered by `DisplayOrder`.
-3. **Time in stage** — fetch all `LeadHistories` for agency leads within date range, ordered by `(AcquisitionId, ChangeTime)`. For each consecutive pair with the same `AcquisitionId`, attribute `(nextChangeTime - changeTime).TotalDays` to the stage of the earlier entry. Average per stage.
+2. **Funnel (current snapshot)** — load active `PipelineStages` (agency-scoped, `!IsDeleted`, ordered by `DisplayOrder`). For each stage: `LeadAcquisitions.Count(a => a.AgencyId == agencyId && a.PipelineStageId == stage.StageId && a.IsDeleted != true)`. Return `(StageName, Color, LeadCount)`.
+3. **Time in stage** — fetch `LeadActivities` where `ActivityType == "StageChanged"` joined to `LeadAcquisitions` (for agency scope via `AcquiredLeadId`), `CreatedAt` within range, ordered by `(AcquiredLeadId, CreatedAt)`. For each consecutive pair with the same `AcquiredLeadId`, attribute `(next.CreatedAt - current.CreatedAt).TotalDays` to `current.OldValue` (the stage they were leaving). Average per stage name. Load in-memory.
 4. **Throughput** — grouped by resolution:
    - Entering: `LeadAcquisitions.AcquiredAt` within range, agency-scoped
-   - Exiting: `LeadHistories` where `PipelineStage.IsWon == true || PipelineStage.IsLost == true`, `ChangeTime` within range, distinct by `AcquisitionId`
+   - Exiting: `LeadAcquisitions` where `PipelineStage.IsWon || PipelineStage.IsLost` and `UpdatedAt` within range, agency-scoped (approximate — `UpdatedAt` reflects last stage move)
 
 **`GetConversionReportsAsync`:**
 1. Resolve `agencyId`
-2. **Win/Loss trend** — `LeadHistories` where `(PipelineStage.IsWon || PipelineStage.IsLost)` and `ChangeTime` within range, agency-scoped (via `LeadAcquisition.AgencyId`). Group by resolution date → count won vs lost.
-3. **Win rate by source** — `LeadAcquisitions` (agency, within `AcquiredAt` range) joined to `Lead.Source.DisplayText`. Group by source: total count + count where latest stage `IsWon`. Compute `WinRate = won / total * 100`.
-4. **Win rate by member** — same but group by `LeadAcquisition.CreatedBy` → user name.
-5. **Campaign conversions** — `Campaigns` (agency, `!IsDeleted`). For each: total `CampaignLeads` count + count where lead's latest stage `IsWon`. `ConversionRate = won / total * 100` (0 if no leads).
-6. **Marketplace ROI** — `LeadCreditTransactions` (agency, within range): `TotalCreditsSpent` = sum of abs(Credits) where Credits < 0. `LeadsAcquired` = `LeadAcquisitions` count within range. `LeadsWon` = won acquisitions (latest stage `IsWon`) acquired within range. `CostPerWin` = TotalCreditsSpent / LeadsWon (null if 0 won). Trend: group credits and wins by resolution date.
+2. **Win/Loss trend** — `LeadAcquisitions` (agency-scoped) where `PipelineStage.IsWon || PipelineStage.IsLost` and `UpdatedAt` within range. Group by resolution date → count `IsWon` vs `IsLost`. (Uses `UpdatedAt` as proxy for when they reached the final stage.)
+3. **Win rate by source** — `LeadAcquisitions` (agency) joined to `Lead.Source.DisplayText` via `LeadAcquisition.LeadId`. Group by source: total count within `AcquiredAt` range + count where `PipelineStage.IsWon`. Compute `WinRate = won / total * 100`.
+4. **Win rate by member** — same but group by `LeadAcquisition.OwnerId` → user's full name.
+5. **Campaign conversions** — `Campaigns` (agency, `!IsDeleted`). For each: total `CampaignLeads` count + count where the associated `LeadAcquisition.PipelineStage.IsWon`. `ConversionRate = won / total * 100` (0 if no leads).
+6. **Marketplace ROI** — `LeadCreditTransactions` (agency, within range): `TotalCreditsSpent` = sum of abs(Credits) where Credits < 0. `LeadsAcquired` = `LeadAcquisitions` count within `AcquiredAt` range. `LeadsWon` = acquisitions where `PipelineStage.IsWon` and `AcquiredAt` within range. `CostPerWin` = TotalCreditsSpent / LeadsWon (null if 0 won). Trend: group credits (debits) and wins by resolution date.
 
 ### 2.5 DTOs
 
