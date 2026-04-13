@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { MessageService, ConfirmationService } from 'primeng/api';
@@ -20,7 +20,7 @@ import { MarketplaceListing, MarketplaceFilter, CreditBalance } from '../../../.
   selector: 'app-live-listings',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, DatePipe,
+    CommonModule, FormsModule,
     ButtonModule, InputTextModule, DialogModule, DatePickerModule,
     PaginatorModule, TagModule, ToastModule, ConfirmDialogModule,
     SkeletonModule, TooltipModule
