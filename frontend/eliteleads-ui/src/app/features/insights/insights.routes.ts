@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-soon.component';
 
 export const INSIGHTS_ROUTES: Routes = [
   {
@@ -8,18 +7,15 @@ export const INSIGHTS_ROUTES: Routes = [
   },
   {
     path: 'agency-performance',
-    component: ComingSoonComponent,
-    data: { title: 'Agency Performance' }
+    loadComponent: () => import('./components/agency-performance/agency-performance.component').then(m => m.AgencyPerformanceComponent)
   },
   {
     path: 'lead-velocity',
-    component: ComingSoonComponent,
-    data: { title: 'Lead Velocity' }
+    loadComponent: () => import('./components/lead-velocity/lead-velocity.component').then(m => m.LeadVelocityComponent)
   },
   {
     path: 'conversion-reports',
-    component: ComingSoonComponent,
-    data: { title: 'Conversion Reports' }
+    loadComponent: () => import('./components/conversion-reports/conversion-reports.component').then(m => m.ConversionReportsComponent)
   },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
 ];
