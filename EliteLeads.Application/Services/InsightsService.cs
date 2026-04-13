@@ -185,9 +185,119 @@ public class InsightsService : IInsightsService
         });
     }
 
-    // ── Lead Velocity (stub — implemented in Task 3) ───────────────────────
-    public Task<ApiResponse<LeadVelocityDto>> GetLeadVelocityAsync(DateTime from, DateTime to, long userId)
-        => Task.FromResult(ApiResponse<LeadVelocityDto>.Ok(new LeadVelocityDto()));
+    // ── Lead Velocity ─────────────────────────────────────────────────────
+    public async Task<ApiResponse<LeadVelocityDto>> GetLeadVelocityAsync(DateTime from, DateTime to, long userId)
+    {
+        var agencyId = await ResolveAgencyIdAsync(userId);
+        if (agencyId == 0)
+            return ApiResponse<LeadVelocityDto>.Fail("Agency account required.");
+
+        var spanDays = (to - from).TotalDays;
+
+        // ── Funnel: current stage of all active acquisitions ──────────────
+        var stages = await _context.PipelineStages
+            .Where(s => s.AgencyId == agencyId && !s.IsDeleted)
+            .OrderBy(s => s.DisplayOrder)
+            .Select(s => new { s.StageId, s.StageName, s.Color })
+            .AsNoTracking()
+            .ToListAsync();
+
+        var leadCountsByStage = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true && a.PipelineStageId.HasValue)
+            .AsNoTracking()
+            .GroupBy(a => a.PipelineStageId!.Value)
+            .Select(g => new { StageId = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var funnel = stages.Select(s => new StageFunnelDto
+        {
+            StageName = s.StageName,
+            Color = s.Color,
+            LeadCount = leadCountsByStage.FirstOrDefault(x => x.StageId == s.StageId)?.Count ?? 0
+        }).ToList();
+
+        // ── Time in stage: from StageChanged activity log ─────────────────
+        var agencyAcqIds = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true)
+            .AsNoTracking()
+            .Select(a => a.AcquisitionId)
+            .ToListAsync();
+
+        var stageActivities = await _context.LeadActivities
+            .Where(a => agencyAcqIds.Contains(a.AcquiredLeadId)
+                && a.ActivityType == "StageChanged"
+                && a.CreatedAt >= from && a.CreatedAt <= to)
+            .OrderBy(a => a.AcquiredLeadId)
+            .ThenBy(a => a.CreatedAt)
+            .Select(a => new { a.AcquiredLeadId, a.CreatedAt, a.OldValue })
+            .AsNoTracking()
+            .ToListAsync();
+
+        var stageTimes = new Dictionary<string, List<double>>();
+        for (int i = 0; i < stageActivities.Count - 1; i++)
+        {
+            var curr = stageActivities[i];
+            var next = stageActivities[i + 1];
+            if (curr.AcquiredLeadId != next.AcquiredLeadId) continue;
+            var stageName = curr.OldValue ?? "Unknown";
+            var days = (next.CreatedAt - curr.CreatedAt).TotalDays;
+            if (!stageTimes.TryGetValue(stageName, out var list))
+            {
+                list = [];
+                stageTimes[stageName] = list;
+            }
+            list.Add(days);
+        }
+
+        var timeInStage = stageTimes
+            .Select(kv => new TimeInStageDto
+            {
+                StageName = kv.Key,
+                AverageDays = Math.Round(kv.Value.Average(), 1)
+            })
+            .OrderByDescending(t => t.AverageDays)
+            .ToList();
+
+        // ── Throughput: entering vs exiting ───────────────────────────────
+        var enteringDates = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
+                && a.AcquiredAt.HasValue && a.AcquiredAt >= from && a.AcquiredAt <= to)
+            .AsNoTracking()
+            .Select(a => a.AcquiredAt!.Value)
+            .ToListAsync();
+
+        var exitingDates = await _context.LeadAcquisitions
+            .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
+                && a.UpdatedAt >= from && a.UpdatedAt <= to
+                && a.PipelineStageId != null)
+            .AsNoTracking()
+            .Join(_context.PipelineStages.Where(ps => (ps.IsWon || ps.IsLost) && !ps.IsDeleted),
+                  a => a.PipelineStageId,
+                  ps => ps.StageId,
+                  (a, ps) => a.UpdatedAt!.Value)
+            .ToListAsync();
+
+        var throughputBuckets = enteringDates.Select(d => GetGroupKey(d, spanDays))
+            .Concat(exitingDates.Select(d => GetGroupKey(d, spanDays)))
+            .Distinct().OrderBy(d => d).ToList();
+
+        var enteringByDate = enteringDates.GroupBy(d => GetGroupKey(d, spanDays)).ToDictionary(g => g.Key, g => g.Count());
+        var exitingByDate = exitingDates.GroupBy(d => GetGroupKey(d, spanDays)).ToDictionary(g => g.Key, g => g.Count());
+
+        var throughput = throughputBuckets.Select(d => new ThroughputPointDto
+        {
+            Date = d,
+            Entering = enteringByDate.GetValueOrDefault(d),
+            Exiting = exitingByDate.GetValueOrDefault(d)
+        }).ToList();
+
+        return ApiResponse<LeadVelocityDto>.Ok(new LeadVelocityDto
+        {
+            Funnel = funnel,
+            TimeInStage = timeInStage,
+            Throughput = throughput
+        });
+    }
 
     // ── Conversion Reports (stub — implemented in Task 4) ─────────────────
     public Task<ApiResponse<ConversionReportsDto>> GetConversionReportsAsync(DateTime from, DateTime to, long userId)
