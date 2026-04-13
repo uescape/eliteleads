@@ -6,6 +6,7 @@ import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { DatePickerModule } from 'primeng/datepicker';
+import { Subscription } from 'rxjs';
 import { InsightsService } from '../../../../core/services/insights.service';
 import { AgencyPerformance, DatePreset } from '../../../../core/models/insights.model';
 
@@ -36,6 +37,8 @@ export class AgencyPerformanceComponent implements OnInit {
   totalAcquired = 0;
   totalWon = 0;
   totalCredits = 0;
+
+  private loadSubscription?: Subscription;
 
   constructor(private insightsService: InsightsService) {}
 
@@ -89,8 +92,9 @@ export class AgencyPerformanceComponent implements OnInit {
   }
 
   private load(): void {
+    this.loadSubscription?.unsubscribe();
     this.loading = true;
-    this.insightsService.getAgencyPerformance(this.from, this.to).subscribe({
+    this.loadSubscription = this.insightsService.getAgencyPerformance(this.from, this.to).subscribe({
       next: res => {
         this.loading = false;
         if (res.success && res.data) {
@@ -137,6 +141,6 @@ export class AgencyPerformanceComponent implements OnInit {
 
   private fmt(d: Date): string { return d.toISOString().slice(0, 10); }
   fmtLabel(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
 }

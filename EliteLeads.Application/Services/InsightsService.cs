@@ -34,7 +34,7 @@ public class InsightsService : IInsightsService
     private async Task<long> ResolveAgencyIdAsync(long userId)
     {
         var agencyId = await _context.Users
-            .Where(u => u.Id == userId)
+            .Where(u => u.Id == userId && u.IsActive == true)
             .AsNoTracking()
             .Select(u => u.AgencyId)
             .FirstOrDefaultAsync();
@@ -75,13 +75,13 @@ public class InsightsService : IInsightsService
             .Where(a => a.AgencyId == agencyId && a.IsDeleted != true
                 && a.UpdatedAt >= from && a.UpdatedAt <= to
                 && a.PipelineStageId != null)
+            .AsNoTracking()
             .Join(_context.PipelineStages.Where(ps => ps.IsWon && !ps.IsDeleted),
                   a => a.PipelineStageId,
                   ps => ps.StageId,
                   (a, ps) => a.OwnerId)
             .GroupBy(ownerId => ownerId)
             .Select(g => new { OwnerId = g.Key, Count = g.Count() })
-            .AsNoTracking()
             .ToListAsync();
 
         var campaignsByMember = await _context.Campaigns
@@ -417,7 +417,7 @@ public class InsightsService : IInsightsService
 
         // Explicit Join to avoid navigation property access in WHERE clause
         var campaignLeadRaw = await _context.CampaignLeads
-            .Where(cl => campaignIds.Contains(cl.CampaignId))
+            .Where(cl => campaignIds.Contains(cl.CampaignId) && cl.AddedAt >= from && cl.AddedAt <= to)
             .Join(_context.LeadAcquisitions.Where(a => a.IsDeleted != true),
                   cl => cl.AcquiredLeadId,
                   a => a.AcquisitionId,

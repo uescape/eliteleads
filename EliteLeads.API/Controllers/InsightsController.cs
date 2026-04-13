@@ -7,7 +7,7 @@ namespace EliteLeads.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class InsightsController : ControllerBase
 {
     private readonly IInsightsService _insights;
@@ -50,7 +50,9 @@ public class InsightsController : ControllerBase
     private long GetCurrentUserId()
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return long.Parse(claim!);
+        if (claim is null || !long.TryParse(claim, out var id))
+            throw new UnauthorizedAccessException("User identity claim is missing or invalid.");
+        return id;
     }
 
     private static bool TryParseDateRange(string? from, string? to, out DateTime fromDt, out DateTime toDt)
@@ -59,6 +61,7 @@ public class InsightsController : ControllerBase
         toDt = default;
         if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to)) return false;
         if (!DateTime.TryParse(from, out fromDt) || !DateTime.TryParse(to, out toDt)) return false;
+        if (fromDt > toDt) return false;
         fromDt = DateTime.SpecifyKind(fromDt.Date, DateTimeKind.Utc);
         toDt = DateTime.SpecifyKind(toDt.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
         return true;

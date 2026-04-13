@@ -5,6 +5,7 @@ import { ChartModule } from 'primeng/chart';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { DatePickerModule } from 'primeng/datepicker';
+import { Subscription } from 'rxjs';
 import { InsightsService } from '../../../../core/services/insights.service';
 import { LeadVelocity, DatePreset } from '../../../../core/models/insights.model';
 
@@ -31,6 +32,8 @@ export class LeadVelocityComponent implements OnInit {
   horizontalOptions: any;
   verticalOptions: any;
   lineOptions: any;
+
+  private loadSubscription?: Subscription;
 
   constructor(private insightsService: InsightsService) {}
 
@@ -90,8 +93,9 @@ export class LeadVelocityComponent implements OnInit {
   }
 
   private load(): void {
+    this.loadSubscription?.unsubscribe();
     this.loading = true;
-    this.insightsService.getLeadVelocity(this.from, this.to).subscribe({
+    this.loadSubscription = this.insightsService.getLeadVelocity(this.from, this.to).subscribe({
       next: res => {
         this.loading = false;
         if (res.success && res.data) {
@@ -135,6 +139,6 @@ export class LeadVelocityComponent implements OnInit {
 
   private fmt(d: Date): string { return d.toISOString().slice(0, 10); }
   fmtLabel(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
 }
