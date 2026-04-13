@@ -433,7 +433,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "CompanyName" }, "IdxCompaniesName");
 
-                    b.ToTable("Companies");
+                    b.ToTable("Companies", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.EmailLog", b =>
@@ -520,7 +520,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxEmailLogsUserId");
 
-                    b.ToTable("EmailLogs");
+                    b.ToTable("EmailLogs", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.EmailTemplate", b =>
@@ -585,7 +585,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex(new[] { "TemplateName" }, "UQ__EmailTem__A6C2DA66130AED95")
                         .IsUnique();
 
-                    b.ToTable("EmailTemplates");
+                    b.ToTable("EmailTemplates", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.FieldMaskingConfig", b =>
@@ -701,7 +701,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxImportLogsUser");
 
-                    b.ToTable("ImportLogs");
+                    b.ToTable("ImportLogs", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Lead", b =>
@@ -805,7 +805,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "StatusId" }, "IdxLeadsStatus");
 
-                    b.ToTable("Leads");
+                    b.ToTable("Leads", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadAcquisition", b =>
@@ -949,7 +949,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex("LeadAcquisitionId");
 
-                    b.ToTable("LeadAcquisitionHistories");
+                    b.ToTable("LeadAcquisitionHistories", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadActivity", b =>
@@ -1377,7 +1377,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex(new[] { "MenuName" }, "UQ__Menus__B42383E44EFC42F7")
                         .IsUnique();
 
-                    b.ToTable("Menus");
+                    b.ToTable("Menus", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.PipelineStage", b =>
@@ -1450,7 +1450,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "RoleId" }, "IdxRoleMenusRoleId");
 
-                    b.ToTable("RoleMenus");
+                    b.ToTable("RoleMenus", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.RolePermission", b =>
@@ -1525,7 +1525,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxSavedSearchesUser");
 
-                    b.ToTable("SavedSearches");
+                    b.ToTable("SavedSearches", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.SubscriptionPlan", b =>

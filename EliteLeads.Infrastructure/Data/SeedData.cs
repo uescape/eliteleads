@@ -427,7 +427,6 @@ public static class SeedData
 
         context.MarketplaceConfigs.Add(new MarketplaceConfig
         {
-            ConfigId = 1,
             CreditsEarnedPerPublish = 3,
             QuotaBoostPerPublish = 2,
             CostToAcquireLead = 5,
