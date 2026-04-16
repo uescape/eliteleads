@@ -59,6 +59,12 @@ namespace EliteLeads.Infrastructure.Data
         public virtual DbSet<MarketplaceConfig> MarketplaceConfigs { get; set; }
         public virtual DbSet<FieldMaskingConfig> FieldMaskingConfigs { get; set; }
 
+        // Phase F Data Integration
+        public virtual DbSet<ApiKey> ApiKeys { get; set; }
+        public virtual DbSet<OutboundCredential> OutboundCredentials { get; set; }
+        public virtual DbSet<WebhookConfig> WebhookConfigs { get; set; }
+        public virtual DbSet<WebhookLog> WebhookLogs { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)

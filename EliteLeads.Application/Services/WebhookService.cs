@@ -1,0 +1,563 @@
+using EliteLeads.Application.DTOs.DataIntegration;
+using EliteLeads.Application.Interfaces;
+using EliteLeads.Domain.Entities;
+using EliteLeads.Domain.Interfaces.Repositories;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using System.Globalization;
+using System.Linq.Expressions;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace EliteLeads.Application.Services;
+
+/// <summary>
+/// Service for managing outbound webhooks that EliteLeads fires on events.
+/// Handles webhook registration, updates, deletion, retrieval, and payload delivery with HMAC signing.
+/// Supports multi-tenancy with AgencyId and UserId filtering.
+/// </summary>
+public class WebhookService : IWebhookService
+{
+    private readonly IRepository<WebhookConfig> _webhookRepository;
+    private readonly IRepository<WebhookLog> _logRepository;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<WebhookService> _logger;
+    private readonly EliteLeadsDbContext _context;
+
+    public WebhookService(
+        IRepository<WebhookConfig> webhookRepository,
+        IRepository<WebhookLog> logRepository,
+        IHttpClientFactory httpClientFactory,
+        ILogger<WebhookService> logger,
+        EliteLeadsDbContext context)
+    {
+        _webhookRepository = webhookRepository ?? throw new ArgumentNullException(nameof(webhookRepository));
+        _logRepository = logRepository ?? throw new ArgumentNullException(nameof(logRepository));
+        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _context = context ?? throw new ArgumentNullException(nameof(context));
+    }
+
+    /// <summary>
+    /// Creates a new webhook configuration for the specified agency/user.
+    /// Validates URL format and generates a random secret if not provided.
+    /// </summary>
+    public async Task<WebhookConfigDto> CreateWebhookAsync(long? agencyId, long userId, string url, string[] eventTypes, string? secret = null)
+    {
+        // Validate input
+        if (userId <= 0)
+        {
+            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
+        }
+
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            throw new ArgumentException("Url cannot be null or empty.", nameof(url));
+        }
+
+        if (!IsValidUrl(url))
+        {
+            _logger.LogWarning("Invalid webhook URL format: {Url}", url);
+            throw new ArgumentException("Url must be a valid HTTP/HTTPS URL.", nameof(url));
+        }
+
+        if (eventTypes == null || eventTypes.Length == 0)
+        {
+            throw new ArgumentException("At least one event type must be provided.", nameof(eventTypes));
+        }
+
+        // Validate all event types are valid
+        foreach (var eventType in eventTypes)
+        {
+            if (!WebhookEventTypes.IsValid(eventType))
+            {
+                _logger.LogWarning("Invalid webhook event type: {EventType}", eventType);
+                throw new ArgumentException($"Event type '{eventType}' is not valid.", nameof(eventTypes));
+            }
+        }
+
+        // Generate secret if not provided
+        var finalSecret = string.IsNullOrWhiteSpace(secret) ? GenerateRandomSecret(32) : secret;
+
+        // Serialize event types as JSON array
+        var eventTypesJson = JsonSerializer.Serialize(eventTypes);
+
+        // Create entity
+        var webhook = new WebhookConfig
+        {
+            AgencyId = agencyId,
+            UserId = userId,
+            Url = url,
+            EventTypes = eventTypesJson,
+            Secret = finalSecret,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            IsDeleted = false
+        };
+
+        // Save to database
+        await _webhookRepository.AddAsync(webhook);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Webhook created: WebhookId={WebhookId}, AgencyId={AgencyId}, UserId={UserId}, Url={Url}, EventCount={EventCount}",
+            webhook.WebhookId, agencyId, userId, url, eventTypes.Length);
+
+        return MapToDto(webhook);
+    }
+
+    /// <summary>
+    /// Updates an existing webhook configuration.
+    /// Validates ownership before updating. Only provided fields are updated.
+    /// </summary>
+    public async Task<WebhookConfigDto> UpdateWebhookAsync(long webhookId, long requestingUserId, long? requestingAgencyId,
+        string? url = null, string[]? eventTypes = null, string? secret = null)
+    {
+        // Validate input
+        if (webhookId <= 0)
+        {
+            throw new ArgumentException("WebhookId must be greater than 0.", nameof(webhookId));
+        }
+
+        if (requestingUserId <= 0)
+        {
+            throw new ArgumentException("RequestingUserId must be greater than 0.", nameof(requestingUserId));
+        }
+
+        // Validate URL if provided
+        if (!string.IsNullOrWhiteSpace(url) && !IsValidUrl(url))
+        {
+            _logger.LogWarning("Invalid webhook URL format: {Url}", url);
+            throw new ArgumentException("Url must be a valid HTTP/HTTPS URL.", nameof(url));
+        }
+
+        // Validate event types if provided
+        if (eventTypes != null)
+        {
+            if (eventTypes.Length == 0)
+            {
+                throw new ArgumentException("At least one event type must be provided.", nameof(eventTypes));
+            }
+
+            foreach (var eventType in eventTypes)
+            {
+                if (!WebhookEventTypes.IsValid(eventType))
+                {
+                    _logger.LogWarning("Invalid webhook event type: {EventType}", eventType);
+                    throw new ArgumentException($"Event type '{eventType}' is not valid.", nameof(eventTypes));
+                }
+            }
+        }
+
+        // Get the webhook using database-level filtering
+        var webhook = await _context.WebhookConfigs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(w => w.WebhookId == webhookId && w.IsDeleted != true);
+
+        if (webhook == null)
+        {
+            _logger.LogWarning("Webhook not found for update: WebhookId={WebhookId}", webhookId);
+            throw new KeyNotFoundException("Webhook not found");
+        }
+
+        // Validate ownership: webhook must belong to requesting user
+        if (webhook.UserId != requestingUserId)
+        {
+            _logger.LogWarning(
+                "Unauthorized webhook update attempt: WebhookId={WebhookId}, RequestingUserId={UserId}, ActualUserId={ActualUserId}",
+                webhookId, requestingUserId, webhook.UserId);
+            throw new UnauthorizedAccessException("User cannot update another user's webhook");
+        }
+
+        // Validate agency ownership if applicable
+        if (webhook.AgencyId.HasValue)
+        {
+            if (!requestingAgencyId.HasValue || webhook.AgencyId != requestingAgencyId)
+            {
+                _logger.LogWarning(
+                    "Unauthorized agency webhook update attempt: WebhookId={WebhookId}, RequestingAgencyId={AgencyId}, ActualAgencyId={ActualAgencyId}",
+                    webhookId, requestingAgencyId, webhook.AgencyId);
+                throw new UnauthorizedAccessException("User cannot update webhook from different agency");
+            }
+        }
+
+        // Update fields if provided
+        if (!string.IsNullOrWhiteSpace(url))
+        {
+            webhook.Url = url;
+        }
+
+        if (eventTypes != null)
+        {
+            webhook.EventTypes = JsonSerializer.Serialize(eventTypes);
+        }
+
+        if (!string.IsNullOrWhiteSpace(secret))
+        {
+            webhook.Secret = secret;
+        }
+
+        webhook.UpdatedAt = DateTime.UtcNow;
+
+        // Save changes
+        _webhookRepository.Update(webhook);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Webhook updated: WebhookId={WebhookId}, UserId={UserId}, AgencyId={AgencyId}",
+            webhookId, requestingUserId, requestingAgencyId);
+
+        return MapToDto(webhook);
+    }
+
+    /// <summary>
+    /// Soft-deletes a webhook by setting IsDeleted = true.
+    /// Validates ownership before deletion.
+    /// </summary>
+    public async Task<bool> DeleteWebhookAsync(long webhookId, long requestingUserId, long? requestingAgencyId)
+    {
+        // Validate input
+        if (webhookId <= 0)
+        {
+            throw new ArgumentException("WebhookId must be greater than 0.", nameof(webhookId));
+        }
+
+        if (requestingUserId <= 0)
+        {
+            throw new ArgumentException("RequestingUserId must be greater than 0.", nameof(requestingUserId));
+        }
+
+        // Get the webhook using database-level filtering
+        var webhook = await _context.WebhookConfigs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(w => w.WebhookId == webhookId && w.IsDeleted != true);
+
+        if (webhook == null)
+        {
+            _logger.LogWarning("Webhook not found for deletion: WebhookId={WebhookId}", webhookId);
+            throw new KeyNotFoundException("Webhook not found");
+        }
+
+        // Validate ownership: webhook must belong to requesting user
+        if (webhook.UserId != requestingUserId)
+        {
+            _logger.LogWarning(
+                "Unauthorized webhook deletion attempt: WebhookId={WebhookId}, RequestingUserId={UserId}, ActualUserId={ActualUserId}",
+                webhookId, requestingUserId, webhook.UserId);
+            throw new UnauthorizedAccessException("User cannot delete another user's webhook");
+        }
+
+        // Validate agency ownership if applicable
+        if (webhook.AgencyId.HasValue)
+        {
+            if (!requestingAgencyId.HasValue || webhook.AgencyId != requestingAgencyId)
+            {
+                _logger.LogWarning(
+                    "Unauthorized agency webhook deletion attempt: WebhookId={WebhookId}, RequestingAgencyId={AgencyId}, ActualAgencyId={ActualAgencyId}",
+                    webhookId, requestingAgencyId, webhook.AgencyId);
+                throw new UnauthorizedAccessException("User cannot delete webhook from different agency");
+            }
+        }
+
+        // Soft delete
+        webhook.IsDeleted = true;
+        _webhookRepository.Update(webhook);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Webhook deleted: WebhookId={WebhookId}, UserId={UserId}, AgencyId={AgencyId}",
+            webhookId, requestingUserId, requestingAgencyId);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Retrieves all active, non-deleted webhooks that are subscribed to a specific event type.
+    /// Filters by AgencyId and UserId for multi-tenancy.
+    /// </summary>
+    public async Task<IReadOnlyList<WebhookConfig>> GetActiveWebhooksAsync(string eventType, long? agencyId = null, long? userId = null)
+    {
+        // Validate input
+        if (string.IsNullOrWhiteSpace(eventType))
+        {
+            throw new ArgumentException("EventType cannot be null or empty.", nameof(eventType));
+        }
+
+        if (!WebhookEventTypes.IsValid(eventType))
+        {
+            _logger.LogWarning("Invalid event type for webhook lookup: {EventType}", eventType);
+            throw new ArgumentException($"Event type '{eventType}' is not valid.", nameof(eventType));
+        }
+
+        // Build predicate for database-level filtering
+        Expression<Func<WebhookConfig, bool>> predicate;
+
+        if (agencyId.HasValue && agencyId > 0)
+        {
+            // Filter by agency, user (if provided), active, and non-deleted
+            if (userId.HasValue && userId > 0)
+            {
+                predicate = w => w.AgencyId == agencyId && w.UserId == userId && w.IsActive && w.IsDeleted != true;
+            }
+            else
+            {
+                predicate = w => w.AgencyId == agencyId && w.IsActive && w.IsDeleted != true;
+            }
+        }
+        else if (userId.HasValue && userId > 0)
+        {
+            // Filter by user only, active, and non-deleted
+            predicate = w => w.AgencyId == null && w.UserId == userId && w.IsActive && w.IsDeleted != true;
+        }
+        else
+        {
+            // Get all active non-deleted webhooks
+            predicate = w => w.IsActive && w.IsDeleted != true;
+        }
+
+        // Get webhooks matching the predicate
+        var webhooks = await _context.WebhookConfigs
+            .AsNoTracking()
+            .Where(predicate)
+            .ToListAsync();
+
+        // Filter in-memory for EventTypes JSON array containing the target event
+        var activeWebhooks = webhooks.Where(w => ContainsEventType(w.EventTypes, eventType)).ToList();
+
+        _logger.LogInformation(
+            "Active webhooks retrieved: EventType={EventType}, AgencyId={AgencyId}, UserId={UserId}, Count={Count}",
+            eventType, agencyId, userId, activeWebhooks.Count);
+
+        return activeWebhooks.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Fires a webhook by sending an HTTP POST request with HMAC-SHA256 signed payload.
+    /// Logs the attempt (success/failure) in WebhookLog.
+    /// </summary>
+    public async Task<bool> FireWebhookAsync(long webhookId, string eventType, object payload)
+    {
+        // Validate input
+        if (webhookId <= 0)
+        {
+            throw new ArgumentException("WebhookId must be greater than 0.", nameof(webhookId));
+        }
+
+        if (string.IsNullOrWhiteSpace(eventType))
+        {
+            throw new ArgumentException("EventType cannot be null or empty.", nameof(eventType));
+        }
+
+        if (payload == null)
+        {
+            throw new ArgumentException("Payload cannot be null.", nameof(payload));
+        }
+
+        // Get the webhook
+        var webhook = await _context.WebhookConfigs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(w => w.WebhookId == webhookId && w.IsDeleted != true && w.IsActive);
+
+        if (webhook == null)
+        {
+            _logger.LogWarning("Webhook not found or inactive for firing: WebhookId={WebhookId}", webhookId);
+            return false;
+        }
+
+        try
+        {
+            // Serialize payload to JSON
+            var payloadJson = payload is string ? (string)payload : JsonSerializer.Serialize(payload);
+
+            // Calculate HMAC-SHA256 signature
+            var signature = CalculateHmacSignature(payloadJson, webhook.Secret);
+
+            // Create HTTP request
+            using (var client = _httpClientFactory.CreateClient())
+            {
+                client.Timeout = TimeSpan.FromSeconds(30);
+
+                using (var request = new HttpRequestMessage(HttpMethod.Post, webhook.Url))
+                {
+                    request.Content = new StringContent(payloadJson, Encoding.UTF8, "application/json");
+                    request.Headers.Add("X-Signature", signature);
+                    request.Headers.Add("X-Event-Type", eventType);
+
+                    // Send request
+                    using (var response = await client.SendAsync(request))
+                    {
+                        var isSuccess = response.IsSuccessStatusCode;
+                        var statusCode = (int)response.StatusCode;
+
+                        // Log the webhook delivery attempt
+                        var log = new WebhookLog
+                        {
+                            WebhookConfigId = webhookId,
+                            AgencyId = webhook.AgencyId,
+                            UserId = webhook.UserId,
+                            Direction = "Outbound",
+                            EventType = eventType,
+                            Payload = payloadJson,
+                            StatusCode = statusCode,
+                            IsSuccess = isSuccess,
+                            CreatedAt = DateTime.UtcNow
+                        };
+
+                        await _logRepository.AddAsync(log);
+                        await _context.SaveChangesAsync();
+
+                        if (isSuccess)
+                        {
+                            _logger.LogInformation(
+                                "Webhook fired successfully: WebhookId={WebhookId}, EventType={EventType}, StatusCode={StatusCode}",
+                                webhookId, eventType, statusCode);
+                        }
+                        else
+                        {
+                            _logger.LogWarning(
+                                "Webhook delivery failed: WebhookId={WebhookId}, EventType={EventType}, StatusCode={StatusCode}",
+                                webhookId, eventType, statusCode);
+                        }
+
+                        return isSuccess;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "Error firing webhook: WebhookId={WebhookId}, EventType={EventType}",
+                webhookId, eventType);
+
+            // Log the failed attempt
+            try
+            {
+                var log = new WebhookLog
+                {
+                    WebhookConfigId = webhookId,
+                    AgencyId = webhook.AgencyId,
+                    UserId = webhook.UserId,
+                    Direction = "Outbound",
+                    EventType = eventType,
+                    Payload = payload is string ? (string)payload : JsonSerializer.Serialize(payload),
+                    StatusCode = null,
+                    IsSuccess = false,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _logRepository.AddAsync(log);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception logEx)
+            {
+                _logger.LogError(logEx, "Failed to log webhook delivery error");
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Calculates HMAC-SHA256 signature for webhook payload.
+    /// </summary>
+    private string CalculateHmacSignature(string payload, string secret)
+    {
+        using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
+        {
+            byte[] hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
+            return Convert.ToHexString(hash).ToLowerInvariant();
+        }
+    }
+
+    /// <summary>
+    /// Generates a random secret string of the specified length.
+    /// </summary>
+    private string GenerateRandomSecret(int length)
+    {
+        const string validChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        var buffer = new byte[length];
+        using (var rng = RandomNumberGenerator.Create())
+        {
+            rng.GetBytes(buffer);
+
+            var result = new StringBuilder(length);
+            for (int i = 0; i < length; i++)
+            {
+                result.Append(validChars[buffer[i] % validChars.Length]);
+            }
+
+            return result.ToString();
+        }
+    }
+
+    /// <summary>
+    /// Validates that a URL is a valid HTTP/HTTPS URL.
+    /// </summary>
+    private bool IsValidUrl(string url)
+    {
+        return Uri.TryCreate(url, UriKind.Absolute, out var uriResult) &&
+               (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps);
+    }
+
+    /// <summary>
+    /// Checks if the EventTypes JSON array contains the specified event type.
+    /// </summary>
+    private bool ContainsEventType(string eventTypesJson, string eventType)
+    {
+        try
+        {
+            var eventTypes = JsonSerializer.Deserialize<string[]>(eventTypesJson) ?? Array.Empty<string>();
+            return eventTypes.Contains(eventType);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Maps a WebhookConfig entity to a WebhookConfigDto.
+    /// </summary>
+    private WebhookConfigDto MapToDto(WebhookConfig webhook)
+    {
+        string[]? eventTypes = null;
+        try
+        {
+            eventTypes = JsonSerializer.Deserialize<string[]>(webhook.EventTypes) ?? Array.Empty<string>();
+        }
+        catch
+        {
+            eventTypes = Array.Empty<string>();
+        }
+
+        // Create masked secret (show last 6 chars)
+        string? secretMask = null;
+        if (!string.IsNullOrWhiteSpace(webhook.Secret))
+        {
+            var secretLength = webhook.Secret.Length;
+            if (secretLength > 6)
+            {
+                secretMask = "whk_" + new string('*', secretLength - 6) + webhook.Secret.Substring(secretLength - 6);
+            }
+            else
+            {
+                secretMask = "whk_" + new string('*', secretLength);
+            }
+        }
+
+        return new WebhookConfigDto
+        {
+            WebhookId = webhook.WebhookId,
+            Url = webhook.Url,
+            EventTypes = eventTypes,
+            IsActive = webhook.IsActive,
+            CreatedAt = webhook.CreatedAt,
+            UpdatedAt = webhook.UpdatedAt,
+            SecretMask = secretMask
+        };
+    }
+}
