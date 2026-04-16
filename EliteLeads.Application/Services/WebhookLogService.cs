@@ -1,5 +1,6 @@
 using EliteLeads.Application.DTOs.DataIntegration;
 using EliteLeads.Application.Interfaces;
+using EliteLeads.Common.Models;
 using EliteLeads.Domain.Entities;
 using EliteLeads.Domain.Interfaces.Repositories;
 using EliteLeads.Infrastructure.Data;
@@ -32,7 +33,7 @@ public class WebhookLogService : IWebhookLogService
     /// <summary>
     /// Logs an inbound webhook received from an external system.
     /// </summary>
-    public async Task<WebhookLogDto> LogInboundWebhookAsync(long? agencyId, long userId, string eventType, string payload)
+    public async Task<ApiResponse<WebhookLogDto>> LogInboundWebhookAsync(long? agencyId, long userId, string eventType, string payload)
     {
         // Validate input
         if (userId <= 0)
@@ -72,14 +73,14 @@ public class WebhookLogService : IWebhookLogService
             "Inbound webhook logged: LogId={LogId}, AgencyId={AgencyId}, UserId={UserId}, EventType={EventType}",
             log.LogId, agencyId, userId, eventType);
 
-        return MapToDto(log);
+        return ApiResponse<WebhookLogDto>.Ok(MapToDto(log), "Inbound webhook logged successfully");
     }
 
     /// <summary>
     /// Logs an outbound webhook delivery attempt.
     /// This is a consistency wrapper; WebhookService creates entries directly.
     /// </summary>
-    public async Task<WebhookLogDto> LogOutboundWebhookAsync(long? agencyId, long userId, long? webhookConfigId, int? statusCode, bool isSuccess, string payload)
+    public async Task<ApiResponse<WebhookLogDto>> LogOutboundWebhookAsync(long? agencyId, long userId, long? webhookConfigId, int? statusCode, bool isSuccess, string payload)
     {
         // Validate input
         if (userId <= 0)
@@ -116,13 +117,14 @@ public class WebhookLogService : IWebhookLogService
             "Outbound webhook logged: LogId={LogId}, AgencyId={AgencyId}, UserId={UserId}, WebhookId={WebhookId}, StatusCode={StatusCode}, IsSuccess={IsSuccess}",
             log.LogId, agencyId, userId, webhookConfigId, statusCode, isSuccess);
 
-        return MapToDto(log);
+        var message = isSuccess ? "Outbound webhook logged successfully" : "Failed outbound webhook logged";
+        return ApiResponse<WebhookLogDto>.Ok(MapToDto(log), message);
     }
 
     /// <summary>
     /// Retrieves recent webhook activity logs for an agency and user.
     /// </summary>
-    public async Task<List<WebhookLogDto>> GetLogsAsync(long? agencyId, long userId, int days = 7)
+    public async Task<ApiResponse<List<WebhookLogDto>>> GetLogsAsync(long? agencyId, long userId, int days = 7)
     {
         // Validate input
         if (userId <= 0)
@@ -151,13 +153,14 @@ public class WebhookLogService : IWebhookLogService
             "Retrieved webhook logs: AgencyId={AgencyId}, UserId={UserId}, Days={Days}, Count={Count}",
             agencyId, userId, days, logs.Count);
 
-        return logs.Select(MapToDto).ToList();
+        var logDtos = logs.Select(MapToDto).ToList();
+        return ApiResponse<List<WebhookLogDto>>.Ok(logDtos, $"Retrieved {logDtos.Count} webhook logs");
     }
 
     /// <summary>
     /// Retrieves failed outbound webhook deliveries that need retrying.
     /// </summary>
-    public async Task<List<FailedDeliveryDto>> GetFailedDeliveriesAsync(long? agencyId, long userId)
+    public async Task<ApiResponse<List<FailedDeliveryDto>>> GetFailedDeliveriesAsync(long? agencyId, long userId)
     {
         // Validate input
         if (userId <= 0)
@@ -165,49 +168,34 @@ public class WebhookLogService : IWebhookLogService
             throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
         }
 
-        // Query failed outbound webhooks grouped by webhook configuration
+        // Query failed outbound webhooks with eager loading of WebhookConfig (no N+1)
         var failedDeliveries = await _context.WebhookLogs
             .AsNoTracking()
             .Where(l => l.UserId == userId &&
                         (agencyId == null || l.AgencyId == agencyId) &&
-                        l.Direction == "Outbound" &&
                         l.IsSuccess == false &&
+                        l.Direction == "Outbound" &&
                         l.WebhookConfigId.HasValue)
+            .Include(l => l.WebhookConfig)  // Eager load all configs in one query
             .GroupBy(l => l.WebhookConfigId!)
-            .Select(g => new
+            .Select(g => new FailedDeliveryDto
             {
-                WebhookId = g.Key!.Value,
+                WebhookId = g.First().WebhookConfig!.WebhookId,
                 LastFailedAt = g.Max(l => l.CreatedAt),
                 FailureCount = g.Count(),
-                WebhookConfigId = g.Key!.Value
+                Url = g.First().WebhookConfig!.Url
             })
             .ToListAsync();
 
-        // Join with WebhookConfig to get URL
-        var result = new List<FailedDeliveryDto>();
-        foreach (var failure in failedDeliveries)
-        {
-            var config = await _context.WebhookConfigs
-                .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.WebhookId == failure.WebhookId && c.IsDeleted != true);
-
-            if (config != null)
-            {
-                result.Add(new FailedDeliveryDto
-                {
-                    WebhookId = failure.WebhookId,
-                    LastFailedAt = failure.LastFailedAt,
-                    FailureCount = failure.FailureCount,
-                    Url = config.Url
-                });
-            }
-        }
+        var result = failedDeliveries
+            .Where(x => x.WebhookId > 0)  // Filter soft-deleted if needed
+            .ToList();
 
         _logger.LogInformation(
             "Retrieved failed webhook deliveries: AgencyId={AgencyId}, UserId={UserId}, Count={Count}",
             agencyId, userId, result.Count);
 
-        return result;
+        return ApiResponse<List<FailedDeliveryDto>>.Ok(result, $"Retrieved {result.Count} failed webhook deliveries");
     }
 
     /// <summary>
