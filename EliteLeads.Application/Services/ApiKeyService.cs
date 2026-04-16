@@ -4,6 +4,7 @@ using EliteLeads.Domain.Entities;
 using EliteLeads.Domain.Interfaces.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Linq.Expressions;
 
 namespace EliteLeads.Application.Services;
 
@@ -67,8 +68,9 @@ public class ApiKeyService : IApiKeyService
 
     /// <summary>
     /// Retrieves all active API keys for the user/agency.
+    /// Filters at the database level for performance and applies ownership validation.
     /// </summary>
-    public IQueryable<ApiKey> GetKeysAsync(long? agencyId, long userId)
+    public async Task<IReadOnlyList<ApiKey>> GetKeysAsync(long? agencyId, long userId, long requestingUserId)
     {
         // Validate input
         if (userId <= 0)
@@ -76,22 +78,42 @@ public class ApiKeyService : IApiKeyService
             throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
         }
 
-        // Filter by agency if provided, otherwise by user only
-        IQueryable<ApiKey> query = _repository.GetAllAsync().Result.AsQueryable();
-
-        // Apply filters: active keys only
-        query = query
-            .Where(k => k.UserId == userId)
-            .Where(k => k.IsDeleted != true)
-            .Where(k => k.IsActive);
-
-        // Filter by agency if provided
-        if (agencyId.HasValue && agencyId > 0)
+        if (requestingUserId <= 0)
         {
-            query = query.Where(k => k.AgencyId == agencyId);
+            throw new ArgumentException("RequestingUserId must be greater than 0.", nameof(requestingUserId));
         }
 
-        return query;
+        // Validate ownership: requesting user must own the keys being queried
+        if (requestingUserId != userId)
+        {
+            _logger.LogWarning(
+                "Unauthorized key query attempt: RequestingUserId={RequestingUserId}, QueryUserId={QueryUserId}",
+                requestingUserId, userId);
+            throw new UnauthorizedAccessException("User cannot query another user's keys");
+        }
+
+        // Build predicate for database-level filtering
+        Expression<Func<ApiKey, bool>> predicate;
+
+        if (agencyId.HasValue && agencyId > 0)
+        {
+            // Filter by agency and user, only active non-deleted keys
+            predicate = k => k.UserId == userId && k.AgencyId == agencyId && k.IsDeleted != true && k.IsActive;
+        }
+        else
+        {
+            // Filter by user only, only active non-deleted keys
+            predicate = k => k.UserId == userId && k.IsDeleted != true && k.IsActive;
+        }
+
+        // Execute query at database level
+        var keys = await _repository.GetAsync(predicate);
+
+        _logger.LogInformation(
+            "API keys retrieved: UserId={UserId}, AgencyId={AgencyId}, KeyCount={KeyCount}",
+            userId, agencyId, keys.Count);
+
+        return keys;
     }
 
     /// <summary>
@@ -129,15 +151,15 @@ public class ApiKeyService : IApiKeyService
             return false;
         }
 
-        // If agency-scoped, validate agency ownership
-        if (requestingAgencyId.HasValue && apiKey.AgencyId.HasValue)
+        // Validate agency ownership: if key is agency-scoped, requestor must be from same agency
+        if (apiKey.AgencyId.HasValue)
         {
-            if (apiKey.AgencyId != requestingAgencyId)
+            if (!requestingAgencyId.HasValue || apiKey.AgencyId != requestingAgencyId)
             {
                 _logger.LogWarning(
                     "Unauthorized agency revocation attempt: KeyId={KeyId}, RequestingAgencyId={AgencyId}, ActualAgencyId={ActualAgencyId}",
                     keyId, requestingAgencyId, apiKey.AgencyId);
-                return false;
+                throw new UnauthorizedAccessException("User cannot revoke key from different agency");
             }
         }
 

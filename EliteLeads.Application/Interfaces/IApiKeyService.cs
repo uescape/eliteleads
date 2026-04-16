@@ -21,11 +21,13 @@ public interface IApiKeyService
 
     /// <summary>
     /// Retrieves all active (non-deleted) API keys for the user/agency.
+    /// Validates that the requesting user owns the keys being queried.
     /// </summary>
     /// <param name="agencyId">Optional agency ID filter</param>
     /// <param name="userId">User ID filter</param>
-    /// <returns>IQueryable of active ApiKey entities</returns>
-    IQueryable<ApiKey> GetKeysAsync(long? agencyId, long userId);
+    /// <param name="requestingUserId">User ID requesting the keys (for ownership validation)</param>
+    /// <returns>Task of IReadOnlyList of active ApiKey entities</returns>
+    Task<IReadOnlyList<ApiKey>> GetKeysAsync(long? agencyId, long userId, long requestingUserId);
 
     /// <summary>
     /// Soft-deletes an API key by setting IsDeleted = true.

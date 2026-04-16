@@ -1,6 +1,7 @@
 using EliteLeads.Domain.Interfaces.Repositories;
 using EliteLeads.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 public class Repository<T> : IRepository<T> where T : class
 {
@@ -21,6 +22,11 @@ public class Repository<T> : IRepository<T> where T : class
     public virtual async Task<IReadOnlyList<T>> GetAllAsync()
     {
         return await _dbSet.ToListAsync();
+    }
+
+    public virtual async Task<IReadOnlyList<T>> GetAsync(Expression<Func<T, bool>> predicate)
+    {
+        return await _dbSet.Where(predicate).ToListAsync();
     }
 
     public virtual async Task AddAsync(T entity)
