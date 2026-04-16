@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace EliteLeads.API.Migrations
 {
     [DbContext(typeof(EliteLeadsDbContext))]
-    [Migration("20260416053108_AddTokenUsageLog")]
-    partial class AddTokenUsageLog
+    [Migration("20260416075041_AddPhaseF_DataIntegration")]
+    partial class AddPhaseF_DataIntegration
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -79,6 +79,67 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("SubscriptionPlanId");
 
                     b.ToTable("Agencies", (string)null);
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.ApiKey", b =>
+                {
+                    b.Property<long>("ApiKeyId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ApiKeyId"));
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool?>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("KeyName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("KeyPrefix")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ApiKeyId");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ApiKey_KeyHash");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AgencyId", "UserId")
+                        .HasDatabaseName("IX_ApiKey_AgencyUser");
+
+                    b.ToTable("ApiKeys", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.ApplicationRole", b =>
@@ -1383,6 +1444,59 @@ namespace EliteLeads.API.Migrations
                     b.ToTable("Menus");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.OutboundCredential", b =>
+                {
+                    b.Property<long>("CredentialId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("CredentialId"));
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("CredentialJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool?>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("ServiceName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("CredentialId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AgencyId", "ServiceName")
+                        .HasDatabaseName("IX_OutboundCredential_AgencyService");
+
+                    b.ToTable("OutboundCredentials", (string)null);
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.PipelineStage", b =>
                 {
                     b.Property<long>("StageId")
@@ -1531,6 +1645,62 @@ namespace EliteLeads.API.Migrations
                     b.ToTable("SavedSearches");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.SourceMapping", b =>
+                {
+                    b.Property<long>("MappingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("MappingId"));
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ConfigJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<bool?>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("MappingType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long?>("TargetId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("MappingId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AgencyId", "MappingType")
+                        .HasDatabaseName("IX_SourceMapping_AgencyType");
+
+                    b.ToTable("SourceMappings", (string)null);
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.SubscriptionPlan", b =>
                 {
                     b.Property<long>("PlanId")
@@ -1595,61 +1765,6 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("UpdatedBy");
 
                     b.ToTable("SubscriptionPlans", (string)null);
-                });
-
-            modelBuilder.Entity("EliteLeads.Domain.Entities.TokenUsageLog", b =>
-                {
-                    b.Property<long>("TokenUsageLogId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("TokenUsageLogId"));
-
-                    b.Property<long?>("AgencyId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("CachedTokens")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ErrorMessage")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<int>("InputTokens")
-                        .HasColumnType("int");
-
-                    b.Property<string>("OperationType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<int>("OutputTokens")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("Success")
-                        .HasColumnType("bit");
-
-                    b.Property<decimal>("TotalCost")
-                        .HasPrecision(10, 4)
-                        .HasColumnType("decimal(10,4)");
-
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("TokenUsageLogId");
-
-                    b.HasIndex("OperationType")
-                        .HasDatabaseName("IX_TokenUsageLog_OperationType");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("AgencyId", "UserId", "CreatedAt")
-                        .HasDatabaseName("IX_TokenUsageLog_AgencyUser_CreatedAt");
-
-                    b.ToTable("TokenUsageLogs", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
@@ -1719,6 +1834,123 @@ namespace EliteLeads.API.Migrations
                         .IsUnique();
 
                     b.ToTable("UserPermissions");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.WebhookConfig", b =>
+                {
+                    b.Property<long>("WebhookId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("WebhookId"));
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("EventTypes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool?>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Secret")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("WebhookId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AgencyId", "UserId")
+                        .HasDatabaseName("IX_WebhookConfig_AgencyUser");
+
+                    b.ToTable("WebhookConfigs", (string)null);
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.WebhookLog", b =>
+                {
+                    b.Property<long>("LogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("LogId"));
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsSuccess")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("WebhookConfigId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("LogId");
+
+                    b.HasIndex("Direction")
+                        .HasDatabaseName("IX_WebhookLog_Direction");
+
+                    b.HasIndex("EventType")
+                        .HasDatabaseName("IX_WebhookLog_EventType");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WebhookConfigId");
+
+                    b.HasIndex("AgencyId", "UserId", "CreatedAt")
+                        .HasDatabaseName("IX_WebhookLog_AgencyUserTime");
+
+                    b.ToTable("WebhookLogs", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>
@@ -1863,6 +2095,24 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("Owner");
 
                     b.Navigation("SubscriptionPlan");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.ApiKey", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.ApplicationUser", b =>
@@ -2384,6 +2634,24 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("ParentMenu");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.OutboundCredential", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.PipelineStage", b =>
                 {
                     b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
@@ -2459,17 +2727,7 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("EliteLeads.Domain.Entities.SubscriptionPlan", b =>
-                {
-                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "UpdatedByNavigation")
-                        .WithMany()
-                        .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("UpdatedByNavigation");
-                });
-
-            modelBuilder.Entity("EliteLeads.Domain.Entities.TokenUsageLog", b =>
+            modelBuilder.Entity("EliteLeads.Domain.Entities.SourceMapping", b =>
                 {
                     b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
                         .WithMany()
@@ -2485,6 +2743,16 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("Agency");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.SubscriptionPlan", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "UpdatedByNavigation")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("UpdatedByNavigation");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
@@ -2529,6 +2797,49 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("GrantedByNavigation");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.WebhookConfig", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.WebhookLog", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EliteLeads.Domain.Entities.WebhookConfig", "WebhookConfig")
+                        .WithMany("Logs")
+                        .HasForeignKey("WebhookConfigId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("User");
+
+                    b.Navigation("WebhookConfig");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>
@@ -2727,6 +3038,11 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("Agencies");
 
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.WebhookConfig", b =>
+                {
+                    b.Navigation("Logs");
                 });
 #pragma warning restore 612, 618
         }

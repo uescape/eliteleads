@@ -59,8 +59,6 @@ namespace EliteLeads.Infrastructure.Data
         public virtual DbSet<MarketplaceConfig> MarketplaceConfigs { get; set; }
         public virtual DbSet<FieldMaskingConfig> FieldMaskingConfigs { get; set; }
 
-        public virtual DbSet<TokenUsageLog> TokenUsageLogs { get; set; }
-
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -782,44 +780,6 @@ namespace EliteLeads.Infrastructure.Data
                     .OnDelete(DeleteBehavior.NoAction);
             });
 
-            // ── TokenUsageLog ─────────────────────────────────────────────────
-            builder.Entity<TokenUsageLog>(entity =>
-            {
-                entity.HasKey(e => e.TokenUsageLogId);
-                entity.ToTable("TokenUsageLogs");
-
-                entity.Property(e => e.OperationType)
-                    .IsRequired()
-                    .HasMaxLength(50);
-
-                entity.Property(e => e.TotalCost)
-                    .HasPrecision(10, 4);
-
-                entity.Property(e => e.ErrorMessage)
-                    .HasMaxLength(1000);
-
-                entity.Property(e => e.CreatedAt)
-                    .IsRequired();
-
-                // Multi-tenancy: Agency is optional (can be null for solo users)
-                entity.HasOne(e => e.Agency)
-                    .WithMany()
-                    .HasForeignKey(e => e.AgencyId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasOne(e => e.User)
-                    .WithMany()
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                // Index for fast lookups by user/agency/month
-                entity.HasIndex(e => new { e.AgencyId, e.UserId, e.CreatedAt })
-                    .HasName("IX_TokenUsageLog_AgencyUser_CreatedAt");
-
-                // Index for analytics queries
-                entity.HasIndex(e => e.OperationType)
-                    .HasName("IX_TokenUsageLog_OperationType");
-            });
         }
     }
 }
