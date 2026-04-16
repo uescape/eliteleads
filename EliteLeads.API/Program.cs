@@ -45,6 +45,7 @@ var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSetting
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.Configure<TokenBudgetSettings>(builder.Configuration.GetSection("TokenBudget"));
 
 builder.Services.AddAuthentication(options =>
 {
@@ -92,6 +93,9 @@ var claudeSettings = new ClaudeApiSettings
 builder.Services.AddSingleton(claudeSettings);
 builder.Services.AddSingleton<IClaudeApiClientService, ClaudeApiClientService>();
 
+// ── Token Budget Service ──────────────────────────────────────────────────
+builder.Services.AddSingleton<ITokenBudgetService, TokenBudgetService>();
+
 // ── Repositories ──────────────────────────────────────────────────────────
 // Repository<T> and LeadRepository are in global namespace (Infrastructure)
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
@@ -117,6 +121,7 @@ builder.Services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IInsightsService, InsightsService>();
+builder.Services.AddScoped<IDataIntegrationService, DataIntegrationService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
