@@ -132,14 +132,14 @@ public class ApiKeyService : IApiKeyService
             throw new ArgumentException("RequestingUserId must be greater than 0.", nameof(requestingUserId));
         }
 
-        // Get the key
-        var allKeys = await _repository.GetAllAsync();
-        var apiKey = allKeys.FirstOrDefault(k => k.ApiKeyId == keyId);
+        // Get the key using database-level filtering (single-key lookup)
+        var keys = await _repository.GetAsync(k => k.ApiKeyId == keyId && k.IsDeleted != true);
+        var apiKey = keys.FirstOrDefault();
 
         if (apiKey == null)
         {
             _logger.LogWarning("API key not found for revocation: KeyId={KeyId}", keyId);
-            return false;
+            throw new KeyNotFoundException("API key not found");
         }
 
         // Validate ownership: key must belong to requesting user
@@ -148,7 +148,7 @@ public class ApiKeyService : IApiKeyService
             _logger.LogWarning(
                 "Unauthorized revocation attempt: KeyId={KeyId}, RequestingUserId={UserId}, ActualUserId={ActualUserId}",
                 keyId, requestingUserId, apiKey.UserId);
-            return false;
+            throw new UnauthorizedAccessException("User cannot revoke another user's key");
         }
 
         // Validate agency ownership: if key is agency-scoped, requestor must be from same agency
@@ -176,6 +176,9 @@ public class ApiKeyService : IApiKeyService
 
     /// <summary>
     /// Validates an API key by verifying its hash against stored keys.
+    /// Filters active keys at database level for performance.
+    /// Note: This method does not perform authorization checks, as it is called during
+    /// API key authentication and receives untrusted input (the key value itself).
     /// </summary>
     public async Task<ApiKey?> ValidateKeyAsync(string keyValue)
     {
@@ -186,11 +189,8 @@ public class ApiKeyService : IApiKeyService
             return null;
         }
 
-        // Get all active keys
-        var allKeys = await _repository.GetAllAsync();
-        var activeKeys = allKeys
-            .Where(k => k.IsActive && k.IsDeleted != true)
-            .ToList();
+        // Get all active keys using database-level filtering
+        var activeKeys = await _repository.GetAsync(k => k.IsActive && k.IsDeleted != true);
 
         // Check each key's hash
         foreach (var apiKey in activeKeys)
@@ -217,9 +217,9 @@ public class ApiKeyService : IApiKeyService
             throw new ArgumentException("KeyId must be greater than 0.", nameof(keyId));
         }
 
-        // Get the key
-        var allKeys = await _repository.GetAllAsync();
-        var apiKey = allKeys.FirstOrDefault(k => k.ApiKeyId == keyId);
+        // Get the key using database-level filtering (single-key lookup)
+        var keys = await _repository.GetAsync(k => k.ApiKeyId == keyId && k.IsDeleted != true);
+        var apiKey = keys.FirstOrDefault();
 
         if (apiKey == null)
         {
