@@ -63,6 +63,16 @@ public interface IWebhookService
     Task<IReadOnlyList<WebhookConfig>> GetActiveWebhooksAsync(string eventType, long? agencyId = null, long? userId = null);
 
     /// <summary>
+    /// Retrieves all active webhooks for the specified agency and user.
+    /// Returns all webhooks without filtering by event type.
+    /// </summary>
+    /// <param name="agencyId">Optional agency ID. If null, returns user's solo webhooks.</param>
+    /// <param name="userId">User ID (required)</param>
+    /// <returns>List of all active webhooks (not filtered by event type)</returns>
+    /// <exception cref="ArgumentException">Thrown when userId is invalid</exception>
+    Task<List<WebhookConfigDto>> GetAllWebhooksAsync(long? agencyId, long userId);
+
+    /// <summary>
     /// Fires a webhook by sending an HTTP POST request with HMAC-SHA256 signed payload.
     /// Logs the attempt (success/failure) in WebhookLog.
     /// </summary>

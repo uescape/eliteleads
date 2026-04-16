@@ -333,6 +333,54 @@ public class WebhookService : IWebhookService
     }
 
     /// <summary>
+    /// Retrieves all active webhooks for the specified agency and user.
+    /// Returns all webhooks without filtering by event type.
+    /// </summary>
+    public async Task<List<WebhookConfigDto>> GetAllWebhooksAsync(long? agencyId, long userId)
+    {
+        // Validate inputs
+        if (userId <= 0)
+        {
+            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
+        }
+
+        try
+        {
+            // Build predicate for database-level filtering
+            Expression<Func<WebhookConfig, bool>> predicate;
+
+            if (agencyId.HasValue && agencyId > 0)
+            {
+                // Filter by agency and user, active, and non-deleted
+                predicate = w => w.AgencyId == agencyId && w.UserId == userId && w.IsActive && w.IsDeleted != true;
+            }
+            else
+            {
+                // Filter by user only (solo webhooks), active, and non-deleted
+                predicate = w => w.AgencyId == null && w.UserId == userId && w.IsActive && w.IsDeleted != true;
+            }
+
+            // Database query: Get all active webhooks for the user/agency
+            var webhooks = await _webhookRepository.GetAsync(predicate);
+
+            // Convert to DTOs
+            var dtos = webhooks.Select(w => MapToDto(w)).ToList();
+
+            _logger.LogInformation(
+                "Retrieved {Count} webhooks for user {UserId}, agency {AgencyId}",
+                dtos.Count, userId, agencyId);
+
+            return dtos;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving webhooks for user {UserId}, agency {AgencyId}",
+                userId, agencyId);
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Fires a webhook by sending an HTTP POST request with HMAC-SHA256 signed payload.
     /// Implements retry logic with exponential backoff and payload sanitization before logging.
     /// Logs the attempt (success/failure) in WebhookLog.
