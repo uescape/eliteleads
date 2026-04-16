@@ -130,6 +130,7 @@ builder.Services.AddScoped<IInsightsService, InsightsService>();
 builder.Services.AddScoped<IDataIntegrationService, DataIntegrationService>();
 builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
 builder.Services.AddScoped<IOutboundCredentialService, OutboundCredentialService>();
+builder.Services.AddScoped<ISourceMappingService, SourceMappingService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()

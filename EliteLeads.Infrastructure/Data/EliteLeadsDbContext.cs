@@ -69,6 +69,8 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<WebhookLog> WebhookLogs { get; set; }
 
+        public virtual DbSet<SourceMapping> SourceMappings { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
