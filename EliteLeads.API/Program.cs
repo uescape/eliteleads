@@ -79,6 +79,19 @@ builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationH
     EliteLeads.API.Authorization.PermissionAuthorizationHandler>();
 builder.Services.AddMemoryCache();
 
+// ── Claude API Configuration ──────────────────────────────────────────────
+var claudeSettings = new ClaudeApiSettings
+{
+    ApiKey = builder.Configuration["Claude:ApiKey"] ?? throw new InvalidOperationException("Claude API key not configured"),
+    Model = builder.Configuration["Claude:Model"] ?? "claude-3-5-sonnet-20241022",
+    MaxTokensPerRequest = int.Parse(builder.Configuration["Claude:MaxTokensPerRequest"] ?? "4000"),
+    MaxRetriesPerRequest = int.Parse(builder.Configuration["Claude:MaxRetriesPerRequest"] ?? "2"),
+    PromptCachingEnabled = bool.Parse(builder.Configuration["Claude:PromptCachingEnabled"] ?? "true")
+};
+
+builder.Services.AddSingleton(claudeSettings);
+builder.Services.AddSingleton<IClaudeApiClientService, ClaudeApiClientService>();
+
 // ── Repositories ──────────────────────────────────────────────────────────
 // Repository<T> and LeadRepository are in global namespace (Infrastructure)
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
