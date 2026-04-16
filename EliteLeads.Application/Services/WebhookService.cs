@@ -4,6 +4,7 @@ using EliteLeads.Domain.Entities;
 using EliteLeads.Domain.Interfaces.Repositories;
 using EliteLeads.Infrastructure.Data;
 using Microsoft.Extensions.Logging;
+using System.Buffers;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Security.Cryptography;
@@ -570,14 +571,14 @@ public class WebhookService : IWebhookService
         {
             using (JsonDocument doc = JsonDocument.Parse(payloadJson))
             {
-                var sb = new StringBuilder();
-                using (var writer = new Utf8JsonWriter(new StringWriter(sb).GetStringWriter(), new JsonWriterOptions { Indented = false }))
+                var buffer = new ArrayBufferWriter<byte>();
+                using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
                 {
                     var sensitiveFields = new[] { "password", "token", "secret", "apikey", "ssn", "creditcard", "email" };
                     SanitizeJsonElement(doc.RootElement, writer, sensitiveFields);
                     writer.Flush();
                 }
-                return sb.ToString();
+                return Encoding.UTF8.GetString(buffer.WrittenMemory.Span);
             }
         }
         catch (Exception ex)

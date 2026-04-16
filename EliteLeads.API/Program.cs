@@ -46,7 +46,6 @@ var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSetting
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
-builder.Services.Configure<TokenBudgetSettings>(builder.Configuration.GetSection("TokenBudget"));
 
 // ── Encryption Service ────────────────────────────────────────────────────
 var encryptionKey = builder.Configuration["Encryption:CredentialEncryptionKey"]
@@ -86,23 +85,7 @@ builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationH
     EliteLeads.API.Authorization.PermissionAuthorizationHandler>();
 builder.Services.AddMemoryCache();
 
-// ── Claude API Configuration ──────────────────────────────────────────────
-var claudeSettings = new ClaudeApiSettings
-{
-    ApiKey = builder.Configuration["Claude:ApiKey"] ?? throw new InvalidOperationException("Claude API key not configured"),
-    Model = builder.Configuration["Claude:Model"] ?? "claude-3-5-sonnet-20241022",
-    MaxTokensPerRequest = int.Parse(builder.Configuration["Claude:MaxTokensPerRequest"] ?? "4000"),
-    MaxRetriesPerRequest = int.Parse(builder.Configuration["Claude:MaxRetriesPerRequest"] ?? "2"),
-    PromptCachingEnabled = bool.Parse(builder.Configuration["Claude:PromptCachingEnabled"] ?? "true")
-};
-
-builder.Services.AddSingleton(claudeSettings);
-builder.Services.AddSingleton<IClaudeApiClientService, ClaudeApiClientService>();
-
-// ── Token Budget Service ──────────────────────────────────────────────────
-builder.Services.AddSingleton<ITokenBudgetService, TokenBudgetService>();
-
-// ── Repositories ──────────────────────────────────────────────────────────
+// ── Repositories ──────────────────────────────────────────────────────
 // Repository<T> and LeadRepository are in global namespace (Infrastructure)
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<ILeadRepository, LeadRepository>();
@@ -127,9 +110,10 @@ builder.Services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IInsightsService, InsightsService>();
-builder.Services.AddScoped<IDataIntegrationService, DataIntegrationService>();
 builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
 builder.Services.AddScoped<IOutboundCredentialService, OutboundCredentialService>();
+builder.Services.AddScoped<IWebhookService, WebhookService>();
+builder.Services.AddScoped<IWebhookLogService, WebhookLogService>();
 builder.Services.AddScoped<ISourceMappingService, SourceMappingService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
