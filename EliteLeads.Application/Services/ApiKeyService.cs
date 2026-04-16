@@ -2,6 +2,7 @@ using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Utilities;
 using EliteLeads.Domain.Entities;
 using EliteLeads.Domain.Interfaces.Repositories;
+using EliteLeads.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Linq.Expressions;
@@ -16,11 +17,13 @@ public class ApiKeyService : IApiKeyService
 {
     private readonly IRepository<ApiKey> _repository;
     private readonly ILogger<ApiKeyService> _logger;
+    private readonly EliteLeadsDbContext _context;
 
-    public ApiKeyService(IRepository<ApiKey> repository, ILogger<ApiKeyService> logger)
+    public ApiKeyService(IRepository<ApiKey> repository, ILogger<ApiKeyService> logger, EliteLeadsDbContext context)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
     /// <summary>
@@ -58,6 +61,7 @@ public class ApiKeyService : IApiKeyService
 
         // Save to database
         await _repository.AddAsync(apiKey);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation(
             "API key generated: KeyName={KeyName}, AgencyId={AgencyId}, UserId={UserId}",
@@ -166,6 +170,7 @@ public class ApiKeyService : IApiKeyService
         // Soft delete
         apiKey.IsDeleted = true;
         _repository.Update(apiKey);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation(
             "API key revoked: KeyId={KeyId}, UserId={UserId}, AgencyId={AgencyId}",
@@ -230,6 +235,7 @@ public class ApiKeyService : IApiKeyService
         // Update last used time
         apiKey.LastUsedAt = DateTime.UtcNow;
         _repository.Update(apiKey);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("API key usage recorded: KeyId={KeyId}", keyId);
 

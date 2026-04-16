@@ -31,12 +31,14 @@ public interface IApiKeyService
 
     /// <summary>
     /// Soft-deletes an API key by setting IsDeleted = true.
-    /// Validates ownership before revocation.
+    /// Validates ownership before revocation. Throws exceptions for error conditions.
     /// </summary>
     /// <param name="keyId">The API key ID to revoke</param>
     /// <param name="requestingUserId">User ID requesting the revocation (for ownership check)</param>
     /// <param name="requestingAgencyId">Agency ID of requesting user (for ownership check)</param>
-    /// <returns>True if revocation succeeded, false if key not found or unauthorized</returns>
+    /// <returns>True if revocation succeeded</returns>
+    /// <exception cref="KeyNotFoundException">Thrown when API key is not found</exception>
+    /// <exception cref="UnauthorizedAccessException">Thrown when user is not authorized to revoke this key</exception>
     Task<bool> RevokeKeyAsync(long keyId, long requestingUserId, long? requestingAgencyId);
 
     /// <summary>
