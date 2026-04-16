@@ -433,7 +433,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "CompanyName" }, "IdxCompaniesName");
 
-                    b.ToTable("Companies", (string)null);
+                    b.ToTable("Companies");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.EmailLog", b =>
@@ -520,7 +520,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxEmailLogsUserId");
 
-                    b.ToTable("EmailLogs", (string)null);
+                    b.ToTable("EmailLogs");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.EmailTemplate", b =>
@@ -585,7 +585,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex(new[] { "TemplateName" }, "UQ__EmailTem__A6C2DA66130AED95")
                         .IsUnique();
 
-                    b.ToTable("EmailTemplates", (string)null);
+                    b.ToTable("EmailTemplates");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.FieldMaskingConfig", b =>
@@ -701,7 +701,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxImportLogsUser");
 
-                    b.ToTable("ImportLogs", (string)null);
+                    b.ToTable("ImportLogs");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Lead", b =>
@@ -805,7 +805,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "StatusId" }, "IdxLeadsStatus");
 
-                    b.ToTable("Leads", (string)null);
+                    b.ToTable("Leads");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadAcquisition", b =>
@@ -949,7 +949,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex("LeadAcquisitionId");
 
-                    b.ToTable("LeadAcquisitionHistories", (string)null);
+                    b.ToTable("LeadAcquisitionHistories");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadActivity", b =>
@@ -1377,7 +1377,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex(new[] { "MenuName" }, "UQ__Menus__B42383E44EFC42F7")
                         .IsUnique();
 
-                    b.ToTable("Menus", (string)null);
+                    b.ToTable("Menus");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.PipelineStage", b =>
@@ -1450,7 +1450,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "RoleId" }, "IdxRoleMenusRoleId");
 
-                    b.ToTable("RoleMenus", (string)null);
+                    b.ToTable("RoleMenus");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.RolePermission", b =>
@@ -1525,7 +1525,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxSavedSearchesUser");
 
-                    b.ToTable("SavedSearches", (string)null);
+                    b.ToTable("SavedSearches");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.SubscriptionPlan", b =>
@@ -1592,6 +1592,61 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("UpdatedBy");
 
                     b.ToTable("SubscriptionPlans", (string)null);
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.TokenUsageLog", b =>
+                {
+                    b.Property<long>("TokenUsageLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("TokenUsageLogId"));
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("CachedTokens")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("InputTokens")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OperationType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("OutputTokens")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Success")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("TotalCost")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("decimal(10,4)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TokenUsageLogId");
+
+                    b.HasIndex("OperationType")
+                        .HasDatabaseName("IX_TokenUsageLog_OperationType");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AgencyId", "UserId", "CreatedAt")
+                        .HasDatabaseName("IX_TokenUsageLog_AgencyUser_CreatedAt");
+
+                    b.ToTable("TokenUsageLogs", (string)null);
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
@@ -2411,6 +2466,24 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("UpdatedByNavigation");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.TokenUsageLog", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
                 {
                     b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "GrantedByNavigation")
@@ -2447,7 +2520,7 @@ namespace EliteLeads.API.Migrations
                     b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("GrantedByNavigation");
