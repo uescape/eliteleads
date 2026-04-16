@@ -114,11 +114,6 @@ public class SourceMappingService : ISourceMappingService
 
         try
         {
-            // Build predicate for filtering
-            var predicate = agencyId.HasValue && agencyId > 0
-                ? (m) => m.UserId == userId && m.AgencyId == agencyId && m.MappingType == "CsvProfile" && m.IsDeleted != true
-                : (m) => m.UserId == userId && m.MappingType == "CsvProfile" && m.IsDeleted != true;
-
             // Get from database
             var mappings = await _repository.GetAsync(m =>
                 m.UserId == userId &&
