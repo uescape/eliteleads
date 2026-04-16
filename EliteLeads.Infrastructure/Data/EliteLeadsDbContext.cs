@@ -61,6 +61,10 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<TokenUsageLog> TokenUsageLogs { get; set; }
 
+        public virtual DbSet<ApiKey> ApiKeys { get; set; }
+
+        public virtual DbSet<OutboundCredential> OutboundCredentials { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)

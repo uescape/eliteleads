@@ -4,6 +4,7 @@ using EliteLeads.API.Middleware;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Application.Services;
 using EliteLeads.Common.Models;
+using EliteLeads.Common.Utilities;
 using EliteLeads.Domain.Entities;
 using EliteLeads.Infrastructure.Data;
 using EliteLeads.Domain.Interfaces.Repositories;
@@ -46,6 +47,11 @@ var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSetting
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 builder.Services.Configure<TokenBudgetSettings>(builder.Configuration.GetSection("TokenBudget"));
+
+// ── Encryption Service ────────────────────────────────────────────────────
+var encryptionKey = builder.Configuration["Encryption:CredentialEncryptionKey"]
+    ?? throw new InvalidOperationException("Encryption key 'Encryption:CredentialEncryptionKey' not configured.");
+builder.Services.AddSingleton<IEncryptionService>(new EncryptionService(encryptionKey));
 
 builder.Services.AddAuthentication(options =>
 {
@@ -123,6 +129,7 @@ builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IInsightsService, InsightsService>();
 builder.Services.AddScoped<IDataIntegrationService, DataIntegrationService>();
 builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
+builder.Services.AddScoped<IOutboundCredentialService, OutboundCredentialService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
