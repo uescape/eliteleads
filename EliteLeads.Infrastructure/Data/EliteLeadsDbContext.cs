@@ -65,6 +65,10 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<OutboundCredential> OutboundCredentials { get; set; }
 
+        public virtual DbSet<WebhookConfig> WebhookConfigs { get; set; }
+
+        public virtual DbSet<WebhookLog> WebhookLogs { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -823,6 +827,70 @@ namespace EliteLeads.Infrastructure.Data
                 // Index for analytics queries
                 entity.HasIndex(e => e.OperationType)
                     .HasName("IX_TokenUsageLog_OperationType");
+            });
+
+            // ── WebhookConfig ────────────────────────────────────────────────
+            builder.Entity<WebhookConfig>(entity =>
+            {
+                entity.HasKey(e => e.WebhookId);
+                entity.ToTable("WebhookConfigs");
+                entity.Property(e => e.Url).IsRequired().HasMaxLength(2048);
+                entity.Property(e => e.EventTypes).IsRequired();
+                entity.Property(e => e.Secret).IsRequired().HasMaxLength(500);
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+
+                // Multi-tenancy: AgencyId is optional (can be null for user-only webhooks)
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Index for efficient filtering by event type and status
+                entity.HasIndex(e => new { e.IsActive, e.IsDeleted, e.AgencyId, e.UserId })
+                    .HasName("IX_WebhookConfig_Active_Agency_User");
+            });
+
+            // ── WebhookLog ───────────────────────────────────────────────────
+            builder.Entity<WebhookLog>(entity =>
+            {
+                entity.HasKey(e => e.LogId);
+                entity.ToTable("WebhookLogs");
+                entity.Property(e => e.Direction).IsRequired().HasMaxLength(20);
+                entity.Property(e => e.EventType).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.Payload).HasColumnType("text").IsRequired();
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+
+                // Multi-tenancy: AgencyId is optional
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.WebhookConfig)
+                    .WithMany(w => w.Logs)
+                    .HasForeignKey(e => e.WebhookConfigId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Index for efficient filtering by webhook and time
+                entity.HasIndex(e => new { e.WebhookConfigId, e.CreatedAt })
+                    .HasName("IX_WebhookLog_WebhookId_CreatedAt");
+
+                // Index for multi-tenancy filtering
+                entity.HasIndex(e => new { e.AgencyId, e.UserId, e.CreatedAt })
+                    .HasName("IX_WebhookLog_Agency_User_CreatedAt");
             });
         }
     }
