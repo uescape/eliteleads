@@ -1,13 +1,15 @@
 using Anthropic;
+using Anthropic.Models.Messages;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Models;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 
 namespace EliteLeads.Application.Services;
 
 public class ClaudeApiClientService : IClaudeApiClientService
 {
-    private readonly Anthropic.Anthropic _client;
+    private readonly IAnthropicClient _client;
     private readonly ClaudeApiSettings _settings;
     private readonly ILogger<ClaudeApiClientService> _logger;
 
@@ -21,7 +23,11 @@ public class ClaudeApiClientService : IClaudeApiClientService
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
             throw new InvalidOperationException("Claude API key is not configured.");
 
-        _client = new Anthropic.Anthropic(apiKey: settings.ApiKey);
+        _client = new AnthropicClient().WithOptions(opts =>
+        {
+            opts.ApiKey = settings.ApiKey;
+            return opts;
+        });
     }
 
     public async Task<T> ExecuteAsync<T>(
@@ -46,23 +52,31 @@ public class ClaudeApiClientService : IClaudeApiClientService
         {
             try
             {
-                var messages = new List<MessageParam>
+                var messageCreateParams = new MessageCreateParams
                 {
-                    new MessageParam { Role = "user", Content = userPrompt }
+                    Model = _settings.Model,
+                    MaxTokens = effectiveMaxTokens,
+                    Messages = new List<MessageParam>
+                    {
+                        new MessageParam { Role = Role.User, Content = userPrompt }
+                    },
+                    System = string.IsNullOrEmpty(systemPrompt) ? null : systemPrompt!
                 };
 
-                var response = await _client.Messages.CreateAsync(
-                    model: _settings.Model,
-                    maxTokens: effectiveMaxTokens,
-                    messages: messages,
-                    system: systemPrompt);
+                var response = await _client.Messages.Create(messageCreateParams);
 
                 LogTokenUsage(response);
 
                 // Extract text content from response
-                var textContent = response.Content
-                    .OfType<TextBlock>()
-                    .FirstOrDefault();
+                TextBlock? textContent = null;
+                foreach (var contentBlock in response.Content)
+                {
+                    if (contentBlock.TryPickText(out var textBlock))
+                    {
+                        textContent = textBlock;
+                        break;
+                    }
+                }
 
                 if (textContent == null)
                     throw new InvalidOperationException("No text content in Claude response.");
@@ -136,23 +150,31 @@ public class ClaudeApiClientService : IClaudeApiClientService
         {
             try
             {
-                var messages = new List<MessageParam>
+                var messageCreateParams = new MessageCreateParams
                 {
-                    new MessageParam { Role = "user", Content = userPrompt }
+                    Model = _settings.Model,
+                    MaxTokens = _settings.MaxTokensPerRequest,
+                    Messages = new List<MessageParam>
+                    {
+                        new MessageParam { Role = Role.User, Content = userPrompt }
+                    },
+                    System = string.IsNullOrEmpty(systemPrompt) ? null : systemPrompt!
                 };
 
-                var response = await _client.Messages.CreateAsync(
-                    model: _settings.Model,
-                    maxTokens: _settings.MaxTokensPerRequest,
-                    messages: messages,
-                    system: systemPrompt);
+                var response = await _client.Messages.Create(messageCreateParams);
 
                 LogTokenUsage(response);
 
                 // Extract text content from response
-                var textContent = response.Content
-                    .OfType<TextBlock>()
-                    .FirstOrDefault();
+                TextBlock? textContent = null;
+                foreach (var contentBlock in response.Content)
+                {
+                    if (contentBlock.TryPickText(out var textBlock))
+                    {
+                        textContent = textBlock;
+                        break;
+                    }
+                }
 
                 if (textContent == null)
                     throw new InvalidOperationException("No text content in Claude response.");
@@ -197,7 +219,7 @@ public class ClaudeApiClientService : IClaudeApiClientService
     /// <summary>
     /// Logs detailed token usage information from the API response.
     /// </summary>
-    private void LogTokenUsage(Message response)
+    private void LogTokenUsage(Anthropic.Models.Messages.Message response)
     {
         var cachedTokens = response.Usage.CacheCreationInputTokens ?? 0;
 
