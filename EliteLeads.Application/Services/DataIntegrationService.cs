@@ -1,5 +1,6 @@
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 
 namespace EliteLeads.Application.Services;
