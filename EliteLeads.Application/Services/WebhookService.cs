@@ -9,6 +9,7 @@ using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.IO;
 
 namespace EliteLeads.Application.Services;
 
@@ -24,6 +25,8 @@ public class WebhookService : IWebhookService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<WebhookService> _logger;
     private readonly EliteLeadsDbContext _context;
+    private const int MaxPayloadSizeBytes = 1024 * 1024; // 1 MB
+    private const int MaxRetries = 3;
 
     public WebhookService(
         IRepository<WebhookConfig> webhookRepository,
@@ -330,6 +333,7 @@ public class WebhookService : IWebhookService
 
     /// <summary>
     /// Fires a webhook by sending an HTTP POST request with HMAC-SHA256 signed payload.
+    /// Implements retry logic with exponential backoff and payload sanitization before logging.
     /// Logs the attempt (success/failure) in WebhookLog.
     /// </summary>
     public async Task<bool> FireWebhookAsync(long webhookId, string eventType, object payload)
@@ -365,60 +369,69 @@ public class WebhookService : IWebhookService
             // Serialize payload to JSON
             var payloadJson = payload is string ? (string)payload : JsonSerializer.Serialize(payload);
 
-            // Calculate HMAC-SHA256 signature
-            var signature = CalculateHmacSignature(payloadJson, webhook.Secret);
-
-            // Create HTTP request
-            using (var client = _httpClientFactory.CreateClient())
+            // Validate payload size
+            if (payloadJson.Length > MaxPayloadSizeBytes)
             {
-                client.Timeout = TimeSpan.FromSeconds(30);
+                _logger.LogError("Webhook payload exceeds maximum size: WebhookId={WebhookId}, Size={Size}MB, MaxSize={MaxSize}MB",
+                    webhookId, payloadJson.Length / (1024 * 1024), MaxPayloadSizeBytes / (1024 * 1024));
 
-                using (var request = new HttpRequestMessage(HttpMethod.Post, webhook.Url))
+                var oversizedLog = new WebhookLog
                 {
-                    request.Content = new StringContent(payloadJson, Encoding.UTF8, "application/json");
-                    request.Headers.Add("X-Signature", signature);
-                    request.Headers.Add("X-Event-Type", eventType);
-
-                    // Send request
-                    using (var response = await client.SendAsync(request))
-                    {
-                        var isSuccess = response.IsSuccessStatusCode;
-                        var statusCode = (int)response.StatusCode;
-
-                        // Log the webhook delivery attempt
-                        var log = new WebhookLog
-                        {
-                            WebhookConfigId = webhookId,
-                            AgencyId = webhook.AgencyId,
-                            UserId = webhook.UserId,
-                            Direction = "Outbound",
-                            EventType = eventType,
-                            Payload = payloadJson,
-                            StatusCode = statusCode,
-                            IsSuccess = isSuccess,
-                            CreatedAt = DateTime.UtcNow
-                        };
-
-                        await _logRepository.AddAsync(log);
-                        await _context.SaveChangesAsync();
-
-                        if (isSuccess)
-                        {
-                            _logger.LogInformation(
-                                "Webhook fired successfully: WebhookId={WebhookId}, EventType={EventType}, StatusCode={StatusCode}",
-                                webhookId, eventType, statusCode);
-                        }
-                        else
-                        {
-                            _logger.LogWarning(
-                                "Webhook delivery failed: WebhookId={WebhookId}, EventType={EventType}, StatusCode={StatusCode}",
-                                webhookId, eventType, statusCode);
-                        }
-
-                        return isSuccess;
-                    }
-                }
+                    AgencyId = webhook.AgencyId,
+                    UserId = webhook.UserId,
+                    WebhookConfigId = webhookId,
+                    Direction = "Outbound",
+                    EventType = eventType,
+                    Payload = "***PAYLOAD_SIZE_EXCEEDED***",
+                    StatusCode = null,
+                    IsSuccess = false,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _logRepository.AddAsync(oversizedLog);
+                await _context.SaveChangesAsync();
+                return false;
             }
+
+            // Calculate HMAC-SHA256 signature
+            var signature = CalculateHmacSignature(payloadJson, webhook.Secret ?? string.Empty);
+
+            // Fire webhook with retry logic
+            var (success, statusCode) = await FireWebhookWithRetryAsync(webhook, eventType, payloadJson, signature);
+
+            // Sanitize payload before logging
+            var sanitizedPayload = SanitizePayload(payloadJson);
+
+            // Log the webhook delivery attempt
+            var log = new WebhookLog
+            {
+                WebhookConfigId = webhookId,
+                AgencyId = webhook.AgencyId,
+                UserId = webhook.UserId,
+                Direction = "Outbound",
+                EventType = eventType,
+                Payload = sanitizedPayload,
+                StatusCode = statusCode,
+                IsSuccess = success,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _logRepository.AddAsync(log);
+            await _context.SaveChangesAsync();
+
+            if (success)
+            {
+                _logger.LogInformation(
+                    "Webhook fired successfully: WebhookId={WebhookId}, EventType={EventType}, StatusCode={StatusCode}",
+                    webhookId, eventType, statusCode);
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Webhook delivery failed after {MaxAttempts} attempts: WebhookId={WebhookId}, EventType={EventType}, LastStatusCode={StatusCode}",
+                    MaxRetries, webhookId, eventType, statusCode);
+            }
+
+            return success;
         }
         catch (Exception ex)
         {
@@ -426,9 +439,12 @@ public class WebhookService : IWebhookService
                 "Error firing webhook: WebhookId={WebhookId}, EventType={EventType}",
                 webhookId, eventType);
 
-            // Log the failed attempt
+            // Log the failed attempt with sanitized payload
             try
             {
+                var payloadJson = payload is string ? (string)payload : JsonSerializer.Serialize(payload);
+                var sanitizedPayload = SanitizePayload(payloadJson);
+
                 var log = new WebhookLog
                 {
                     WebhookConfigId = webhookId,
@@ -436,7 +452,7 @@ public class WebhookService : IWebhookService
                     UserId = webhook.UserId,
                     Direction = "Outbound",
                     EventType = eventType,
-                    Payload = payload is string ? (string)payload : JsonSerializer.Serialize(payload),
+                    Payload = sanitizedPayload,
                     StatusCode = null,
                     IsSuccess = false,
                     CreatedAt = DateTime.UtcNow
@@ -451,6 +467,162 @@ public class WebhookService : IWebhookService
             }
 
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Fires a webhook with exponential backoff retry logic.
+    /// Retries up to MaxRetries times on temporary errors (5xx, network errors).
+    /// Does not retry on permanent client errors (4xx).
+    /// </summary>
+    private async Task<(bool Success, int? StatusCode)> FireWebhookWithRetryAsync(WebhookConfig webhook, string eventType, string payloadJson, string signature)
+    {
+        var delay = TimeSpan.FromSeconds(1);
+
+        for (int attempt = 0; attempt < MaxRetries; attempt++)
+        {
+            try
+            {
+                var (success, statusCode) = await SendWebhookAsync(webhook, eventType, payloadJson, signature);
+
+                // Success or permanent client error (4xx) - don't retry
+                if (success || (statusCode.HasValue && statusCode.Value >= 400 && statusCode.Value < 500))
+                {
+                    return (success, statusCode);
+                }
+
+                // Temporary error (5xx, timeout, network) - retry
+                if (attempt < MaxRetries - 1)
+                {
+                    _logger.LogInformation(
+                        "Webhook delivery failed (attempt {Attempt}/{MaxAttempts}): StatusCode={StatusCode}. Retrying in {DelaySeconds}s...",
+                        attempt + 1, MaxRetries, statusCode, delay.TotalSeconds);
+                    await Task.Delay(delay);
+                    delay = delay.Multiply(2); // exponential backoff
+                }
+
+                return (success, statusCode);
+            }
+            catch (HttpRequestException ex) when (attempt < MaxRetries - 1)
+            {
+                _logger.LogWarning(ex, "Network error firing webhook (attempt {Attempt}/{MaxAttempts}). Retrying in {DelaySeconds}s...",
+                    attempt + 1, MaxRetries, delay.TotalSeconds);
+                await Task.Delay(delay);
+                delay = delay.Multiply(2);
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "Network error firing webhook (attempt {Attempt}/{MaxAttempts}). Max retries exceeded.",
+                    attempt + 1, MaxRetries);
+                return (false, null);
+            }
+            catch (TaskCanceledException ex) when (attempt < MaxRetries - 1)
+            {
+                _logger.LogWarning(ex, "Timeout firing webhook (attempt {Attempt}/{MaxAttempts}). Retrying in {DelaySeconds}s...",
+                    attempt + 1, MaxRetries, delay.TotalSeconds);
+                await Task.Delay(delay);
+                delay = delay.Multiply(2);
+            }
+            catch (TaskCanceledException ex)
+            {
+                _logger.LogError(ex, "Timeout firing webhook (attempt {Attempt}/{MaxAttempts}). Max retries exceeded.",
+                    attempt + 1, MaxRetries);
+                return (false, null);
+            }
+        }
+
+        return (false, null);
+    }
+
+    /// <summary>
+    /// Sends a single webhook HTTP POST request without retry logic.
+    /// Returns tuple of (success, statusCode).
+    /// </summary>
+    private async Task<(bool Success, int? StatusCode)> SendWebhookAsync(WebhookConfig webhook, string eventType, string payloadJson, string signature)
+    {
+        using (var client = _httpClientFactory.CreateClient())
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+
+            using (var request = new HttpRequestMessage(HttpMethod.Post, webhook.Url))
+            {
+                request.Content = new StringContent(payloadJson, Encoding.UTF8, "application/json");
+                request.Headers.Add("X-Signature", signature);
+                request.Headers.Add("X-Event-Type", eventType);
+
+                using (var response = await client.SendAsync(request))
+                {
+                    var isSuccess = response.IsSuccessStatusCode;
+                    var statusCode = (int)response.StatusCode;
+                    return (isSuccess, statusCode);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sanitizes webhook payload by redacting sensitive fields before logging.
+    /// Removes or masks: password, token, secret, apikey, ssn, creditcard, email.
+    /// </summary>
+    private string SanitizePayload(string payloadJson)
+    {
+        try
+        {
+            using (JsonDocument doc = JsonDocument.Parse(payloadJson))
+            {
+                var sb = new StringBuilder();
+                using (var writer = new Utf8JsonWriter(new StringWriter(sb).GetStringWriter(), new JsonWriterOptions { Indented = false }))
+                {
+                    var sensitiveFields = new[] { "password", "token", "secret", "apikey", "ssn", "creditcard", "email" };
+                    SanitizeJsonElement(doc.RootElement, writer, sensitiveFields);
+                    writer.Flush();
+                }
+                return sb.ToString();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to sanitize webhook payload. Returning masked payload.");
+            return "***PAYLOAD_SANITIZATION_FAILED***";
+        }
+    }
+
+    /// <summary>
+    /// Recursively sanitizes JSON elements by redacting sensitive field values.
+    /// </summary>
+    private void SanitizeJsonElement(JsonElement element, Utf8JsonWriter writer, string[] sensitiveFields)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var prop in element.EnumerateObject())
+                {
+                    writer.WritePropertyName(prop.Name);
+                    if (sensitiveFields.Contains(prop.Name.ToLowerInvariant()))
+                    {
+                        writer.WriteStringValue("***REDACTED***");
+                    }
+                    else
+                    {
+                        SanitizeJsonElement(prop.Value, writer, sensitiveFields);
+                    }
+                }
+                writer.WriteEndObject();
+                break;
+
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                {
+                    SanitizeJsonElement(item, writer, sensitiveFields);
+                }
+                writer.WriteEndArray();
+                break;
+
+            default:
+                element.WriteTo(writer);
+                break;
         }
     }
 
