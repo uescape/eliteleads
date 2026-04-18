@@ -91,6 +91,14 @@ public class ImportLogDto
     public int? FailedRecords { get; set; }
 }
 
+public class ImportResultDto
+{
+    public int TotalRows { get; set; }
+    public int Succeeded { get; set; }
+    public int Failed { get; set; }
+    public long ImportId { get; set; }
+}
+
 // NEW for API Connector
 public class ApiConnectorDto
 {
