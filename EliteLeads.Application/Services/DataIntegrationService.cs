@@ -112,14 +112,29 @@ public class DataIntegrationService : IDataIntegrationService
         if (agencyId.HasValue && agencyId.Value > 0)
         {
             var agencies = await _agencyRepository.GetAsync(a => a.AgencyId == agencyId.Value && a.IsActive);
-            if (agencies.Count == 0)
+            try
+            {
+                EnsureNotEmpty(agencies, "Agency is not active or does not exist.");
+            }
+            catch (KeyNotFoundException ex)
             {
                 _logger.LogWarning("Agency not active or not found: AgencyId={AgencyId}, UserId={UserId}", agencyId, userId);
-                throw new InvalidOperationException("Agency is not active or does not exist.");
+                throw new InvalidOperationException(ex.Message);
             }
         }
 
         return agencyId;
+    }
+
+    /// <summary>
+    /// Ensures a list is not empty, otherwise throws KeyNotFoundException.
+    /// Returns the first element if list is valid.
+    /// </summary>
+    private T EnsureNotEmpty<T>(IList<T> items, string errorMessage)
+    {
+        if (items == null || items.Count == 0)
+            throw new KeyNotFoundException(errorMessage);
+        return items[0];
     }
 
     /// <summary>
@@ -520,12 +535,7 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(w => w.WebhookConfigId == webhookId && w.UserId == userId && w.IsDeleted != true)
             .ToListAsync();
 
-        if (webhooks.Count == 0)
-        {
-            throw new KeyNotFoundException("Webhook not found or user is not authorized to access it.");
-        }
-
-        var webhook = webhooks[0];
+        var webhook = EnsureNotEmpty(webhooks, "Webhook not found or user is not authorized to access it.");
         if (agencyId.HasValue && webhook.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to test this webhook.");
@@ -630,12 +640,7 @@ public class DataIntegrationService : IDataIntegrationService
                 .Where(m => m.MappingId == dto.MappingId.Value && m.UserId == userId && m.IsDeleted != true)
                 .ToListAsync();
 
-            if (mappings.Count == 0)
-            {
-                throw new KeyNotFoundException("Source mapping not found or user is not authorized to access it.");
-            }
-
-            mapping = mappings[0];
+            mapping = EnsureNotEmpty(mappings, "Source mapping not found or user is not authorized to access it.");
             if (agencyId.HasValue && mapping.AgencyId != agencyId)
             {
                 throw new UnauthorizedAccessException("User is not authorized to update this mapping.");
@@ -689,12 +694,7 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(m => m.MappingId == mappingId && m.UserId == userId && m.IsDeleted != true)
             .ToListAsync();
 
-        if (mappings.Count == 0)
-        {
-            throw new KeyNotFoundException("Source mapping not found or user is not authorized to access it.");
-        }
-
-        var mapping = mappings[0];
+        var mapping = EnsureNotEmpty(mappings, "Source mapping not found or user is not authorized to access it.");
         if (agencyId.HasValue && mapping.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to delete this mapping.");
@@ -787,12 +787,7 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
             .ToListAsync();
 
-        if (connectors.Count == 0)
-        {
-            throw new KeyNotFoundException("API connector not found or user is not authorized to access it.");
-        }
-
-        var connector = connectors[0];
+        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to update this connector.");
@@ -841,12 +836,7 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
             .ToListAsync();
 
-        if (connectors.Count == 0)
-        {
-            throw new KeyNotFoundException("API connector not found or user is not authorized to access it.");
-        }
-
-        var connector = connectors[0];
+        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to delete this connector.");
@@ -934,12 +924,8 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
             .ToListAsync();
 
-        if (connectors.Count == 0)
-        {
-            throw new KeyNotFoundException("API connector not found or user is not authorized to access it.");
-        }
-
-        if (agencyId.HasValue && connectors[0].AgencyId != agencyId)
+        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to access this connector.");
         }
@@ -980,12 +966,8 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
             .ToListAsync();
 
-        if (connectors.Count == 0)
-        {
-            throw new KeyNotFoundException("API connector not found or user is not authorized to access it.");
-        }
-
-        if (agencyId.HasValue && connectors[0].AgencyId != agencyId)
+        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to update this connector.");
         }
@@ -1044,12 +1026,7 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
             .ToListAsync();
 
-        if (connectors.Count == 0)
-        {
-            throw new KeyNotFoundException("API connector not found or user is not authorized to access it.");
-        }
-
-        var connector = connectors[0];
+        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to access this connector.");
@@ -1116,17 +1093,11 @@ public class DataIntegrationService : IDataIntegrationService
             .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
             .ToListAsync();
 
-        if (connectors.Count == 0)
-        {
-            throw new KeyNotFoundException("API connector not found or user is not authorized to access it.");
-        }
-
-        if (agencyId.HasValue && connectors[0].AgencyId != agencyId)
+        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to save data from this connector.");
         }
-
-        var connector = connectors[0];
 
         int succeeded = 0;
         int failed = 0;
@@ -1176,7 +1147,7 @@ public class DataIntegrationService : IDataIntegrationService
 
                 if (agencies.Count > 0)
                 {
-                    var agency = agencies[0];
+                    var agency = EnsureNotEmpty(agencies, "Agency not found.");
                     agency.TotalLeads = (agency.TotalLeads ?? 0) + succeeded;
                     _context.Agencies.Update(agency);
                     await _context.SaveChangesAsync();
