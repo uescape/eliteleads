@@ -526,9 +526,9 @@ public class ImportService : IImportService
         }
         catch (CsvHelperException ex)
         {
-            _logger.LogWarning(ex, "CSV parsing error: FileName={FileName}, Row={Row}",
-                file.FileName, ex.Context?.Row ?? -1);
-            throw new ArgumentException($"Invalid CSV format at row {ex.Context?.Row}: {ex.Message}", nameof(file), ex);
+            _logger.LogWarning(ex, "CSV parsing error: FileName={FileName}",
+                file.FileName);
+            throw new ArgumentException($"Invalid CSV format: {ex.Message}", nameof(file), ex);
         }
         catch (IOException ex)
         {
@@ -594,9 +594,9 @@ public class ImportService : IImportService
         }
         catch (CsvHelperException ex)
         {
-            _logger.LogWarning(ex, "CSV parsing error in file: FilePath={FilePath}, Row={Row}",
-                filePath, ex.Context?.Row ?? -1);
-            throw new ArgumentException($"Invalid CSV format at row {ex.Context?.Row}: {ex.Message}", nameof(filePath), ex);
+            _logger.LogWarning(ex, "CSV parsing error in file: FilePath={FilePath}",
+                filePath);
+            throw new ArgumentException($"Invalid CSV format: {ex.Message}", nameof(filePath), ex);
         }
         catch (IOException ex)
         {
@@ -624,18 +624,21 @@ public class ImportService : IImportService
         int successCount = 0;
         int failedCount = 0;
 
-        // Get or create default LeadSource
-        var defaultSource = await _context.LeadSources
-            .FirstOrDefaultAsync(s => s.SourceName == "CSV Import")
-            ?? new LeadSource
+        // Get or create default LeadSource lookup
+        var defaultSource = await _context.Lookups
+            .FirstOrDefaultAsync(l => l.TypeCode == "LeadSource" && l.DisplayText == "CSV Import")
+            ?? new Lookup
             {
-                SourceName = "CSV Import",
-                CreatedAt = DateTime.UtcNow
+                TypeCode = "LeadSource",
+                DisplayText = "CSV Import",
+                ValueText = "CSV Import",
+                IsActive = true,
+                CreatedOn = DateTime.UtcNow
             };
 
-        if (defaultSource.SourceId == 0)
+        if (defaultSource.Id == 0)
         {
-            await _context.LeadSources.AddAsync(defaultSource);
+            await _context.Lookups.AddAsync(defaultSource);
             await _context.SaveChangesAsync();
         }
 
@@ -707,13 +710,13 @@ public class ImportService : IImportService
                 // Create lead entity
                 var lead = new Lead
                 {
-                    UserId = userId,
+                    OwnerId = userId,
                     AgencyId = agencyId,
                     FirstName = firstName,
                     LastName = lastName,
                     Phone = phone,
                     Email = email,
-                    SourceId = defaultSource.SourceId,
+                    StatusId = defaultSource.Id,
                     Notes = notes,
                     CreatedAt = DateTime.UtcNow,
                     IsDeleted = false
@@ -738,7 +741,6 @@ public class ImportService : IImportService
                         var createdCompany = new Company
                         {
                             CompanyName = company,
-                            AgencyId = agencyId,
                             CreatedAt = DateTime.UtcNow,
                             IsDeleted = false
                         };
