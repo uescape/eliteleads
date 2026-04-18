@@ -98,4 +98,13 @@ public interface ISourceMappingService
     /// <param name="mappingType">The mapping type (e.g., "ApiConnector")</param>
     /// <returns>The SourceMapping entity, or null if not found</returns>
     Task<SourceMapping?> GetMappingByTargetAndTypeAsync(long targetId, string mappingType);
+
+    /// <summary>
+    /// Retrieves all source mappings for a user/agency with optional type filter.
+    /// </summary>
+    /// <param name="userId">User ID to filter mappings</param>
+    /// <param name="agencyId">Optional agency ID for multi-tenancy</param>
+    /// <param name="mappingType">Optional mapping type filter (e.g., "CsvProfile", "ApiKeyTag", "WebhookTag")</param>
+    /// <returns>List of SourceMapping entities</returns>
+    Task<List<SourceMapping>> GetSourceMappingsAsync(long userId, long? agencyId, string? mappingType);
 }

@@ -547,38 +547,34 @@ public class DataIntegrationService : IDataIntegrationService
     {
         var agencyId = await ResolveAgencyIdAsync(userId);
 
-        // Get logs from database
-        var query = _context.WebhookLogs
-            .Where(l => l.UserId == userId && (!agencyId.HasValue || l.AgencyId == agencyId));
+        // Use WebhookLogService to retrieve logs
+        var logsResponse = await _webhookLogService.GetLogsAsync(agencyId, userId, int.MaxValue);
+
+        if (!logsResponse.Success)
+        {
+            throw new InvalidOperationException(logsResponse.Message);
+        }
+
+        var allLogs = logsResponse.Data ?? new List<WebhookLogDto>();
 
         // Filter by direction if provided
         if (!string.IsNullOrEmpty(direction))
         {
-            query = query.Where(l => l.Direction == direction);
+            allLogs = allLogs.Where(l => l.Direction == direction).ToList();
         }
 
-        var totalCount = await query.CountAsync();
+        var totalCount = allLogs?.Count ?? 0;
 
         // Apply pagination
-        var logs = await query
+        var paginatedLogs = (allLogs ?? new List<WebhookLogDto>())
             .OrderByDescending(l => l.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(l => new WebhookLogDto
-            {
-                LogId = l.WebhookLogId,
-                Direction = l.Direction,
-                EventType = l.EventType,
-                Payload = l.Payload,
-                StatusCode = l.StatusCode,
-                IsSuccess = l.IsSuccess,
-                CreatedAt = l.CreatedAt
-            })
-            .ToListAsync();
+            .ToList();
 
         return new PagedResult<WebhookLogDto>
         {
-            Items = logs,
+            Items = paginatedLogs,
             TotalCount = totalCount,
             Page = page,
             PageSize = pageSize
@@ -591,15 +587,10 @@ public class DataIntegrationService : IDataIntegrationService
     {
         var agencyId = await ResolveAgencyIdAsync(userId);
 
-        var query = _context.SourceMappings
-            .Where(m => m.UserId == userId && (!agencyId.HasValue || m.AgencyId == agencyId) && m.IsDeleted != true);
+        // Use SourceMappingService to retrieve mappings with ownership validation
+        var mappings = await _sourceMappingService.GetSourceMappingsAsync(userId, agencyId, mappingType);
 
-        if (!string.IsNullOrEmpty(mappingType))
-        {
-            query = query.Where(m => m.MappingType == mappingType);
-        }
-
-        return await query
+        return mappings
             .Select(m => new SourceMappingDto
             {
                 MappingId = m.MappingId,
@@ -609,7 +600,7 @@ public class DataIntegrationService : IDataIntegrationService
                 ConfigJson = m.ConfigJson,
                 CreatedAt = m.CreatedAt
             })
-            .ToListAsync();
+            .ToList();
     }
 
     public async Task<SourceMappingDto> UpsertSourceMappingAsync(long userId, UpsertSourceMappingDto dto)
@@ -726,7 +717,7 @@ public class DataIntegrationService : IDataIntegrationService
 
         ValidateApiConnectorDto(dto);
 
-        var connectors = await _apiConnectorRepository.GetAsync(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
         var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
@@ -773,7 +764,7 @@ public class DataIntegrationService : IDataIntegrationService
     {
         var agencyId = await ResolveAgencyIdAsync(userId);
 
-        var connectors = await _apiConnectorRepository.GetAsync(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
         var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
@@ -1034,7 +1025,7 @@ public class DataIntegrationService : IDataIntegrationService
                         IsDeleted = false
                     };
 
-                    _context.Leads.Add(lead);
+                    await _leadRepository.AddAsync(lead);
                     succeeded++;
                 }
                 catch (Exception ex)
@@ -1050,15 +1041,13 @@ public class DataIntegrationService : IDataIntegrationService
             // Increment agency lead count
             if (agencyId.HasValue)
             {
-                var agencies = await _context.Agencies
-                    .Where(a => a.AgencyId == agencyId.Value)
-                    .ToListAsync();
+                var agencies = await _agencyRepository.GetAsync(a => a.AgencyId == agencyId.Value);
 
                 if (agencies.Count > 0)
                 {
                     var agency = EnsureNotEmpty(agencies, "Agency not found.");
                     agency.TotalLeads = (agency.TotalLeads ?? 0) + succeeded;
-                    _context.Agencies.Update(agency);
+                    _agencyRepository.Update(agency);
                     await _context.SaveChangesAsync();
                 }
             }

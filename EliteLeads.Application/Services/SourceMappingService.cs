@@ -579,4 +579,47 @@ public class SourceMappingService : ISourceMappingService
             throw;
         }
     }
+
+    /// <summary>
+    /// Retrieves all source mappings for a user/agency with optional type filter.
+    /// </summary>
+    public async Task<List<SourceMapping>> GetSourceMappingsAsync(long userId, long? agencyId, string? mappingType)
+    {
+        // Validate input
+        if (userId <= 0)
+        {
+            _logger.LogWarning("Invalid userId for GetSourceMappingsAsync: {UserId}", userId);
+            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
+        }
+
+        try
+        {
+            // Build query with ownership validation
+            var mappingsQuery = await _repository.GetAsync(m =>
+                m.UserId == userId &&
+                (agencyId == null || m.AgencyId == agencyId) &&
+                m.IsDeleted != true);
+
+            // Convert to list for filtering and return
+            var mappingsList = mappingsQuery.ToList();
+
+            // Filter by mapping type if provided
+            if (!string.IsNullOrEmpty(mappingType))
+            {
+                mappingsList = mappingsList.Where(m => m.MappingType == mappingType).ToList();
+            }
+
+            _logger.LogInformation(
+                "Source mappings retrieved: UserId={UserId}, AgencyId={AgencyId}, MappingType={MappingType}, Count={Count}",
+                userId, agencyId, mappingType ?? "(all)", mappingsList.Count);
+
+            return mappingsList;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving source mappings: UserId={UserId}, AgencyId={AgencyId}, MappingType={MappingType}",
+                userId, agencyId, mappingType);
+            throw;
+        }
+    }
 }
