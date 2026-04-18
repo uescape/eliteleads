@@ -611,7 +611,8 @@ public class ImportService : IImportService
     }
 
     /// <summary>
-    /// Processes lead records and inserts them into the database.
+    /// Processes lead records and inserts them into the database with optimized batching.
+    /// Pre-loads all unique companies once to avoid N+1 queries, then batches all SaveChangesAsync calls.
     /// Returns (successCount, failedCount).
     /// </summary>
     private async Task<(int SuccessCount, int FailedCount)> ProcessLeadsAsync(
@@ -637,6 +638,38 @@ public class ImportService : IImportService
             await _context.LeadSources.AddAsync(defaultSource);
             await _context.SaveChangesAsync();
         }
+
+        // Pre-load all unique companies to avoid N+1 queries
+        var uniqueCompanyNames = new HashSet<string>();
+        foreach (var row in csvData)
+        {
+            var (_, _, _, _, company, _, _) = MapCsvRowToLeadFields(row, columnMapping);
+            if (!string.IsNullOrWhiteSpace(company))
+            {
+                var truncatedCompany = TruncateField(company, MaxCompanyLength);
+                if (!string.IsNullOrEmpty(truncatedCompany))
+                {
+                    uniqueCompanyNames.Add(truncatedCompany);
+                }
+            }
+        }
+
+        var companyLookup = new Dictionary<string, long>();
+        if (uniqueCompanyNames.Any())
+        {
+            var existingCompanies = await _context.Companies
+                .Where(c => uniqueCompanyNames.Contains(c.CompanyName) && c.IsDeleted != true)
+                .AsNoTracking()
+                .ToListAsync();
+
+            foreach (var company in existingCompanies)
+            {
+                companyLookup[company.CompanyName] = company.CompanyId;
+            }
+        }
+
+        var leadsToInsert = new List<Lead>();
+        var companiesToCreate = new Dictionary<string, Company>();
 
         foreach (var row in csvData)
         {
@@ -689,31 +722,33 @@ public class ImportService : IImportService
                 // Handle company reference if provided
                 if (!string.IsNullOrWhiteSpace(company))
                 {
-                    var companyEntity = await _context.Companies
-                        .FirstOrDefaultAsync(c => c.CompanyName == company && c.IsDeleted != true)
-                        ?? new Company
+                    if (companyLookup.TryGetValue(company, out var companyId))
+                    {
+                        // Company already exists, use its ID
+                        lead.CompanyId = companyId;
+                    }
+                    else if (companiesToCreate.TryGetValue(company, out var newCompany))
+                    {
+                        // Company is queued for creation, use its reference
+                        lead.CompanyId = newCompany.CompanyId;
+                    }
+                    else
+                    {
+                        // Create new company
+                        var createdCompany = new Company
                         {
                             CompanyName = company,
+                            AgencyId = agencyId,
                             CreatedAt = DateTime.UtcNow,
                             IsDeleted = false
                         };
-
-                    if (companyEntity.CompanyId == 0)
-                    {
-                        await _context.Companies.AddAsync(companyEntity);
-                        await _context.SaveChangesAsync();
+                        companiesToCreate[company] = createdCompany;
+                        lead.CompanyId = createdCompany.CompanyId; // Will be assigned after SaveChanges
                     }
-
-                    lead.CompanyId = companyEntity.CompanyId;
                 }
 
-                // Add to database
-                await _context.Leads.AddAsync(lead);
-                await _context.SaveChangesAsync();
-
+                leadsToInsert.Add(lead);
                 successCount++;
-                _logger.LogDebug("Lead imported: LeadId={LeadId}, Name={Name}", lead.LeadId,
-                    $"{firstName} {lastName}");
             }
             catch (Exception ex)
             {
@@ -721,6 +756,24 @@ public class ImportService : IImportService
                     string.Join(", ", row.Values.Take(3)));
                 failedCount++;
             }
+        }
+
+        // Batch insert new companies first
+        if (companiesToCreate.Any())
+        {
+            _context.Companies.AddRange(companiesToCreate.Values);
+            await _context.SaveChangesAsync();
+
+            _logger.LogDebug("Batch created {Count} new companies", companiesToCreate.Count);
+        }
+
+        // Batch insert all leads at once
+        if (leadsToInsert.Any())
+        {
+            _context.Leads.AddRange(leadsToInsert);
+            await _context.SaveChangesAsync();
+
+            _logger.LogDebug("Batch imported {Count} leads", leadsToInsert.Count);
         }
 
         return (successCount, failedCount);
