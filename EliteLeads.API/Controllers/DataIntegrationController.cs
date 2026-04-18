@@ -101,6 +101,12 @@ public class DataIntegrationController : ControllerBase
     public async Task<IActionResult> SaveFetchedData(long id, [FromBody] FetchPreviewDto preview)
     {
         var userId = GetCurrentUserId();
+        var agencyId = await _userService.ResolveAgencyIdAsync(userId);
+
+        var (canFetch, message) = await _rateLimitService.CanFetchAsync(agencyId, id);
+        if (!canFetch)
+            return StatusCode(429, new { success = false, message });
+
         var result = await _dataIntegrationService.SaveFetchedDataAsync(userId, id, preview.Rows);
         return Ok(new { success = true, data = result });
     }
