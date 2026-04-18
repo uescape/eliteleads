@@ -27,6 +27,12 @@ public class ImportService : IImportService
     // CSV storage directory (relative to app data folder)
     private readonly string _csvStoragePath;
 
+    // Security constants for file validation
+    private const int MaxCsvFileSizeMb = 50;
+    private const int MaxCsvFileSizeBytes = MaxCsvFileSizeMb * 1024 * 1024;
+    private const int CsvFileRetentionDays = 30;
+    private const int MaxRowsPerImport = 10_000;
+
     public ImportService(
         EliteLeadsDbContext context,
         IUserService userService,
@@ -46,6 +52,48 @@ public class ImportService : IImportService
         if (!Directory.Exists(_csvStoragePath))
         {
             Directory.CreateDirectory(_csvStoragePath);
+        }
+    }
+
+    /// <summary>
+    /// Cleans up CSV files older than the retention period to prevent disk bloat.
+    /// </summary>
+    private async Task CleanupOldCsvFilesAsync()
+    {
+        try
+        {
+            var csvDir = new DirectoryInfo(_csvStoragePath);
+            if (!csvDir.Exists) return;
+
+            var cutoffDate = DateTime.UtcNow.AddDays(-CsvFileRetentionDays);
+            var deletedCount = 0;
+
+            foreach (var file in csvDir.GetFiles("*.csv"))
+            {
+                if (file.LastWriteTimeUtc < cutoffDate)
+                {
+                    try
+                    {
+                        file.Delete();
+                        deletedCount++;
+                        _logger.LogInformation($"Deleted expired CSV file: {file.Name}");
+                    }
+                    catch (IOException ex)
+                    {
+                        _logger.LogWarning($"Failed to delete CSV file {file.Name}: {ex.Message}");
+                    }
+                }
+            }
+
+            if (deletedCount > 0)
+            {
+                _logger.LogInformation("Cleanup completed: Deleted {Count} expired CSV files", deletedCount);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during CSV cleanup");
+            // Don't throw - cleanup failure should not block imports
         }
     }
 
@@ -108,8 +156,28 @@ public class ImportService : IImportService
             throw new ArgumentException("File cannot be null or empty.");
         }
 
+        // Validate file size
+        if (file.Length > MaxCsvFileSizeBytes)
+        {
+            _logger.LogWarning("File size exceeds limit: UserId={UserId}, FileName={FileName}, Size={Size}",
+                userId, file.FileName, file.Length);
+            throw new ArgumentException($"File size exceeds {MaxCsvFileSizeMb}MB limit.", nameof(file));
+        }
+
+        // Validate file type
+        var allowedMimeTypes = new[] { "text/csv", "application/vnd.ms-excel", "text/plain" };
+        if (!allowedMimeTypes.Contains(file.ContentType))
+        {
+            _logger.LogWarning("Invalid file type: UserId={UserId}, FileName={FileName}, ContentType={ContentType}",
+                userId, file.FileName, file.ContentType);
+            throw new ArgumentException($"Invalid file type. Allowed types: {string.Join(", ", allowedMimeTypes)}", nameof(file));
+        }
+
         _logger.LogInformation("Starting CSV import: UserId={UserId}, FileName={FileName}, ColumnMapId={ColumnMapId}",
             userId, file.FileName, columnMapId);
+
+        // Cleanup old CSV files before processing
+        await CleanupOldCsvFilesAsync();
 
         using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -130,6 +198,14 @@ public class ImportService : IImportService
 
             // Parse CSV file
             var csvData = await ParseCsvFileAsync(file);
+
+            // Validate row count
+            if (csvData.Count > MaxRowsPerImport)
+            {
+                _logger.LogWarning("CSV exceeds row limit: UserId={UserId}, FileName={FileName}, RowCount={RowCount}, MaxRows={MaxRows}",
+                    userId, file.FileName, csvData.Count, MaxRowsPerImport);
+                throw new ArgumentException($"CSV exceeds {MaxRowsPerImport} rows. Current: {csvData.Count} rows.", nameof(file));
+            }
 
             // Process lead records
             var (successCount, failedCount) = await ProcessLeadsAsync(csvData, columnMapping, userId, agencyId);
