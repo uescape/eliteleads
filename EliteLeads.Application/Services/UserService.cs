@@ -174,6 +174,12 @@ public class UserService : IUserService
         return ApiResponse<List<string>>.Ok(roles);
     }
 
+    public async Task<long?> ResolveAgencyIdAsync(long userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        return user?.AgencyId;
+    }
+
     private static UserResponseDto MapToDto(ApplicationUser user, IList<string> roles)
     {
         return new UserResponseDto
