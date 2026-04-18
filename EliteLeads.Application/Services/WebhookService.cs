@@ -734,6 +734,56 @@ public class WebhookService : IWebhookService
     }
 
     /// <summary>
+    /// Retrieves a webhook by ID with ownership validation.
+    /// </summary>
+    public async Task<WebhookConfig> GetWebhookByIdAsync(long webhookId, long userId, long? agencyId)
+    {
+        // Validate input
+        if (webhookId <= 0)
+        {
+            throw new ArgumentException("WebhookId must be greater than 0.", nameof(webhookId));
+        }
+
+        if (userId <= 0)
+        {
+            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
+        }
+
+        // Get the webhook
+        var webhooks = await _webhookRepository.GetAsync(w => w.WebhookId == webhookId && w.IsDeleted != true);
+        var webhook = webhooks.FirstOrDefault();
+
+        if (webhook == null)
+        {
+            _logger.LogWarning("Webhook not found for retrieval: WebhookId={WebhookId}", webhookId);
+            throw new KeyNotFoundException($"Webhook {webhookId} not found.");
+        }
+
+        // Validate ownership: webhook must belong to requesting user
+        if (webhook.UserId != userId)
+        {
+            _logger.LogWarning(
+                "Unauthorized webhook retrieval attempt: WebhookId={WebhookId}, RequestingUserId={UserId}, ActualUserId={ActualUserId}",
+                webhookId, userId, webhook.UserId);
+            throw new UnauthorizedAccessException("User cannot access another user's webhook");
+        }
+
+        // Validate agency ownership if applicable
+        if (webhook.AgencyId.HasValue)
+        {
+            if (!agencyId.HasValue || webhook.AgencyId != agencyId)
+            {
+                _logger.LogWarning(
+                    "Unauthorized agency webhook retrieval attempt: WebhookId={WebhookId}, RequestingAgencyId={AgencyId}, ActualAgencyId={ActualAgencyId}",
+                    webhookId, agencyId, webhook.AgencyId);
+                throw new UnauthorizedAccessException("User cannot access webhook from different agency");
+            }
+        }
+
+        return webhook;
+    }
+
+    /// <summary>
     /// Maps a WebhookConfig entity to a WebhookConfigDto.
     /// </summary>
     private WebhookConfigDto MapToDto(WebhookConfig webhook)

@@ -81,4 +81,15 @@ public interface IWebhookService
     /// <param name="payload">The JSON payload to send (as string or serializable object)</param>
     /// <returns>True if the webhook was delivered successfully, false otherwise</returns>
     Task<bool> FireWebhookAsync(long webhookId, string eventType, object payload);
+
+    /// <summary>
+    /// Retrieves a webhook by ID with ownership validation.
+    /// </summary>
+    /// <param name="webhookId">The webhook ID to retrieve</param>
+    /// <param name="userId">User ID requesting (for ownership check)</param>
+    /// <param name="agencyId">Agency ID requesting (for ownership check)</param>
+    /// <returns>The WebhookConfig entity</returns>
+    /// <exception cref="KeyNotFoundException">Thrown when webhook is not found</exception>
+    /// <exception cref="UnauthorizedAccessException">Thrown when user is not authorized to access this webhook</exception>
+    Task<WebhookConfig> GetWebhookByIdAsync(long webhookId, long userId, long? agencyId);
 }

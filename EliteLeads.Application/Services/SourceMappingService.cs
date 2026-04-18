@@ -362,4 +362,221 @@ public class SourceMappingService : ISourceMappingService
             return ApiResponse<List<SourceTagDto>>.Fail("Failed to retrieve mappings.");
         }
     }
+
+    /// <summary>
+    /// Retrieves a source mapping by ID with ownership validation.
+    /// </summary>
+    public async Task<SourceMapping> GetMappingByIdAsync(long mappingId, long userId, long? agencyId)
+    {
+        // Validate input
+        if (mappingId <= 0)
+        {
+            _logger.LogWarning("Invalid mappingId for GetMappingByIdAsync: {MappingId}", mappingId);
+            throw new ArgumentException("MappingId must be greater than 0.", nameof(mappingId));
+        }
+
+        if (userId <= 0)
+        {
+            _logger.LogWarning("Invalid userId for GetMappingByIdAsync: {UserId}", userId);
+            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
+        }
+
+        try
+        {
+            // Get the mapping
+            var mappings = await _repository.GetAsync(m =>
+                m.MappingId == mappingId &&
+                m.UserId == userId &&
+                m.IsDeleted != true);
+
+            var mapping = mappings.FirstOrDefault();
+
+            if (mapping == null)
+            {
+                _logger.LogWarning("Mapping not found for retrieval: MappingId={MappingId}", mappingId);
+                throw new KeyNotFoundException($"Mapping {mappingId} not found.");
+            }
+
+            // Validate agency ownership if applicable
+            if (agencyId.HasValue && mapping.AgencyId != agencyId)
+            {
+                _logger.LogWarning(
+                    "Unauthorized agency mapping retrieval attempt: MappingId={MappingId}, RequestingAgencyId={AgencyId}, ActualAgencyId={ActualAgencyId}",
+                    mappingId, agencyId, mapping.AgencyId);
+                throw new UnauthorizedAccessException("User is not authorized to access this mapping.");
+            }
+
+            return mapping;
+        }
+        catch (KeyNotFoundException)
+        {
+            throw;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving mapping: MappingId={MappingId}", mappingId);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Creates or updates a generic source mapping.
+    /// </summary>
+    public async Task<SourceMapping> UpsertMappingAsync(long? agencyId, long userId, long? mappingId, string mappingType, string name, long? targetId, string configJson)
+    {
+        // Validate input
+        if (userId <= 0)
+        {
+            _logger.LogWarning("Invalid userId for UpsertMappingAsync: {UserId}", userId);
+            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
+        }
+
+        if (string.IsNullOrWhiteSpace(mappingType))
+        {
+            _logger.LogWarning("Invalid mappingType for UpsertMappingAsync: mappingType is null or empty");
+            throw new ArgumentException("MappingType cannot be null or empty.", nameof(mappingType));
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _logger.LogWarning("Invalid name for UpsertMappingAsync: name is null or empty");
+            throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+        }
+
+        try
+        {
+            SourceMapping mapping;
+
+            if (mappingId.HasValue && mappingId.Value > 0)
+            {
+                // Update existing
+                mapping = await GetMappingByIdAsync(mappingId.Value, userId, agencyId);
+
+                mapping.Name = name;
+                mapping.MappingType = mappingType;
+                mapping.ConfigJson = configJson;
+                mapping.TargetId = targetId;
+                mapping.UpdatedAt = DateTime.UtcNow;
+
+                _repository.Update(mapping);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation(
+                    "Source mapping updated: MappingId={MappingId}, MappingType={MappingType}, Name={Name}, UserId={UserId}",
+                    mapping.MappingId, mappingType, name, userId);
+            }
+            else
+            {
+                // Create new
+                mapping = new SourceMapping
+                {
+                    AgencyId = agencyId,
+                    UserId = userId,
+                    MappingType = mappingType,
+                    Name = name,
+                    TargetId = targetId,
+                    ConfigJson = configJson,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                    IsDeleted = false
+                };
+
+                await _repository.AddAsync(mapping);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation(
+                    "Source mapping created: MappingId={MappingId}, MappingType={MappingType}, Name={Name}, UserId={UserId}",
+                    mapping.MappingId, mappingType, name, userId);
+            }
+
+            return mapping;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error upserting source mapping: MappingType={MappingType}, Name={Name}, UserId={UserId}",
+                mappingType, name, userId);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Soft-deletes a source mapping with ownership validation.
+    /// </summary>
+    public async Task DeleteMappingAsync(long mappingId, long userId, long? agencyId)
+    {
+        // Validate input
+        if (mappingId <= 0)
+        {
+            _logger.LogWarning("Invalid mappingId for DeleteMappingAsync: {MappingId}", mappingId);
+            throw new ArgumentException("MappingId must be greater than 0.", nameof(mappingId));
+        }
+
+        if (userId <= 0)
+        {
+            _logger.LogWarning("Invalid userId for DeleteMappingAsync: {UserId}", userId);
+            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
+        }
+
+        try
+        {
+            // Get and validate mapping
+            var mapping = await GetMappingByIdAsync(mappingId, userId, agencyId);
+
+            // Soft delete
+            mapping.IsDeleted = true;
+            _repository.Update(mapping);
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Source mapping deleted: MappingId={MappingId}, UserId={UserId}",
+                mappingId, userId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting source mapping: MappingId={MappingId}, UserId={UserId}",
+                mappingId, userId);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Retrieves the first active source mapping by target ID and mapping type.
+    /// Used for API connector mappings.
+    /// </summary>
+    public async Task<SourceMapping?> GetMappingByTargetAndTypeAsync(long targetId, string mappingType)
+    {
+        // Validate input
+        if (targetId <= 0)
+        {
+            _logger.LogWarning("Invalid targetId for GetMappingByTargetAndTypeAsync: {TargetId}", targetId);
+            throw new ArgumentException("TargetId must be greater than 0.", nameof(targetId));
+        }
+
+        if (string.IsNullOrWhiteSpace(mappingType))
+        {
+            _logger.LogWarning("Invalid mappingType for GetMappingByTargetAndTypeAsync: mappingType is null or empty");
+            throw new ArgumentException("MappingType cannot be null or empty.", nameof(mappingType));
+        }
+
+        try
+        {
+            // Get mapping by target and type
+            var mappings = await _repository.GetAsync(m =>
+                m.TargetId == targetId &&
+                m.MappingType == mappingType &&
+                m.IsDeleted != true);
+
+            return mappings.FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving mapping by target and type: TargetId={TargetId}, MappingType={MappingType}",
+                targetId, mappingType);
+            throw;
+        }
+    }
 }

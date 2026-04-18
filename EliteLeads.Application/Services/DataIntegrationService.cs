@@ -30,6 +30,7 @@ public class DataIntegrationService : IDataIntegrationService
     private readonly IEncryptionService _encryptionService;
     private readonly IRepository<Lead> _leadRepository;
     private readonly IRepository<Agency> _agencyRepository;
+    private readonly IRepository<ApiConnector> _apiConnectorRepository;
     private readonly ILogger<DataIntegrationService> _logger;
 
     private const int DefaultHttpTimeoutSeconds = 30;
@@ -48,6 +49,7 @@ public class DataIntegrationService : IDataIntegrationService
         IEncryptionService encryptionService,
         IRepository<Lead> leadRepository,
         IRepository<Agency> agencyRepository,
+        IRepository<ApiConnector> apiConnectorRepository,
         ILogger<DataIntegrationService> logger)
     {
         _apiKeyService = apiKeyService ?? throw new ArgumentNullException(nameof(apiKeyService));
@@ -61,6 +63,7 @@ public class DataIntegrationService : IDataIntegrationService
         _encryptionService = encryptionService ?? throw new ArgumentNullException(nameof(encryptionService));
         _leadRepository = leadRepository ?? throw new ArgumentNullException(nameof(leadRepository));
         _agencyRepository = agencyRepository ?? throw new ArgumentNullException(nameof(agencyRepository));
+        _apiConnectorRepository = apiConnectorRepository ?? throw new ArgumentNullException(nameof(apiConnectorRepository));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -531,15 +534,7 @@ public class DataIntegrationService : IDataIntegrationService
         var agencyId = await ResolveAgencyIdAsync(userId);
 
         // Retrieve webhook to validate ownership and get URL
-        var webhooks = await _context.WebhookConfigs
-            .Where(w => w.WebhookConfigId == webhookId && w.UserId == userId && w.IsDeleted != true)
-            .ToListAsync();
-
-        var webhook = EnsureNotEmpty(webhooks, "Webhook not found or user is not authorized to access it.");
-        if (agencyId.HasValue && webhook.AgencyId != agencyId)
-        {
-            throw new UnauthorizedAccessException("User is not authorized to test this webhook.");
-        }
+        var webhook = await _webhookService.GetWebhookByIdAsync(webhookId, userId, agencyId);
 
         // Send test payload
         var testPayload = new { test = true, timestamp = DateTime.UtcNow };
@@ -631,49 +626,8 @@ public class DataIntegrationService : IDataIntegrationService
             throw new ArgumentException("MappingType cannot be null or empty.", nameof(dto.MappingType));
         }
 
-        SourceMapping mapping;
-
-        if (dto.MappingId.HasValue && dto.MappingId.Value > 0)
-        {
-            // Update existing
-            var mappings = await _context.SourceMappings
-                .Where(m => m.MappingId == dto.MappingId.Value && m.UserId == userId && m.IsDeleted != true)
-                .ToListAsync();
-
-            mapping = EnsureNotEmpty(mappings, "Source mapping not found or user is not authorized to access it.");
-            if (agencyId.HasValue && mapping.AgencyId != agencyId)
-            {
-                throw new UnauthorizedAccessException("User is not authorized to update this mapping.");
-            }
-
-            mapping.Name = dto.Name;
-            mapping.MappingType = dto.MappingType;
-            mapping.ConfigJson = dto.ConfigJson;
-            mapping.TargetId = dto.TargetId;
-            mapping.UpdatedAt = DateTime.UtcNow;
-
-            _context.SourceMappings.Update(mapping);
-        }
-        else
-        {
-            // Create new
-            mapping = new SourceMapping
-            {
-                AgencyId = agencyId,
-                UserId = userId,
-                MappingType = dto.MappingType,
-                Name = dto.Name,
-                TargetId = dto.TargetId,
-                ConfigJson = dto.ConfigJson,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-                IsDeleted = false
-            };
-
-            _context.SourceMappings.Add(mapping);
-        }
-
-        await _context.SaveChangesAsync();
+        var mapping = await _sourceMappingService.UpsertMappingAsync(
+            agencyId, userId, dto.MappingId, dto.MappingType, dto.Name, dto.TargetId, dto.ConfigJson);
 
         return new SourceMappingDto
         {
@@ -689,20 +643,7 @@ public class DataIntegrationService : IDataIntegrationService
     public async Task DeleteSourceMappingAsync(long userId, long mappingId)
     {
         var agencyId = await ResolveAgencyIdAsync(userId);
-
-        var mappings = await _context.SourceMappings
-            .Where(m => m.MappingId == mappingId && m.UserId == userId && m.IsDeleted != true)
-            .ToListAsync();
-
-        var mapping = EnsureNotEmpty(mappings, "Source mapping not found or user is not authorized to access it.");
-        if (agencyId.HasValue && mapping.AgencyId != agencyId)
-        {
-            throw new UnauthorizedAccessException("User is not authorized to delete this mapping.");
-        }
-
-        mapping.IsDeleted = true;
-        _context.SourceMappings.Update(mapping);
-        await _context.SaveChangesAsync();
+        await _sourceMappingService.DeleteMappingAsync(mappingId, userId, agencyId);
     }
 
     // ============ API CONNECTOR METHODS ============
@@ -711,9 +652,11 @@ public class DataIntegrationService : IDataIntegrationService
     {
         var agencyId = await ResolveAgencyIdAsync(userId);
 
-        var connectors = await _context.ApiConnectors
-            .Where(c => c.UserId == userId && (!agencyId.HasValue || c.AgencyId == agencyId) && c.IsDeleted != true)
-            .ToListAsync();
+        var predicate = agencyId.HasValue && agencyId.Value > 0
+            ? (System.Linq.Expressions.Expression<Func<ApiConnector, bool>>)(c => c.UserId == userId && c.AgencyId == agencyId && c.IsDeleted != true)
+            : (c => c.UserId == userId && c.AgencyId == null && c.IsDeleted != true);
+
+        var connectors = await _apiConnectorRepository.GetAsync(predicate);
 
         return connectors.Select(c => new ApiConnectorDto
         {
@@ -757,7 +700,7 @@ public class DataIntegrationService : IDataIntegrationService
             IsDeleted = false
         };
 
-        _context.ApiConnectors.Add(connector);
+        await _apiConnectorRepository.AddAsync(connector);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation(
@@ -783,9 +726,7 @@ public class DataIntegrationService : IDataIntegrationService
 
         ValidateApiConnectorDto(dto);
 
-        var connectors = await _context.ApiConnectors
-            .Where(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
-            .ToListAsync();
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
         var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
@@ -808,7 +749,7 @@ public class DataIntegrationService : IDataIntegrationService
             connector.CredentialEncrypted = _encryptionService.Encrypt(dto.CredentialValue);
         }
 
-        _context.ApiConnectors.Update(connector);
+        _apiConnectorRepository.Update(connector);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation(
@@ -832,9 +773,7 @@ public class DataIntegrationService : IDataIntegrationService
     {
         var agencyId = await ResolveAgencyIdAsync(userId);
 
-        var connectors = await _context.ApiConnectors
-            .Where(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
-            .ToListAsync();
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
         var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
@@ -843,7 +782,7 @@ public class DataIntegrationService : IDataIntegrationService
         }
 
         connector.IsDeleted = true;
-        _context.ApiConnectors.Update(connector);
+        _apiConnectorRepository.Update(connector);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("API connector deleted: ConnectorId={ConnectorId}, UserId={UserId}", connectorId, userId);
@@ -920,9 +859,7 @@ public class DataIntegrationService : IDataIntegrationService
         var agencyId = await ResolveAgencyIdAsync(userId);
 
         // Verify connector ownership
-        var connectors = await _context.ApiConnectors
-            .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
-            .ToListAsync();
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
         var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
@@ -930,17 +867,14 @@ public class DataIntegrationService : IDataIntegrationService
             throw new UnauthorizedAccessException("User is not authorized to access this connector.");
         }
 
-        // Get mapping using SourceMapping (MappingType="ApiConnector")
-        var mappings = await _context.SourceMappings
-            .Where(m => m.TargetId == connectorId && m.MappingType == "ApiConnector" && m.IsDeleted != true)
-            .ToListAsync();
+        // Get mapping using SourceMapping service
+        var mapping = await _sourceMappingService.GetMappingByTargetAndTypeAsync(connectorId, "ApiConnector");
 
-        if (mappings.Count == 0)
+        if (mapping == null)
         {
             return null;
         }
 
-        var mapping = mappings[0];
         var mappingDict = JsonSerializer.Deserialize<Dictionary<string, string>>(mapping.ConfigJson)
             ?? new Dictionary<string, string>();
 
@@ -962,11 +896,9 @@ public class DataIntegrationService : IDataIntegrationService
         }
 
         // Verify connector ownership
-        var connectors = await _context.ApiConnectors
-            .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
-            .ToListAsync();
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
-        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access this connector.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to update this connector.");
@@ -974,40 +906,23 @@ public class DataIntegrationService : IDataIntegrationService
 
         var configJson = JsonSerializer.Serialize(dto.MappingJson);
 
-        // Check if mapping exists using SourceMapping (MappingType="ApiConnector")
-        var mappings = await _context.SourceMappings
-            .Where(m => m.TargetId == connectorId && m.MappingType == "ApiConnector" && m.IsDeleted != true)
-            .ToListAsync();
+        // Check if mapping exists
+        var existingMapping = await _sourceMappingService.GetMappingByTargetAndTypeAsync(connectorId, "ApiConnector");
 
         SourceMapping mapping;
 
-        if (mappings.Count > 0)
+        if (existingMapping != null)
         {
-            // Update existing
-            mapping = mappings[0];
-            mapping.ConfigJson = configJson;
-            mapping.UpdatedAt = DateTime.UtcNow;
-            _context.SourceMappings.Update(mapping);
+            // Update existing using service
+            mapping = await _sourceMappingService.UpsertMappingAsync(
+                agencyId, userId, existingMapping.MappingId, "ApiConnector", $"Connector_{connectorId}_Mapping", connectorId, configJson);
         }
         else
         {
-            // Create new
-            mapping = new SourceMapping
-            {
-                AgencyId = agencyId,
-                UserId = userId,
-                MappingType = "ApiConnector",
-                Name = $"Connector_{connectorId}_Mapping",
-                TargetId = connectorId,
-                ConfigJson = configJson,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-                IsDeleted = false
-            };
-            _context.SourceMappings.Add(mapping);
+            // Create new using service
+            mapping = await _sourceMappingService.UpsertMappingAsync(
+                agencyId, userId, null, "ApiConnector", $"Connector_{connectorId}_Mapping", connectorId, configJson);
         }
-
-        await _context.SaveChangesAsync();
 
         return new ApiConnectorMappingDto
         {
@@ -1022,9 +937,7 @@ public class DataIntegrationService : IDataIntegrationService
         var agencyId = await ResolveAgencyIdAsync(userId);
 
         // Load connector
-        var connectors = await _context.ApiConnectors
-            .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
-            .ToListAsync();
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
         var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
@@ -1032,15 +945,13 @@ public class DataIntegrationService : IDataIntegrationService
             throw new UnauthorizedAccessException("User is not authorized to access this connector.");
         }
 
-        // Load mapping using SourceMapping
-        var mappings = await _context.SourceMappings
-            .Where(m => m.TargetId == connectorId && m.MappingType == "ApiConnector" && m.IsDeleted != true)
-            .ToListAsync();
+        // Load mapping using SourceMapping service
+        var mapping = await _sourceMappingService.GetMappingByTargetAndTypeAsync(connectorId, "ApiConnector");
 
         Dictionary<string, string>? fieldMapping = null;
-        if (mappings.Count > 0)
+        if (mapping != null)
         {
-            fieldMapping = JsonSerializer.Deserialize<Dictionary<string, string>>(mappings[0].ConfigJson);
+            fieldMapping = JsonSerializer.Deserialize<Dictionary<string, string>>(mapping.ConfigJson);
         }
 
         try
@@ -1089,9 +1000,7 @@ public class DataIntegrationService : IDataIntegrationService
         }
 
         // Verify connector ownership
-        var connectors = await _context.ApiConnectors
-            .Where(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true)
-            .ToListAsync();
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
         var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
