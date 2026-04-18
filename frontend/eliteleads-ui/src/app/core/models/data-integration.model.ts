@@ -147,12 +147,6 @@ export interface TransformedLeadDto {
   sourceLabel?: string;
 }
 
-export interface FetchResultDto {
-  totalRows: number;
-  succeeded: number;
-  failed: number;
-}
-
 export interface FetchQuotaDto {
   dailyUsed: number;
   dailyLimit: number;
