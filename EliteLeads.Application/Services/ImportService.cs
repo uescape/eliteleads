@@ -1,0 +1,686 @@
+using CsvHelper;
+using CsvHelper.Configuration;
+using EliteLeads.Application.DTOs;
+using EliteLeads.Application.Interfaces;
+using EliteLeads.Domain.Entities;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace EliteLeads.Application.Services;
+
+/// <summary>
+/// Service for managing CSV import operations, column mapping, and import history.
+/// Supports retrying failed imports and tracking detailed import metrics.
+/// </summary>
+public class ImportService : IImportService
+{
+    private readonly EliteLeadsDbContext _context;
+    private readonly IUserService _userService;
+    private readonly ISourceMappingService _sourceMappingService;
+    private readonly ILogger<ImportService> _logger;
+
+    // CSV storage directory (relative to app data folder)
+    private readonly string _csvStoragePath;
+
+    public ImportService(
+        EliteLeadsDbContext context,
+        IUserService userService,
+        ISourceMappingService sourceMappingService,
+        ILogger<ImportService> logger)
+    {
+        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _userService = userService ?? throw new ArgumentNullException(nameof(userService));
+        _sourceMappingService = sourceMappingService ?? throw new ArgumentNullException(nameof(sourceMappingService));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+        // Set CSV storage path
+        var dataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "imports");
+        _csvStoragePath = dataDir;
+
+        // Ensure directory exists
+        if (!Directory.Exists(_csvStoragePath))
+        {
+            Directory.CreateDirectory(_csvStoragePath);
+        }
+    }
+
+    /// <summary>
+    /// Retrieves the import history for the specified user with pagination.
+    /// </summary>
+    public async Task<PagedResult<ImportLogDto>> GetImportHistoryAsync(long userId, int page, int pageSize)
+    {
+        _logger.LogInformation("Retrieving import history for UserId={UserId}, Page={Page}, PageSize={PageSize}", userId, page, pageSize);
+
+        try
+        {
+            // Query import logs for the user
+            var query = _context.ImportLogs
+                .Where(i => i.UserId == userId && i.IsDeleted != true)
+                .OrderByDescending(i => i.ImportTime)
+                .AsNoTracking();
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(i => new ImportLogDto
+                {
+                    ImportId = i.ImportId,
+                    FileName = i.FileName ?? "Unknown",
+                    ImportTime = i.ImportTime ?? DateTime.UtcNow,
+                    TotalRecords = i.TotalRecords ?? 0,
+                    FailedRecords = i.FailedRecords ?? 0
+                })
+                .ToListAsync();
+
+            var result = new PagedResult<ImportLogDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            };
+
+            _logger.LogInformation("Import history retrieved: Count={Count}, Total={Total}", items.Count, totalCount);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving import history for UserId={UserId}", userId);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Imports leads from a CSV file with optional column mapping.
+    /// </summary>
+    public async Task<ImportResultDto> ImportCsvAsync(long userId, IFormFile file, long? columnMapId)
+    {
+        if (file == null || file.Length == 0)
+        {
+            _logger.LogWarning("Invalid file provided for ImportCsvAsync: UserId={UserId}", userId);
+            throw new ArgumentException("File cannot be null or empty.");
+        }
+
+        _logger.LogInformation("Starting CSV import: UserId={UserId}, FileName={FileName}, ColumnMapId={ColumnMapId}",
+            userId, file.FileName, columnMapId);
+
+        using var transaction = await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            // Get user to verify exists and get agency ID
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null)
+            {
+                _logger.LogWarning("User not found for import: UserId={UserId}", userId);
+                throw new KeyNotFoundException("User not found.");
+            }
+
+            var agencyId = user.AgencyId;
+
+            // Load column mapping if provided
+            var columnMapping = await LoadColumnMappingAsync(columnMapId, agencyId);
+
+            // Parse CSV file
+            var csvData = await ParseCsvFileAsync(file);
+
+            // Process lead records
+            var (successCount, failedCount) = await ProcessLeadsAsync(csvData, columnMapping, userId, agencyId);
+
+            // Create import log entry
+            var importLog = new ImportLog
+            {
+                UserId = userId,
+                AgencyId = agencyId,
+                FileName = file.FileName,
+                ImportTime = DateTime.UtcNow,
+                ImportType = "CSV",
+                TotalRecords = csvData.Count,
+                SuccessfulRecords = successCount,
+                FailedRecords = failedCount,
+                ColumnMapId = columnMapId,
+                FilePath = await SaveCsvFileAsync(file, userId),
+                IsDeleted = false,
+                Status = failedCount == 0 ? "Success" : "PartialSuccess"
+            };
+
+            await _context.ImportLogs.AddAsync(importLog);
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            _logger.LogInformation("CSV import completed: ImportId={ImportId}, Success={Success}, Failed={Failed}",
+                importLog.ImportId, successCount, failedCount);
+
+            return new ImportResultDto
+            {
+                TotalRows = csvData.Count,
+                Succeeded = successCount,
+                Failed = failedCount,
+                ImportId = importLog.ImportId
+            };
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Error during CSV import: UserId={UserId}, FileName={FileName}",
+                userId, file.FileName);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Retries a previously failed import using the original file.
+    /// </summary>
+    public async Task<ImportResultDto> RetryImportAsync(long userId, long importId)
+    {
+        _logger.LogInformation("Retrying import: UserId={UserId}, ImportId={ImportId}", userId, importId);
+
+        using var transaction = await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            // Load original import log
+            var originalImport = await _context.ImportLogs
+                .FirstOrDefaultAsync(i => i.ImportId == importId && i.IsDeleted != true);
+
+            if (originalImport == null)
+            {
+                _logger.LogWarning("Import not found for retry: ImportId={ImportId}", importId);
+                throw new KeyNotFoundException("Import not found.");
+            }
+
+            // Verify ownership
+            if (originalImport.UserId != userId)
+            {
+                _logger.LogWarning("User not authorized to retry import: UserId={UserId}, ImportId={ImportId}",
+                    userId, importId);
+                throw new UnauthorizedAccessException("User is not authorized to retry this import.");
+            }
+
+            // Read CSV file from storage
+            if (string.IsNullOrWhiteSpace(originalImport.FilePath) || !File.Exists(originalImport.FilePath))
+            {
+                _logger.LogWarning("Original CSV file not found for retry: FilePath={FilePath}, ImportId={ImportId}",
+                    originalImport.FilePath, importId);
+                throw new FileNotFoundException("Original CSV file not found.");
+            }
+
+            // Load column mapping
+            var columnMapping = await LoadColumnMappingAsync(originalImport.ColumnMapId, originalImport.AgencyId);
+
+            // Parse CSV from stored file
+            var csvData = await ParseCsvFileFromPathAsync(originalImport.FilePath);
+
+            // Process lead records
+            var (successCount, failedCount) = await ProcessLeadsAsync(
+                csvData, columnMapping, userId, originalImport.AgencyId);
+
+            // Create new import log entry for the retry
+            var retryImport = new ImportLog
+            {
+                UserId = userId,
+                AgencyId = originalImport.AgencyId,
+                FileName = $"{originalImport.FileName} (Retry)",
+                ImportTime = DateTime.UtcNow,
+                ImportType = "CSV",
+                TotalRecords = csvData.Count,
+                SuccessfulRecords = successCount,
+                FailedRecords = failedCount,
+                ColumnMapId = originalImport.ColumnMapId,
+                FilePath = originalImport.FilePath,
+                IsDeleted = false,
+                Status = failedCount == 0 ? "Success" : "PartialSuccess"
+            };
+
+            await _context.ImportLogs.AddAsync(retryImport);
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            _logger.LogInformation("Import retry completed: OriginalImportId={OriginalId}, RetryImportId={RetryId}, Success={Success}, Failed={Failed}",
+                importId, retryImport.ImportId, successCount, failedCount);
+
+            return new ImportResultDto
+            {
+                TotalRows = csvData.Count,
+                Succeeded = successCount,
+                Failed = failedCount,
+                ImportId = retryImport.ImportId
+            };
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Error during retry import: UserId={UserId}, ImportId={ImportId}",
+                userId, importId);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Loads column mapping from SourceMapping if available.
+    /// </summary>
+    private async Task<Dictionary<string, string>?> LoadColumnMappingAsync(long? columnMapId, long? agencyId)
+    {
+        if (!columnMapId.HasValue || columnMapId.Value <= 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            var mapping = await _context.SourceMappings
+                .FirstOrDefaultAsync(m => m.MappingId == columnMapId.Value &&
+                    m.MappingType == "CsvProfile" &&
+                    m.IsDeleted != true &&
+                    (!agencyId.HasValue || m.AgencyId == agencyId));
+
+            if (mapping == null)
+            {
+                _logger.LogWarning("Column mapping not found: MappingId={MappingId}", columnMapId);
+                return null;
+            }
+
+            var columnMap = JsonSerializer.Deserialize<Dictionary<string, string>>(mapping.ConfigJson)
+                ?? new Dictionary<string, string>();
+
+            _logger.LogInformation("Column mapping loaded: MappingId={MappingId}, MappingCount={Count}",
+                columnMapId, columnMap.Count);
+
+            return columnMap;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error loading column mapping: MappingId={MappingId}", columnMapId);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Parses CSV file and returns list of dictionaries (column name -> value).
+    /// </summary>
+    private async Task<List<Dictionary<string, object>>> ParseCsvFileAsync(IFormFile file)
+    {
+        var result = new List<Dictionary<string, object>>();
+
+        try
+        {
+            using var stream = file.OpenReadStream();
+            using var reader = new StreamReader(stream);
+            using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
+
+            // Read header
+            await csv.ReadAsync();
+            var headers = csv.HeaderRecord ?? Array.Empty<string>();
+
+            if (headers.Length == 0)
+            {
+                _logger.LogWarning("CSV file has no headers: FileName={FileName}", file.FileName);
+                throw new ArgumentException("CSV file must contain headers.");
+            }
+
+            // Read data rows
+            while (await csv.ReadAsync())
+            {
+                var row = new Dictionary<string, object>();
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    var header = headers[i]?.Trim() ?? $"Column{i}";
+                    var value = csv.GetField(i) ?? string.Empty;
+                    row[header] = value;
+                }
+
+                // Skip empty rows
+                if (row.Values.Any(v => !string.IsNullOrWhiteSpace(v.ToString())))
+                {
+                    result.Add(row);
+                }
+            }
+
+            _logger.LogInformation("CSV parsed successfully: FileName={FileName}, RowCount={RowCount}",
+                file.FileName, result.Count);
+
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error parsing CSV file: FileName={FileName}", file.FileName);
+            throw new ArgumentException("Failed to parse CSV file.", ex);
+        }
+    }
+
+    /// <summary>
+    /// Parses CSV file from file path (for retry operations).
+    /// </summary>
+    private async Task<List<Dictionary<string, object>>> ParseCsvFileFromPathAsync(string filePath)
+    {
+        var result = new List<Dictionary<string, object>>();
+
+        try
+        {
+            using var reader = new StreamReader(filePath);
+            using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
+
+            // Read header
+            await csv.ReadAsync();
+            var headers = csv.HeaderRecord ?? Array.Empty<string>();
+
+            if (headers.Length == 0)
+            {
+                _logger.LogWarning("CSV file has no headers: FilePath={FilePath}", filePath);
+                throw new ArgumentException("CSV file must contain headers.");
+            }
+
+            // Read data rows
+            while (await csv.ReadAsync())
+            {
+                var row = new Dictionary<string, object>();
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    var header = headers[i]?.Trim() ?? $"Column{i}";
+                    var value = csv.GetField(i) ?? string.Empty;
+                    row[header] = value;
+                }
+
+                // Skip empty rows
+                if (row.Values.Any(v => !string.IsNullOrWhiteSpace(v.ToString())))
+                {
+                    result.Add(row);
+                }
+            }
+
+            _logger.LogInformation("CSV parsed from file: FilePath={FilePath}, RowCount={RowCount}",
+                filePath, result.Count);
+
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error parsing CSV from file: FilePath={FilePath}", filePath);
+            throw new ArgumentException("Failed to parse CSV file.", ex);
+        }
+    }
+
+    /// <summary>
+    /// Processes lead records and inserts them into the database.
+    /// Returns (successCount, failedCount).
+    /// </summary>
+    private async Task<(int SuccessCount, int FailedCount)> ProcessLeadsAsync(
+        List<Dictionary<string, object>> csvData,
+        Dictionary<string, string>? columnMapping,
+        long userId,
+        long? agencyId)
+    {
+        int successCount = 0;
+        int failedCount = 0;
+
+        // Get or create default LeadSource
+        var defaultSource = await _context.LeadSources
+            .FirstOrDefaultAsync(s => s.SourceName == "CSV Import")
+            ?? new LeadSource
+            {
+                SourceName = "CSV Import",
+                CreatedAt = DateTime.UtcNow
+            };
+
+        if (defaultSource.SourceId == 0)
+        {
+            await _context.LeadSources.AddAsync(defaultSource);
+            await _context.SaveChangesAsync();
+        }
+
+        foreach (var row in csvData)
+        {
+            try
+            {
+                // Map CSV columns to lead fields
+                var (firstName, lastName, phone, email, company, notes, sourceLabel) =
+                    MapCsvRowToLeadFields(row, columnMapping);
+
+                // Validate required fields
+                if (!ValidateLeadData(firstName, lastName, email, phone))
+                {
+                    _logger.LogWarning("Invalid lead data (missing required fields): Row={Row}",
+                        string.Join(", ", row.Keys));
+                    failedCount++;
+                    continue;
+                }
+
+                // Validate email format
+                if (!string.IsNullOrWhiteSpace(email) && !IsValidEmail(email))
+                {
+                    _logger.LogWarning("Invalid email format: Email={Email}", email);
+                    failedCount++;
+                    continue;
+                }
+
+                // Truncate long fields
+                firstName = TruncateField(firstName, 100);
+                lastName = TruncateField(lastName, 100);
+                phone = TruncateField(phone, 20);
+                email = TruncateField(email, 255);
+                company = TruncateField(company, 255);
+                notes = TruncateField(notes, 1000);
+
+                // Create lead entity
+                var lead = new Lead
+                {
+                    UserId = userId,
+                    AgencyId = agencyId,
+                    FirstName = firstName,
+                    LastName = lastName,
+                    Phone = phone,
+                    Email = email,
+                    SourceId = defaultSource.SourceId,
+                    Notes = notes,
+                    CreatedAt = DateTime.UtcNow,
+                    IsDeleted = false
+                };
+
+                // Handle company reference if provided
+                if (!string.IsNullOrWhiteSpace(company))
+                {
+                    var companyEntity = await _context.Companies
+                        .FirstOrDefaultAsync(c => c.CompanyName == company && c.IsDeleted != true)
+                        ?? new Company
+                        {
+                            CompanyName = company,
+                            CreatedAt = DateTime.UtcNow,
+                            IsDeleted = false
+                        };
+
+                    if (companyEntity.CompanyId == 0)
+                    {
+                        await _context.Companies.AddAsync(companyEntity);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    lead.CompanyId = companyEntity.CompanyId;
+                }
+
+                // Add to database
+                await _context.Leads.AddAsync(lead);
+                await _context.SaveChangesAsync();
+
+                successCount++;
+                _logger.LogDebug("Lead imported: LeadId={LeadId}, Name={Name}", lead.LeadId,
+                    $"{firstName} {lastName}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error processing lead row: Row={Row}",
+                    string.Join(", ", row.Values.Take(3)));
+                failedCount++;
+            }
+        }
+
+        return (successCount, failedCount);
+    }
+
+    /// <summary>
+    /// Maps CSV row to lead fields using the provided column mapping or auto-detection.
+    /// </summary>
+    private (string? FirstName, string? LastName, string? Phone, string? Email, string? Company, string? Notes, string? SourceLabel)
+        MapCsvRowToLeadFields(
+            Dictionary<string, object> row,
+            Dictionary<string, string>? columnMapping)
+    {
+        string? firstName = null;
+        string? lastName = null;
+        string? phone = null;
+        string? email = null;
+        string? company = null;
+        string? notes = null;
+        string? sourceLabel = null;
+
+        if (columnMapping != null && columnMapping.Count > 0)
+        {
+            // Use provided mapping
+            foreach (var (leadField, csvColumn) in columnMapping)
+            {
+                // Find matching column (case-insensitive)
+                var matchingKey = row.Keys.FirstOrDefault(k =>
+                    k.Equals(csvColumn, StringComparison.OrdinalIgnoreCase));
+
+                if (matchingKey != null)
+                {
+                    var value = row[matchingKey]?.ToString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(value))
+                    {
+                        switch (leadField.ToLower())
+                        {
+                            case "firstname": firstName = value; break;
+                            case "lastname": lastName = value; break;
+                            case "phone": phone = value; break;
+                            case "email": email = value; break;
+                            case "company": company = value; break;
+                            case "notes": notes = value; break;
+                            case "sourcelabel": sourceLabel = value; break;
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            // Auto-detect columns
+            DetectAndMapColumns(row, ref firstName, ref lastName, ref phone, ref email, ref company, ref notes, ref sourceLabel);
+        }
+
+        return (firstName, lastName, phone, email, company, notes, sourceLabel);
+    }
+
+    /// <summary>
+    /// Auto-detects CSV columns and maps them to lead fields.
+    /// </summary>
+    private void DetectAndMapColumns(
+        Dictionary<string, object> row,
+        ref string? firstName,
+        ref string? lastName,
+        ref string? phone,
+        ref string? email,
+        ref string? company,
+        ref string? notes,
+        ref string? sourceLabel)
+    {
+        foreach (var (key, value) in row)
+        {
+            var normalizedKey = key.ToLower().Replace(" ", "").Replace("_", "");
+            var stringValue = value?.ToString()?.Trim();
+
+            if (string.IsNullOrWhiteSpace(stringValue))
+                continue;
+
+            if (normalizedKey.Contains("firstname") || normalizedKey == "first")
+                firstName = stringValue;
+            else if (normalizedKey.Contains("lastname") || normalizedKey == "last")
+                lastName = stringValue;
+            else if (normalizedKey.Contains("phone") || normalizedKey.Contains("mobile") || normalizedKey.Contains("tel"))
+                phone = stringValue;
+            else if (normalizedKey.Contains("email") || normalizedKey.Contains("mail"))
+                email = stringValue;
+            else if (normalizedKey.Contains("company") || normalizedKey.Contains("organization") || normalizedKey.Contains("org"))
+                company = stringValue;
+            else if (normalizedKey.Contains("notes") || normalizedKey.Contains("comment") || normalizedKey.Contains("description"))
+                notes = stringValue;
+            else if (normalizedKey.Contains("source") || normalizedKey.Contains("label"))
+                sourceLabel = stringValue;
+        }
+    }
+
+    /// <summary>
+    /// Validates that a lead has at least one of the required fields.
+    /// </summary>
+    private bool ValidateLeadData(string? firstName, string? lastName, string? email, string? phone)
+    {
+        return !string.IsNullOrWhiteSpace(firstName) ||
+               !string.IsNullOrWhiteSpace(lastName) ||
+               !string.IsNullOrWhiteSpace(email) ||
+               !string.IsNullOrWhiteSpace(phone);
+    }
+
+    /// <summary>
+    /// Validates email format using a simple regex.
+    /// </summary>
+    private bool IsValidEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return true; // Email is optional
+
+        try
+        {
+            var pattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+            return Regex.IsMatch(email, pattern);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Truncates a field to the specified maximum length.
+    /// </summary>
+    private string? TruncateField(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        return value.Length > maxLength ? value.Substring(0, maxLength) : value;
+    }
+
+    /// <summary>
+    /// Saves CSV file to disk for future retry operations.
+    /// </summary>
+    private async Task<string> SaveCsvFileAsync(IFormFile file, long userId)
+    {
+        try
+        {
+            // Create unique filename
+            var filename = $"{userId}_{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}.csv";
+            var filePath = Path.Combine(_csvStoragePath, filename);
+
+            // Save file
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            _logger.LogInformation("CSV file saved: FilePath={FilePath}", filePath);
+            return filePath;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error saving CSV file: FileName={FileName}", file.FileName);
+            throw;
+        }
+    }
+}
