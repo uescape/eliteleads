@@ -69,6 +69,12 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<SourceMapping> SourceMappings { get; set; }
 
+        public virtual DbSet<ApiConnector> ApiConnectors { get; set; }
+
+        public virtual DbSet<FetchLog> FetchLogs { get; set; }
+
+        public virtual DbSet<FetchRateLimitConfig> FetchRateLimitConfigs { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -852,6 +858,85 @@ namespace EliteLeads.Infrastructure.Data
                 // Index for multi-tenancy filtering
                 entity.HasIndex(e => new { e.AgencyId, e.UserId, e.CreatedAt })
                     .HasName("IX_WebhookLog_Agency_User_CreatedAt");
+            });
+
+            // ── ApiConnector ──────────────────────────────────────────────
+            builder.Entity<ApiConnector>(entity =>
+            {
+                entity.HasKey(e => e.ConnectorId);
+                entity.ToTable("ApiConnectors");
+                entity.Property(e => e.Name).IsRequired().HasMaxLength(200);
+                entity.Property(e => e.Url).IsRequired().HasMaxLength(2048);
+                entity.Property(e => e.Method).IsRequired().HasMaxLength(10);
+                entity.Property(e => e.AuthType).IsRequired().HasMaxLength(50);
+                entity.Property(e => e.CredentialEncrypted).IsRequired();
+                entity.Property(e => e.HeadersJson).HasColumnType("text");
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(e => new { e.AgencyId, e.UserId, e.IsDeleted })
+                    .HasName("IX_ApiConnector_Agency_User_IsDeleted");
+            });
+
+            // ── FetchRateLimitConfig ──────────────────────────────────────
+            builder.Entity<FetchRateLimitConfig>(entity =>
+            {
+                entity.HasKey(e => e.ConfigId);
+                entity.ToTable("FetchRateLimitConfigs");
+                entity.Property(e => e.FetchesPerDay).HasDefaultValue(10);
+                entity.Property(e => e.FetchesPerWeek).HasDefaultValue(50);
+                entity.Property(e => e.FetchesPerMonth).HasDefaultValue(200);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => e.AgencyId).IsUnique()
+                    .HasName("IX_FetchRateLimitConfig_Agency");
+            });
+
+            // ── FetchLog ──────────────────────────────────────────────────
+            builder.Entity<FetchLog>(entity =>
+            {
+                entity.HasKey(e => e.LogId);
+                entity.ToTable("FetchLogs");
+                entity.Property(e => e.RecordsFetched).HasDefaultValue(0);
+                entity.Property(e => e.Success).HasDefaultValue(true);
+                entity.Property(e => e.ErrorMessage).HasColumnType("text");
+                entity.Property(e => e.FetchedAt).HasDefaultValueSql("(getdate())");
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.Connector)
+                    .WithMany()
+                    .HasForeignKey(e => e.ConnectorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(e => new { e.AgencyId, e.ConnectorId, e.FetchedAt })
+                    .HasName("IX_FetchLog_Agency_Connector_FetchedAt");
             });
         }
     }
