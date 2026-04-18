@@ -75,7 +75,7 @@ public class DataIntegrationService : IDataIntegrationService
     /// </summary>
     private void ValidateApiUrl(string url)
     {
-        if (!Uri.TryParse(url, UriKind.Absolute, out var uri))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             throw new ArgumentException("Invalid URL format.", nameof(url));
 
         // Only allow HTTP and HTTPS
@@ -117,7 +117,7 @@ public class DataIntegrationService : IDataIntegrationService
             var agencies = await _agencyRepository.GetAsync(a => a.AgencyId == agencyId.Value && a.IsActive);
             try
             {
-                EnsureNotEmpty(agencies, "Agency is not active or does not exist.");
+                EnsureNotEmpty<Agency>(agencies, "Agency is not active or does not exist.");
             }
             catch (KeyNotFoundException ex)
             {
@@ -133,11 +133,11 @@ public class DataIntegrationService : IDataIntegrationService
     /// Ensures a list is not empty, otherwise throws KeyNotFoundException.
     /// Returns the first element if list is valid.
     /// </summary>
-    private T EnsureNotEmpty<T>(IList<T> items, string errorMessage)
+    private T EnsureNotEmpty<T>(IEnumerable<T> items, string errorMessage)
     {
-        if (items == null || items.Count == 0)
+        if (items == null || !items.Any())
             throw new KeyNotFoundException(errorMessage);
-        return items[0];
+        return items.First();
     }
 
     /// <summary>
@@ -726,9 +726,9 @@ public class DataIntegrationService : IDataIntegrationService
 
         ValidateApiConnectorDto(dto);
 
-        var connectors = await _apiConnectorRepository.GetAsync(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
-        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        var connector = EnsureNotEmpty<ApiConnector>(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to update this connector.");
@@ -773,9 +773,9 @@ public class DataIntegrationService : IDataIntegrationService
     {
         var agencyId = await ResolveAgencyIdAsync(userId);
 
-        var connectors = await _apiConnectorRepository.GetAsync(c => c.ApiConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
+        var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
-        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        var connector = EnsureNotEmpty<ApiConnector>(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to delete this connector.");
@@ -861,7 +861,7 @@ public class DataIntegrationService : IDataIntegrationService
         // Verify connector ownership
         var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
-        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        var connector = EnsureNotEmpty<ApiConnector>(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to access this connector.");
@@ -898,7 +898,7 @@ public class DataIntegrationService : IDataIntegrationService
         // Verify connector ownership
         var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
-        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access this connector.");
+        var connector = EnsureNotEmpty<ApiConnector>(connectors, "API connector not found or user is not authorized to access this connector.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to update this connector.");
@@ -939,7 +939,7 @@ public class DataIntegrationService : IDataIntegrationService
         // Load connector
         var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
-        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        var connector = EnsureNotEmpty<ApiConnector>(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to access this connector.");
@@ -1002,7 +1002,7 @@ public class DataIntegrationService : IDataIntegrationService
         // Verify connector ownership
         var connectors = await _apiConnectorRepository.GetAsync(c => c.ConnectorId == connectorId && c.UserId == userId && c.IsDeleted != true);
 
-        var connector = EnsureNotEmpty(connectors, "API connector not found or user is not authorized to access it.");
+        var connector = EnsureNotEmpty<ApiConnector>(connectors, "API connector not found or user is not authorized to access it.");
         if (agencyId.HasValue && connector.AgencyId != agencyId)
         {
             throw new UnauthorizedAccessException("User is not authorized to save data from this connector.");
@@ -1021,14 +1021,12 @@ public class DataIntegrationService : IDataIntegrationService
                     var lead = new Lead
                     {
                         AgencyId = agencyId,
+                        OwnerId = userId,
                         FirstName = transformedLead.FirstName,
                         LastName = transformedLead.LastName,
                         Email = transformedLead.Email,
                         Phone = transformedLead.Phone,
-                        Company = transformedLead.Company,
                         Notes = transformedLead.Notes,
-                        SourceLabel = transformedLead.SourceLabel ?? "API Import",
-                        Status = "New",
                         CreatedAt = DateTime.UtcNow,
                         UpdatedAt = DateTime.UtcNow,
                         IsDeleted = false
@@ -1046,22 +1044,6 @@ public class DataIntegrationService : IDataIntegrationService
 
             // Save all leads
             await _context.SaveChangesAsync();
-
-            // Increment agency lead count
-            if (agencyId.HasValue)
-            {
-                var agencies = await _context.Agencies
-                    .Where(a => a.AgencyId == agencyId.Value)
-                    .ToListAsync();
-
-                if (agencies.Count > 0)
-                {
-                    var agency = EnsureNotEmpty(agencies, "Agency not found.");
-                    agency.TotalLeads = (agency.TotalLeads ?? 0) + succeeded;
-                    _context.Agencies.Update(agency);
-                    await _context.SaveChangesAsync();
-                }
-            }
 
             _logger.LogInformation(
                 "Fetched data saved: ConnectorId={ConnectorId}, Succeeded={Succeeded}, Failed={Failed}, UserId={UserId}",
