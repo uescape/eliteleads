@@ -30,7 +30,9 @@ public class ApiRateLimitService : IApiRateLimitService
 
         var now = DateTime.UtcNow;
         var today = now.Date;
-        var weekStart = today.AddDays(-(int)today.DayOfWeek);
+        // Calculate week start (Monday 00:00 UTC)
+        var daysToMonday = (int)today.DayOfWeek == 0 ? 6 : (int)today.DayOfWeek - 1;
+        var weekStart = today.AddDays(-daysToMonday);
         var monthStart = new DateTime(now.Year, now.Month, 1);
 
         var dailyUsed = await _context.Set<FetchLog>()
@@ -63,13 +65,13 @@ public class ApiRateLimitService : IApiRateLimitService
         return (true, "");
     }
 
-    public async Task IncrementFetchCountAsync(long? agencyId, long connectorId, int recordCount)
+    public async Task IncrementFetchCountAsync(long? agencyId, long connectorId, long userId, int recordCount)
     {
         var log = new FetchLog
         {
             AgencyId = agencyId,
             ConnectorId = connectorId,
-            UserId = 0, // Will be set by controller
+            UserId = userId,
             RecordsFetched = recordCount,
             Success = true,
             FetchedAt = DateTime.UtcNow
@@ -92,7 +94,9 @@ public class ApiRateLimitService : IApiRateLimitService
 
         var now = DateTime.UtcNow;
         var today = now.Date;
-        var weekStart = today.AddDays(-(int)today.DayOfWeek);
+        // Calculate week start (Monday 00:00 UTC)
+        var daysToMonday = (int)today.DayOfWeek == 0 ? 6 : (int)today.DayOfWeek - 1;
+        var weekStart = today.AddDays(-daysToMonday);
         var monthStart = new DateTime(now.Year, now.Month, 1);
 
         var dailyUsed = await _context.Set<FetchLog>()
