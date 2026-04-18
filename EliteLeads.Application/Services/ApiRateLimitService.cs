@@ -17,7 +17,11 @@ public class ApiRateLimitService : IApiRateLimitService
         _context = context;
     }
 
-    public async Task<(bool CanFetch, string Message)> CanFetchAsync(long? agencyId, long connectorId)
+    /// <summary>
+    /// Helper method to retrieve quota state, reducing code duplication between CanFetchAsync and GetRemainingQuotaAsync.
+    /// </summary>
+    private async Task<(FetchRateLimitConfig config, int dailyUsed, int weeklyUsed, int monthlyUsed, DateTime weekStart, DateTime monthStart)>
+        GetQuotaStateAsync(long? agencyId, long connectorId)
     {
         var config = await _context.Set<FetchRateLimitConfig>()
             .FirstOrDefaultAsync(c => c.AgencyId == agencyId)
@@ -30,7 +34,10 @@ public class ApiRateLimitService : IApiRateLimitService
 
         var now = DateTime.UtcNow;
         var today = now.Date;
-        // Calculate week start (Monday 00:00 UTC)
+
+        // Calculate Monday-based week start
+        // DayOfWeek: Sunday=0, Monday=1, ..., Saturday=6
+        // Formula: If Sunday (0), subtract 6 days; else subtract (dayOfWeek - 1)
         var daysToMonday = (int)today.DayOfWeek == 0 ? 6 : (int)today.DayOfWeek - 1;
         var weekStart = today.AddDays(-daysToMonday);
         var monthStart = new DateTime(now.Year, now.Month, 1);
@@ -46,6 +53,14 @@ public class ApiRateLimitService : IApiRateLimitService
         var monthlyUsed = await _context.Set<FetchLog>()
             .Where(l => l.AgencyId == agencyId && l.ConnectorId == connectorId && l.FetchedAt >= monthStart)
             .CountAsync();
+
+        return (config, dailyUsed, weeklyUsed, monthlyUsed, weekStart, monthStart);
+    }
+
+    public async Task<(bool CanFetch, string Message)> CanFetchAsync(long? agencyId, long connectorId)
+    {
+        var (config, dailyUsed, weeklyUsed, monthlyUsed, weekStart, monthStart) =
+            await GetQuotaStateAsync(agencyId, connectorId);
 
         if (config.FetchesPerDay > 0 && dailyUsed >= config.FetchesPerDay)
             return (false, $"Daily limit reached ({dailyUsed} of {config.FetchesPerDay} used). Resets tomorrow.");
@@ -67,6 +82,9 @@ public class ApiRateLimitService : IApiRateLimitService
 
     public async Task IncrementFetchCountAsync(long? agencyId, long connectorId, long userId, int recordCount)
     {
+        if (recordCount <= 0)
+            throw new ArgumentException("Record count must be positive", nameof(recordCount));
+
         var log = new FetchLog
         {
             AgencyId = agencyId,
@@ -83,33 +101,8 @@ public class ApiRateLimitService : IApiRateLimitService
 
     public async Task<FetchQuotaDto> GetRemainingQuotaAsync(long? agencyId, long connectorId)
     {
-        var config = await _context.Set<FetchRateLimitConfig>()
-            .FirstOrDefaultAsync(c => c.AgencyId == agencyId)
-            ?? new FetchRateLimitConfig
-            {
-                FetchesPerDay = DefaultDailyLimit,
-                FetchesPerWeek = DefaultWeeklyLimit,
-                FetchesPerMonth = DefaultMonthlyLimit
-            };
-
-        var now = DateTime.UtcNow;
-        var today = now.Date;
-        // Calculate week start (Monday 00:00 UTC)
-        var daysToMonday = (int)today.DayOfWeek == 0 ? 6 : (int)today.DayOfWeek - 1;
-        var weekStart = today.AddDays(-daysToMonday);
-        var monthStart = new DateTime(now.Year, now.Month, 1);
-
-        var dailyUsed = await _context.Set<FetchLog>()
-            .Where(l => l.AgencyId == agencyId && l.ConnectorId == connectorId && l.FetchedAt >= today)
-            .CountAsync();
-
-        var weeklyUsed = await _context.Set<FetchLog>()
-            .Where(l => l.AgencyId == agencyId && l.ConnectorId == connectorId && l.FetchedAt >= weekStart)
-            .CountAsync();
-
-        var monthlyUsed = await _context.Set<FetchLog>()
-            .Where(l => l.AgencyId == agencyId && l.ConnectorId == connectorId && l.FetchedAt >= monthStart)
-            .CountAsync();
+        var (config, dailyUsed, weeklyUsed, monthlyUsed, weekStart, monthStart) =
+            await GetQuotaStateAsync(agencyId, connectorId);
 
         return new FetchQuotaDto
         {
@@ -134,12 +127,13 @@ public class ApiRateLimitService : IApiRateLimitService
 
         var totalCount = await query.CountAsync();
         var logs = await query
+            .Include(l => l.Connector)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(l => new FetchLogDto
             {
                 LogId = l.LogId,
-                ConnectorName = l.Connector.Name,
+                ConnectorName = l.Connector != null ? l.Connector.Name : "Unknown",
                 RecordsFetched = l.RecordsFetched,
                 Success = l.Success,
                 ErrorMessage = l.ErrorMessage,
