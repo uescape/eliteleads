@@ -115,6 +115,9 @@ builder.Services.AddScoped<IOutboundCredentialService, OutboundCredentialService
 builder.Services.AddScoped<IWebhookService, WebhookService>();
 builder.Services.AddScoped<IWebhookLogService, WebhookLogService>();
 builder.Services.AddScoped<ISourceMappingService, SourceMappingService>();
+builder.Services.AddScoped<IDataIntegrationService, DataIntegrationService>();
+builder.Services.AddScoped<IApiRateLimitService, ApiRateLimitService>();
+builder.Services.AddScoped<IImportService, ImportService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
