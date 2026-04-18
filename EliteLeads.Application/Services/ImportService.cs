@@ -33,6 +33,25 @@ public class ImportService : IImportService
     private const int CsvFileRetentionDays = 30;
     private const int MaxRowsPerImport = 10_000;
 
+    // CSV Storage
+    private const string CsvStorageSubdir = "imports";
+    private const string CsvFileTimestampFormat = "yyyyMMddHHmmss";
+    private const string CsvFileExtension = "csv";
+
+    // Field Truncation Limits
+    private const int MaxFirstNameLength = 100;
+    private const int MaxLastNameLength = 100;
+    private const int MaxPhoneLength = 20;
+    private const int MaxEmailLength = 255;
+    private const int MaxCompanyLength = 255;
+    private const int MaxNotesLength = 1000;
+
+    // CSV Parsing Defaults
+    private const string DefaultColumnPrefix = "Column";
+
+    // Validation Regex
+    private const string EmailRegexPattern = @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$";
+
     public ImportService(
         EliteLeadsDbContext context,
         IUserService userService,
@@ -45,7 +64,7 @@ public class ImportService : IImportService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         // Set CSV storage path
-        var dataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "imports");
+        var dataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", CsvStorageSubdir);
         _csvStoragePath = dataDir;
 
         // Ensure directory exists
@@ -138,9 +157,19 @@ public class ImportService : IImportService
             _logger.LogInformation("Import history retrieved: Count={Count}, Total={Total}", items.Count, totalCount);
             return result;
         }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogError(ex, "Invalid operation retrieving import history for UserId={UserId}", userId);
+            throw;
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Database error retrieving import history for UserId={UserId}", userId);
+            throw new InvalidOperationException("Failed to retrieve import history.", ex);
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error retrieving import history for UserId={UserId}", userId);
+            _logger.LogError(ex, "Unexpected error retrieving import history for UserId={UserId}", userId);
             throw;
         }
     }
@@ -243,10 +272,37 @@ public class ImportService : IImportService
                 ImportId = importLog.ImportId
             };
         }
+        catch (ArgumentException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogWarning(ex, "Validation error during CSV import: UserId={UserId}, FileName={FileName}",
+                userId, file.FileName);
+            throw;
+        }
+        catch (KeyNotFoundException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogWarning(ex, "Resource not found during CSV import: UserId={UserId}", userId);
+            throw;
+        }
+        catch (IOException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "File I/O error during CSV import: UserId={UserId}, FileName={FileName}",
+                userId, file.FileName);
+            throw new InvalidOperationException("Failed to process file due to I/O error.", ex);
+        }
+        catch (DbUpdateException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Database error during CSV import: UserId={UserId}, FileName={FileName}",
+                userId, file.FileName);
+            throw new InvalidOperationException("Failed to save imported leads to database.", ex);
+        }
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            _logger.LogError(ex, "Error during CSV import: UserId={UserId}, FileName={FileName}",
+            _logger.LogError(ex, "Unexpected error during CSV import: UserId={UserId}, FileName={FileName}",
                 userId, file.FileName);
             throw;
         }
@@ -332,10 +388,42 @@ public class ImportService : IImportService
                 ImportId = retryImport.ImportId
             };
         }
+        catch (KeyNotFoundException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogWarning(ex, "Resource not found during retry import: UserId={UserId}, ImportId={ImportId}",
+                userId, importId);
+            throw;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogWarning(ex, "Unauthorized retry attempt: UserId={UserId}, ImportId={ImportId}",
+                userId, importId);
+            throw;
+        }
+        catch (FileNotFoundException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogWarning(ex, "CSV file not found for retry: ImportId={ImportId}", importId);
+            throw;
+        }
+        catch (IOException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "File I/O error during retry import: ImportId={ImportId}", importId);
+            throw new InvalidOperationException("Failed to read CSV file.", ex);
+        }
+        catch (DbUpdateException ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Database error during retry import: ImportId={ImportId}", importId);
+            throw new InvalidOperationException("Failed to save retried leads to database.", ex);
+        }
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            _logger.LogError(ex, "Error during retry import: UserId={UserId}, ImportId={ImportId}",
+            _logger.LogError(ex, "Unexpected error during retry import: UserId={UserId}, ImportId={ImportId}",
                 userId, importId);
             throw;
         }
@@ -373,9 +461,19 @@ public class ImportService : IImportService
 
             return columnMap;
         }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Invalid JSON in column mapping: MappingId={MappingId}", columnMapId);
+            return null;
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Database error loading column mapping: MappingId={MappingId}", columnMapId);
+            return null;
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error loading column mapping: MappingId={MappingId}", columnMapId);
+            _logger.LogError(ex, "Unexpected error loading column mapping: MappingId={MappingId}", columnMapId);
             return null;
         }
     }
@@ -409,7 +507,7 @@ public class ImportService : IImportService
                 var row = new Dictionary<string, object>();
                 for (int i = 0; i < headers.Length; i++)
                 {
-                    var header = headers[i]?.Trim() ?? $"Column{i}";
+                    var header = headers[i]?.Trim() ?? $"{DefaultColumnPrefix}{i}";
                     var value = csv.GetField(i) ?? string.Empty;
                     row[header] = value;
                 }
@@ -426,9 +524,20 @@ public class ImportService : IImportService
 
             return result;
         }
+        catch (CsvHelperException ex)
+        {
+            _logger.LogWarning(ex, "CSV parsing error: FileName={FileName}, Row={Row}",
+                file.FileName, ex.Context?.Row ?? -1);
+            throw new ArgumentException($"Invalid CSV format at row {ex.Context?.Row}: {ex.Message}", nameof(file), ex);
+        }
+        catch (IOException ex)
+        {
+            _logger.LogError(ex, "File I/O error while parsing CSV: FileName={FileName}", file.FileName);
+            throw new InvalidOperationException("Failed to read file.", ex);
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error parsing CSV file: FileName={FileName}", file.FileName);
+            _logger.LogError(ex, "Unexpected error parsing CSV file: FileName={FileName}", file.FileName);
             throw new ArgumentException("Failed to parse CSV file.", ex);
         }
     }
@@ -461,7 +570,7 @@ public class ImportService : IImportService
                 var row = new Dictionary<string, object>();
                 for (int i = 0; i < headers.Length; i++)
                 {
-                    var header = headers[i]?.Trim() ?? $"Column{i}";
+                    var header = headers[i]?.Trim() ?? $"{DefaultColumnPrefix}{i}";
                     var value = csv.GetField(i) ?? string.Empty;
                     row[header] = value;
                 }
@@ -478,9 +587,25 @@ public class ImportService : IImportService
 
             return result;
         }
+        catch (FileNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "CSV file not found: FilePath={FilePath}", filePath);
+            throw new InvalidOperationException("CSV file not found.", ex);
+        }
+        catch (CsvHelperException ex)
+        {
+            _logger.LogWarning(ex, "CSV parsing error in file: FilePath={FilePath}, Row={Row}",
+                filePath, ex.Context?.Row ?? -1);
+            throw new ArgumentException($"Invalid CSV format at row {ex.Context?.Row}: {ex.Message}", nameof(filePath), ex);
+        }
+        catch (IOException ex)
+        {
+            _logger.LogError(ex, "File I/O error while reading CSV: FilePath={FilePath}", filePath);
+            throw new InvalidOperationException("Failed to read file.", ex);
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error parsing CSV from file: FilePath={FilePath}", filePath);
+            _logger.LogError(ex, "Unexpected error parsing CSV from file: FilePath={FilePath}", filePath);
             throw new ArgumentException("Failed to parse CSV file.", ex);
         }
     }
@@ -539,12 +664,12 @@ public class ImportService : IImportService
                 }
 
                 // Truncate long fields
-                firstName = TruncateField(firstName, 100);
-                lastName = TruncateField(lastName, 100);
-                phone = TruncateField(phone, 20);
-                email = TruncateField(email, 255);
-                company = TruncateField(company, 255);
-                notes = TruncateField(notes, 1000);
+                firstName = TruncateField(firstName, MaxFirstNameLength);
+                lastName = TruncateField(lastName, MaxLastNameLength);
+                phone = TruncateField(phone, MaxPhoneLength);
+                email = TruncateField(email, MaxEmailLength);
+                company = TruncateField(company, MaxCompanyLength);
+                notes = TruncateField(notes, MaxNotesLength);
 
                 // Create lead entity
                 var lead = new Lead
@@ -704,7 +829,7 @@ public class ImportService : IImportService
     }
 
     /// <summary>
-    /// Validates email format using a simple regex.
+    /// Validates email format using regex and length constraints.
     /// </summary>
     private bool IsValidEmail(string email)
     {
@@ -713,11 +838,17 @@ public class ImportService : IImportService
 
         try
         {
-            var pattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
-            return Regex.IsMatch(email, pattern);
+            var regex = new Regex(EmailRegexPattern);
+            return regex.IsMatch(email) && email.Length <= MaxEmailLength;
         }
-        catch
+        catch (RegexMatchTimeoutException ex)
         {
+            _logger.LogWarning("Email validation regex timeout: {Message}", ex.Message);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Email validation error: {Message}", ex.Message);
             return false;
         }
     }
@@ -741,7 +872,7 @@ public class ImportService : IImportService
         try
         {
             // Create unique filename
-            var filename = $"{userId}_{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}.csv";
+            var filename = $"{userId}_{DateTime.UtcNow.ToString(CsvFileTimestampFormat)}_{Guid.NewGuid():N}.{CsvFileExtension}";
             var filePath = Path.Combine(_csvStoragePath, filename);
 
             // Save file
@@ -753,9 +884,19 @@ public class ImportService : IImportService
             _logger.LogInformation("CSV file saved: FilePath={FilePath}", filePath);
             return filePath;
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogError(ex, "Access denied saving CSV file: FilePath={FilePath}", _csvStoragePath);
+            throw new InvalidOperationException("Permission denied saving file to storage directory.", ex);
+        }
+        catch (IOException ex)
+        {
+            _logger.LogError(ex, "I/O error saving CSV file: FileName={FileName}", file.FileName);
+            throw new InvalidOperationException("Failed to save CSV file due to I/O error.", ex);
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error saving CSV file: FileName={FileName}", file.FileName);
+            _logger.LogError(ex, "Unexpected error saving CSV file: FileName={FileName}", file.FileName);
             throw;
         }
     }
