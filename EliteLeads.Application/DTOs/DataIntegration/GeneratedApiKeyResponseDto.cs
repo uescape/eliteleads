@@ -2,10 +2,16 @@ namespace EliteLeads.Application.DTOs.DataIntegration;
 
 /// <summary>
 /// DTO for the response when generating a new API key.
-/// Contains the full key (shown only once) and prefix for identification.
+/// Contains the full key (shown only once), prefix, and key ID for identification.
 /// </summary>
 public class GeneratedApiKeyResponseDto
 {
+    /// <summary>
+    /// The unique identifier for the created API key.
+    /// Used to reference the key for revocation, updates, or management.
+    /// </summary>
+    public long KeyId { get; set; }
+
     /// <summary>
     /// The complete API key. This is shown only once to the user.
     /// After this response, the full key cannot be retrieved again.
