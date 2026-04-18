@@ -1,12 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace EliteLeads.Application.DTOs;
 
-namespace EliteLeads.Application.DTOs
+public class ImportResultDto
 {
-    public class ImportResultDto
-    {
-        public int SuccessCount { get; internal set; }
-        public List<string> Errors { get; internal set; } = new List<string>();
-    }
+    public int TotalRows { get; set; }
+    public int Succeeded { get; set; }
+    public int Failed { get; set; }
+    public long ImportId { get; set; }
 }

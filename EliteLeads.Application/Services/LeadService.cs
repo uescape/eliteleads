@@ -202,13 +202,16 @@ public class LeadService : ILeadService
 
     public async Task<ImportResultDto> ImportLeadsFromExcelAsync(Stream fileStream, long currentUserId, long? agencyId)
     {
-        var result = new ImportResultDto();
+        var result = new ImportResultDto { Succeeded = 0, Failed = 0 };
         using var workbook = new XLWorkbook(fileStream);
         var worksheet = workbook.Worksheet(1);
         var rows = worksheet.RangeUsed()?.RowsUsed().Skip(1);
         if (rows == null) return result;
 
-        foreach (var row in rows)
+        var rowList = rows.ToList();
+        result.TotalRows = rowList.Count;
+
+        foreach (var row in rowList)
         {
             try
             {
@@ -264,11 +267,11 @@ public class LeadService : ILeadService
                 };
                 _context.LeadAcquisitions.Add(acquisition);
 
-                result.SuccessCount++;
+                result.Succeeded++;
             }
             catch (Exception ex)
             {
-                result.Errors.Add($"Row {row.RowNumber()}: {ex.Message}");
+                result.Failed++;
             }
         }
 

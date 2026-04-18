@@ -25,7 +25,7 @@ public class OutboundCredentialDto
     public DateTime CreatedAt { get; set; }
 }
 
-public class UpsertOutboundCredentialDto
+public class UpsertCredentialDto
 {
     public long? CredentialId { get; set; }
     public string ServiceName { get; set; }
@@ -43,7 +43,7 @@ public class WebhookConfigDto
     public DateTime CreatedAt { get; set; }
 }
 
-public class UpsertWebhookConfigDto
+public class UpsertWebhookDto
 {
     public long? WebhookId { get; set; }
     public string Url { get; set; }
