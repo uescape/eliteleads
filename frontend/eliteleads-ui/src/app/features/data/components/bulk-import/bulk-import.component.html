@@ -11,9 +11,6 @@
                    [showUploadButton]="false" [showCancelButton]="false"
                    chooseLabel="Select CSV File" styleClass="w-full">
       <ng-template pTemplate="content">
-        <ul *ngIf="!uploadedFile">
-          <li *ngFor="let file of []">{{file.name}} - {{file.size}} bytes</li>
-        </ul>
       </ng-template>
     </p-fileUpload>
 
@@ -37,8 +34,8 @@
         </div>
         <div class="arrow">→</div>
         <div class="elite-field">
-          <p-dropdown [options]="eliteLeadsFields" [(ngModel)]="mapping.eliteLeadsField"
-                      optionLabel="label" optionValue="value" class="w-full"></p-dropdown>
+          <p-select [options]="eliteLeadsFields" [(ngModel)]="mapping.eliteLeadsField"
+                    optionLabel="label" optionValue="value" class="w-full"></p-select>
         </div>
       </div>
     </div>

@@ -8,11 +8,11 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DividerModule } from 'primeng/divider';
 import { DataIntegrationService } from '../../../../core/services/data-integration.service';
 import { SourceMappingDto, UpsertSourceMappingDto } from '../../../../core/models/data-integration.model';
 
@@ -34,11 +34,11 @@ interface MappingType {
     InputTextModule,
     SkeletonModule,
     ToastModule,
-    DropdownModule,
-    InputTextareaModule,
+    SelectModule,
     TagModule,
     TooltipModule,
-    ConfirmDialogModule
+    ConfirmDialogModule,
+    DividerModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './source-mapping.component.html',

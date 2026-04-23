@@ -11,6 +11,9 @@ import { ToastModule } from 'primeng/toast';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { PasswordModule } from 'primeng/password';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { TagModule } from 'primeng/tag';
+import { DividerModule } from 'primeng/divider';
+import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmationService } from 'primeng/api';
 import { DataIntegrationService } from '../../../../core/services/data-integration.service';
 import { ApiKeyResponseDto, ApiKeyCreatedDto, OutboundCredentialDto, UpsertCredentialDto } from '../../../../core/models/data-integration.model';
@@ -30,7 +33,10 @@ import { ApiKeyResponseDto, ApiKeyCreatedDto, OutboundCredentialDto, UpsertCrede
     ToastModule,
     InputGroupModule,
     PasswordModule,
-    ConfirmDialogModule
+    ConfirmDialogModule,
+    TagModule,
+    DividerModule,
+    CheckboxModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './api-config.component.html',

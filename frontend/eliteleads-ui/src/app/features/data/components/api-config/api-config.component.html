@@ -90,7 +90,7 @@
           <td><code class="masked">{{ cred.maskedValue }}</code></td>
           <td>
             <p-tag *ngIf="cred.isActive" value="Active" severity="success"></p-tag>
-            <p-tag *ngIf="!cred.isActive" value="Inactive" severity="warning"></p-tag>
+            <p-tag *ngIf="!cred.isActive" value="Inactive" severity="warn"></p-tag>
           </td>
           <td>{{ cred.createdAt | date: 'short' }}</td>
           <td>

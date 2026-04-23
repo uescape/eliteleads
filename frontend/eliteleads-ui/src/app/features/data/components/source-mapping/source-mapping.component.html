@@ -62,8 +62,8 @@
   <form [formGroup]="mappingForm">
     <div class="field">
       <label for="mappingType">Mapping Type</label>
-      <p-dropdown [options]="mappingTypes" formControlName="mappingType" optionLabel="label" optionValue="value"
-                   id="mappingType" placeholder="Select type" class="w-full"></p-dropdown>
+      <p-select [options]="mappingTypes" formControlName="mappingType" optionLabel="label" optionValue="value"
+                id="mappingType" placeholder="Select type" class="w-full"></p-select>
       <small class="p-error block" *ngIf="mappingForm.get('mappingType')?.invalid && mappingForm.get('mappingType')?.touched">
         Mapping type is required
       </small>

@@ -11,9 +11,10 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { TabViewModule } from 'primeng/tabview';
 import { TagModule } from 'primeng/tag';
+import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
+import { DividerModule } from 'primeng/divider';
 import { DataIntegrationService } from '../../../../core/services/data-integration.service';
 import { WebhookConfigDto, UpsertWebhookDto, WebhookLogDto } from '../../../../core/models/data-integration.model';
 
@@ -38,9 +39,10 @@ interface EventType {
     ConfirmDialogModule,
     InputGroupModule,
     MultiSelectModule,
-    TabViewModule,
     TagModule,
-    TooltipModule
+    TooltipModule,
+    CheckboxModule,
+    DividerModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './webhook-monitor.component.html',
@@ -217,7 +219,7 @@ export class WebhookMonitorComponent implements OnInit {
     this.loadLogs();
   }
 
-  getStatusSeverity(isSuccess: boolean): string {
+  getStatusSeverity(isSuccess: boolean): 'success' | 'danger' {
     return isSuccess ? 'success' : 'danger';
   }
 

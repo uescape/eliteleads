@@ -9,10 +9,11 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { DividerModule } from 'primeng/divider';
 import { ImportService } from '../../../../core/services/import.service';
 import { ImportLogDto, ImportResultDto } from '../../../../core/models/data-integration.model';
 
@@ -35,10 +36,11 @@ interface ColumnMapping {
     InputTextModule,
     SkeletonModule,
     ToastModule,
-    DropdownModule,
+    SelectModule,
     ProgressBarModule,
     TagModule,
-    TooltipModule
+    TooltipModule,
+    DividerModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './bulk-import.component.html',
@@ -227,10 +229,10 @@ export class BulkImportComponent implements OnInit {
     return 'Partial';
   }
 
-  getStatusSeverity(record: ImportLogDto): string {
+  getStatusSeverity(record: ImportLogDto): 'success' | 'danger' | 'warn' {
     if (!record.failedRecords || record.failedRecords === 0) return 'success';
     if (record.failedRecords === record.totalRecords) return 'danger';
-    return 'warning';
+    return 'warn';
   }
 
   closeResultDialog(): void {
