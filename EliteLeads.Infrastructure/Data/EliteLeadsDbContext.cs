@@ -61,6 +61,8 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<ApiKey> ApiKeys { get; set; }
 
+        public virtual DbSet<ApiKeyAudit> ApiKeyAudits { get; set; }
+
         public virtual DbSet<OutboundCredential> OutboundCredentials { get; set; }
 
         public virtual DbSet<WebhookConfig> WebhookConfigs { get; set; }
@@ -852,6 +854,36 @@ namespace EliteLeads.Infrastructure.Data
                 // Index for multi-tenancy filtering
                 entity.HasIndex(e => new { e.AgencyId, e.UserId, e.CreatedAt })
                     .HasName("IX_WebhookLog_Agency_User_CreatedAt");
+            });
+
+            // ── ApiKeyAudit ──────────────────────────────────────────────────
+            builder.Entity<ApiKeyAudit>(entity =>
+            {
+                entity.HasKey(e => e.ApiKeyAuditId);
+                entity.ToTable("ApiKeyAudits");
+
+                entity.Property(e => e.Endpoint)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.IpAddress)
+                    .HasMaxLength(45); // IPv6 max length
+
+                entity.Property(e => e.RequestTimestamp)
+                    .IsRequired();
+
+                entity.HasOne(e => e.ApiKey)
+                    .WithMany()
+                    .HasForeignKey(e => e.ApiKeyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Index for high-frequency audit log queries
+                entity.HasIndex(e => new { e.ApiKeyId, e.RequestTimestamp })
+                    .HasName("IX_ApiKeyAudit_KeyId_Timestamp");
+
+                // Index for time-range queries across all keys
+                entity.HasIndex(e => e.RequestTimestamp)
+                    .HasName("IX_ApiKeyAudit_Timestamp");
             });
         }
     }

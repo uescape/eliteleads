@@ -117,6 +117,8 @@ builder.Services.AddScoped<IWebhookService, WebhookService>();
 builder.Services.AddScoped<IWebhookLogService, WebhookLogService>();
 builder.Services.AddScoped<ISourceMappingService, SourceMappingService>();
 builder.Services.AddScoped<IImportService, ImportService>();
+builder.Services.AddScoped<ILeadsApiService, LeadsApiService>();
+builder.Services.AddScoped<IApiKeyAuditService, ApiKeyAuditService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
