@@ -1,0 +1,162 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="card">
+  <h5 class="card-title">Webhook Monitor</h5>
+
+  <!-- CONFIGURED WEBHOOKS SECTION -->
+  <div class="section">
+    <div class="section-header">
+      <h6>Configured Endpoints</h6>
+      <button pButton type="button" label="Add Webhook" icon="pi pi-plus" (click)="openWebhookDialog()" class="p-button-sm"></button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loadingWebhooks" class="loading">
+      <p-skeleton height="2.5rem" class="mb-2" *ngFor="let item of [1,2,3]"></p-skeleton>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loadingWebhooks && webhooks.length === 0" class="empty-state">
+      <p>No webhooks configured. <a (click)="openWebhookDialog()" class="cursor-pointer">Create one</a></p>
+    </div>
+
+    <!-- Table -->
+    <p-table *ngIf="!loadingWebhooks && webhooks.length > 0" [value]="webhooks" responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>URL</th>
+          <th>Events</th>
+          <th style="width: 8rem">Status</th>
+          <th style="width: 12rem">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-webhook>
+        <tr>
+          <td><code>{{ webhook.url }}</code></td>
+          <td>
+            <span *ngFor="let event of webhook.eventTypes; let last = last">
+              {{ getEventTypeLabel(event) }}<span *ngIf="!last">, </span>
+            </span>
+          </td>
+          <td>
+            <p-tag *ngIf="webhook.isActive" value="Active" severity="success"></p-tag>
+            <p-tag *ngIf="!webhook.isActive" value="Inactive" severity="warning"></p-tag>
+          </td>
+          <td class="action-buttons">
+            <button pButton type="button" pRipple icon="pi pi-pencil" class="p-button-rounded p-button-info p-button-text"
+                    (click)="openWebhookDialog(webhook)" pTooltip="Edit" tooltipPosition="top"></button>
+            <button pButton type="button" pRipple icon="pi pi-play" class="p-button-rounded p-button-warning p-button-text"
+                    (click)="testWebhook(webhook.webhookId)" pTooltip="Send Test" tooltipPosition="top"></button>
+            <button pButton type="button" pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text"
+                    (click)="deleteWebhook(webhook.webhookId)" pTooltip="Delete" tooltipPosition="top"></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <p-divider></p-divider>
+
+  <!-- EVENT LOG SECTION -->
+  <div class="section">
+    <div class="section-header">
+      <h6>Event Log</h6>
+      <button pButton type="button" icon="pi pi-refresh" (click)="loadLogs()" class="p-button-sm p-button-text"></button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loadingLogs" class="loading">
+      <p-skeleton height="2.5rem" class="mb-2" *ngFor="let item of [1,2,3]"></p-skeleton>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loadingLogs && webhookLogs.length === 0" class="empty-state">
+      <p>No webhook events logged yet.</p>
+    </div>
+
+    <!-- Logs Table -->
+    <p-table *ngIf="!loadingLogs && webhookLogs.length > 0" [value]="webhookLogs" [paginator]="true"
+             [rows]="pageSize" [totalRecords]="totalLogs" [lazy]="true" (onLazyLoad)="onPageChange($event)"
+             responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 3rem"></th>
+          <th>Event Type</th>
+          <th>Direction</th>
+          <th>Status</th>
+          <th>Code</th>
+          <th pSortableColumn="createdAt">Time <p-sortIcon field="createdAt"></p-sortIcon></th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-log>
+        <tr>
+          <td>
+            <button pButton type="button" pRipple icon="pi pi-chevron-down" class="p-button-rounded p-button-text p-button-sm"
+                    (click)="toggleLogDetails(log.logId)" [ngClass]="{'rotated': expandedLogId === log.logId}"></button>
+          </td>
+          <td>{{ log.eventType }}</td>
+          <td>
+            <p-tag [value]="log.direction" [severity]="log.direction === 'Outbound' ? 'info' : 'secondary'"></p-tag>
+          </td>
+          <td>
+            <p-tag [value]="getStatusLabel(log.isSuccess)" [severity]="getStatusSeverity(log.isSuccess)"></p-tag>
+          </td>
+          <td>{{ log.statusCode || '—' }}</td>
+          <td>{{ log.createdAt | date: 'short' }}</td>
+        </tr>
+        <tr *ngIf="expandedLogId === log.logId" class="expandable-row">
+          <td colspan="6">
+            <div class="payload-container">
+              <h6>Payload</h6>
+              <pre><code>{{ getPayloadDisplay(log.payload) }}</code></pre>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- WEBHOOK DIALOG -->
+<p-dialog [(visible)]="showWebhookDialog"
+          [header]="editingWebhookId ? 'Edit Webhook' : 'Add Webhook'"
+          [modal]="true" [style]="{width: '600px'}" (onHide)="closeWebhookDialog()">
+  <form [formGroup]="webhookForm">
+    <div class="field">
+      <label for="url">Webhook URL</label>
+      <input pInputText id="url" formControlName="url" class="w-full"
+             placeholder="https://api.example.com/webhook"/>
+      <small class="p-error block" *ngIf="webhookForm.get('url')?.invalid && webhookForm.get('url')?.touched">
+        Valid HTTPS URL is required
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="eventTypes">Event Types</label>
+      <p-multiSelect [options]="eventTypes" formControlName="eventTypes" optionLabel="label" optionValue="value"
+                     id="eventTypes" placeholder="Select events" display="chip" class="w-full"></p-multiSelect>
+      <small class="p-error block" *ngIf="webhookForm.get('eventTypes')?.invalid && webhookForm.get('eventTypes')?.touched">
+        At least one event type is required
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="secret">Secret (Optional)</label>
+      <input pInputText id="secret" formControlName="secret" class="w-full" type="password"
+             placeholder="HMAC signing secret"/>
+      <small class="text-muted">Used to sign webhook requests with HMAC-SHA256</small>
+    </div>
+
+    <div class="field flex align-items-center">
+      <p-checkbox formControlName="isActive" [binary]="true" inputId="isActive"></p-checkbox>
+      <label for="isActive" class="ml-2">Active</label>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" (click)="closeWebhookDialog()" class="p-button-text"></button>
+    <button pButton type="button" [label]="editingWebhookId ? 'Update' : 'Create'"
+            (click)="saveWebhook()" [disabled]="webhookForm.invalid"></button>
+  </ng-template>
+</p-dialog>
