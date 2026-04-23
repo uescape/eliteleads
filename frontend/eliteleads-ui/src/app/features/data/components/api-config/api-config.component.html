@@ -1,0 +1,175 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="card">
+  <h5 class="card-title">API Configuration</h5>
+
+  <!-- API KEYS SECTION -->
+  <div class="section">
+    <div class="section-header">
+      <h6>Inbound API Keys</h6>
+      <button pButton type="button" label="Generate Key" icon="pi pi-plus" (click)="openApiKeyDialog()" class="p-button-sm"></button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loadingApiKeys" class="loading">
+      <p-skeleton height="2.5rem" class="mb-2" *ngFor="let item of [1,2,3]"></p-skeleton>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loadingApiKeys && apiKeys.length === 0" class="empty-state">
+      <p>No API keys created yet. <a (click)="openApiKeyDialog()" class="cursor-pointer">Create one</a></p>
+    </div>
+
+    <!-- Table -->
+    <p-table *ngIf="!loadingApiKeys && apiKeys.length > 0" [value]="apiKeys" [paginator]="true" [rows]="10"
+             [globalFilterFields]="['keyName']" responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="keyName">Name <p-sortIcon field="keyName"></p-sortIcon></th>
+          <th>Prefix</th>
+          <th>Status</th>
+          <th pSortableColumn="createdAt">Created <p-sortIcon field="createdAt"></p-sortIcon></th>
+          <th>Last Used</th>
+          <th style="width: 8rem">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-key>
+        <tr>
+          <td>{{ key.keyName }}</td>
+          <td><code>{{ key.keyPrefix }}***</code></td>
+          <td>
+            <p-tag *ngIf="key.isActive" value="Active" severity="success"></p-tag>
+            <p-tag *ngIf="!key.isActive" value="Revoked" severity="danger"></p-tag>
+          </td>
+          <td>{{ key.createdAt | date: 'short' }}</td>
+          <td>{{ key.lastUsedAt ? (key.lastUsedAt | date: 'short') : '—' }}</td>
+          <td>
+            <button pButton type="button" pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text"
+                    (click)="revokeApiKey(key.apiKeyId)" pTooltip="Revoke key" tooltipPosition="top"></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <p-divider></p-divider>
+
+  <!-- CREDENTIALS SECTION -->
+  <div class="section">
+    <div class="section-header">
+      <h6>Outbound Credentials</h6>
+      <button pButton type="button" label="Add Credential" icon="pi pi-plus" (click)="openCredentialDialog()" class="p-button-sm"></button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loadingCredentials" class="loading">
+      <p-skeleton height="2.5rem" class="mb-2" *ngFor="let item of [1,2,3]"></p-skeleton>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loadingCredentials && credentials.length === 0" class="empty-state">
+      <p>No credentials configured. <a (click)="openCredentialDialog()" class="cursor-pointer">Add one</a></p>
+    </div>
+
+    <!-- Table -->
+    <p-table *ngIf="!loadingCredentials && credentials.length > 0" [value]="credentials" [paginator]="true" [rows]="10"
+             [globalFilterFields]="['serviceName']" responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="serviceName">Service <p-sortIcon field="serviceName"></p-sortIcon></th>
+          <th>Value</th>
+          <th>Status</th>
+          <th pSortableColumn="createdAt">Created <p-sortIcon field="createdAt"></p-sortIcon></th>
+          <th style="width: 10rem">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-cred>
+        <tr>
+          <td>{{ cred.serviceName }}</td>
+          <td><code class="masked">{{ cred.maskedValue }}</code></td>
+          <td>
+            <p-tag *ngIf="cred.isActive" value="Active" severity="success"></p-tag>
+            <p-tag *ngIf="!cred.isActive" value="Inactive" severity="warning"></p-tag>
+          </td>
+          <td>{{ cred.createdAt | date: 'short' }}</td>
+          <td>
+            <button pButton type="button" pRipple icon="pi pi-pencil" class="p-button-rounded p-button-info p-button-text mr-2"
+                    (click)="openCredentialDialog(cred)" pTooltip="Edit" tooltipPosition="top"></button>
+            <button pButton type="button" pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text"
+                    (click)="deleteCredential(cred.credentialId)" pTooltip="Delete" tooltipPosition="top"></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- API KEY DIALOG -->
+<p-dialog [(visible)]="showApiKeyDialog" [header]="'Generate API Key'" [modal]="true" [style]="{width: '500px'}"
+          (onHide)="closeApiKeyDialog()">
+  <form [formGroup]="apiKeyForm" *ngIf="!newApiKey">
+    <div class="field">
+      <label for="keyName">Key Name</label>
+      <input pInputText id="keyName" formControlName="keyName" class="w-full"
+             placeholder="e.g., Production API, Testing, etc."/>
+      <small class="p-error block" *ngIf="apiKeyForm.get('keyName')?.invalid && apiKeyForm.get('keyName')?.touched">
+        Key name is required (min 3 characters)
+      </small>
+    </div>
+  </form>
+
+  <!-- New Key Display -->
+  <div *ngIf="newApiKey && showNewKeyAlert" class="alert alert-warning">
+    <p><strong>⚠️ Save Your API Key</strong></p>
+    <p>This key will not be shown again. Copy it now and store it securely.</p>
+    <div class="key-display">
+      <input pInputText type="text" [value]="newApiKey.fullKey" readonly class="w-full mb-2"/>
+      <button pButton type="button" label="Copy to Clipboard" icon="pi pi-copy"
+              (click)="copyApiKey(newApiKey!.fullKey)" class="w-full"></button>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" (click)="closeApiKeyDialog()" class="p-button-text"></button>
+    <button pButton type="button" label="Generate" (click)="createApiKey()"
+            [disabled]="apiKeyForm.invalid || !!newApiKey" *ngIf="!newApiKey"></button>
+    <button pButton type="button" label="Done" (click)="closeApiKeyDialog()" *ngIf="newApiKey"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- CREDENTIAL DIALOG -->
+<p-dialog [(visible)]="showCredentialDialog"
+          [header]="editingCredentialId ? 'Edit Credential' : 'Add Credential'"
+          [modal]="true" [style]="{width: '500px'}" (onHide)="closeCredentialDialog()">
+  <form [formGroup]="credentialForm">
+    <div class="field">
+      <label for="serviceName">Service Name</label>
+      <input pInputText id="serviceName" formControlName="serviceName" class="w-full"
+             placeholder="e.g., Twilio, HubSpot, Mailchimp"/>
+      <small class="p-error block" *ngIf="credentialForm.get('serviceName')?.invalid && credentialForm.get('serviceName')?.touched">
+        Service name is required
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="credentialValue">Credential Value</label>
+      <input pPassword id="credentialValue" formControlName="credentialValue" class="w-full"
+             placeholder="API key, token, or credentials" toggleMask="true" feedback="false"/>
+      <small class="p-error block" *ngIf="credentialForm.get('credentialValue')?.invalid && credentialForm.get('credentialValue')?.touched">
+        Credential value is required (min 5 characters)
+      </small>
+    </div>
+
+    <div class="field flex align-items-center">
+      <p-checkbox formControlName="isActive" [binary]="true" inputId="isActive"></p-checkbox>
+      <label for="isActive" class="ml-2">Active</label>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" (click)="closeCredentialDialog()" class="p-button-text"></button>
+    <button pButton type="button" [label]="editingCredentialId ? 'Update' : 'Create'"
+            (click)="saveCredential()" [disabled]="credentialForm.invalid"></button>
+  </ng-template>
+</p-dialog>

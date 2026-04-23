@@ -1,0 +1,192 @@
+.card {
+  padding: 1.5rem;
+
+  .card-title {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .section {
+    margin-bottom: 1.5rem;
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+
+      h6 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #333;
+      }
+    }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .empty-state {
+      padding: 2rem;
+      text-align: center;
+      background-color: #f8f9fa;
+      border-radius: 0.375rem;
+      color: #666;
+
+      a {
+        color: #2196f3;
+        cursor: pointer;
+        text-decoration: none;
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+
+  code {
+    background-color: #f5f5f5;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-family: 'Monaco', 'Courier New', monospace;
+    font-size: 0.875rem;
+
+    &.masked {
+      letter-spacing: 0.1em;
+    }
+  }
+
+  .alert {
+    padding: 1rem;
+    border-radius: 0.375rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid;
+
+    &.alert-warning {
+      background-color: #fff3cd;
+      border-color: #ffc107;
+      color: #856404;
+
+      p {
+        margin: 0.5rem 0;
+
+        &:first-child {
+          margin-top: 0;
+          font-weight: 600;
+        }
+      }
+    }
+
+    .key-display {
+      margin-top: 1rem;
+
+      input {
+        font-family: 'Monaco', 'Courier New', monospace;
+        font-size: 0.875rem;
+      }
+    }
+  }
+
+  .mr-2 {
+    margin-right: 0.5rem;
+  }
+
+  .ml-2 {
+    margin-left: 0.5rem;
+  }
+
+  .mb-2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .w-full {
+    width: 100%;
+  }
+
+  .flex {
+    display: flex;
+  }
+
+  .align-items-center {
+    align-items: center;
+  }
+
+  .cursor-pointer {
+    cursor: pointer;
+  }
+}
+
+::ng-deep {
+  .p-datatable {
+    .p-datatable-thead > tr > th {
+      background-color: #f8f9fa;
+      border-color: #dee2e6;
+    }
+
+    .p-datatable-tbody > tr {
+      &:hover {
+        background-color: #f8f9fa;
+      }
+
+      > td {
+        border-color: #dee2e6;
+      }
+    }
+  }
+
+  .p-tag {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .p-button-sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+  }
+
+  .p-dialog {
+    .p-dialog-header {
+      background-color: #f8f9fa;
+      border-color: #dee2e6;
+    }
+
+    .p-dialog-content {
+      padding: 1.5rem;
+
+      .field {
+        margin-bottom: 1.5rem;
+
+        label {
+          display: block;
+          margin-bottom: 0.5rem;
+          font-weight: 500;
+          font-size: 0.875rem;
+        }
+
+        input {
+          width: 100%;
+        }
+      }
+    }
+
+    .p-dialog-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid #dee2e6;
+      text-align: right;
+
+      button {
+        margin-left: 0.5rem;
+      }
+    }
+  }
+
+  p-divider {
+    margin: 1.5rem 0;
+  }
+}
