@@ -1,0 +1,161 @@
+<p-toast></p-toast>
+
+<div class="card">
+  <h5 class="card-title">Bulk Import Hub</h5>
+
+  <!-- UPLOAD SECTION -->
+  <div class="section upload-section">
+    <h6>Step 1: Upload CSV File</h6>
+    <p-fileUpload name="demo[]" [multiple]="false" accept=".csv" [maxFileSize]="10000000"
+                   [customUpload]="true" (onSelect)="onFileSelect($event)"
+                   [showUploadButton]="false" [showCancelButton]="false"
+                   chooseLabel="Select CSV File" styleClass="w-full">
+      <ng-template pTemplate="content">
+        <ul *ngIf="!uploadedFile">
+          <li *ngFor="let file of []">{{file.name}} - {{file.size}} bytes</li>
+        </ul>
+      </ng-template>
+    </p-fileUpload>
+
+    <div *ngIf="uploadedFile" class="file-selected">
+      <i class="pi pi-check-circle"></i> {{ uploadedFile.name }} loaded
+      <button pButton type="button" icon="pi pi-times" class="p-button-rounded p-button-text p-button-sm"
+              (click)="resetUpload()" pTooltip="Clear file" tooltipPosition="top"></button>
+    </div>
+  </div>
+
+  <!-- COLUMN MAPPER SECTION -->
+  <div *ngIf="csvHeaders.length > 0" class="section mapper-section">
+    <h6>Step 2: Map Columns</h6>
+    <p class="text-muted">Match your CSV columns to EliteLeads fields</p>
+
+    <div class="mapper-grid">
+      <div *ngFor="let mapping of columnMappings" class="mapper-item">
+        <div class="csv-column">
+          <label>{{ mapping.csvColumn }}</label>
+          <span class="type-hint">(CSV Column)</span>
+        </div>
+        <div class="arrow">→</div>
+        <div class="elite-field">
+          <p-dropdown [options]="eliteLeadsFields" [(ngModel)]="mapping.eliteLeadsField"
+                      optionLabel="label" optionValue="value" class="w-full"></p-dropdown>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT SECTION -->
+  <div class="section import-section">
+    <div class="import-controls">
+      <button pButton type="button" label="Import Leads" icon="pi pi-upload"
+              (click)="performImport()" [loading]="importing" [disabled]="!uploadedFile || csvHeaders.length === 0"
+              class="p-button-lg"></button>
+      <button pButton type="button" label="Clear & Start Over" icon="pi pi-refresh"
+              (click)="resetUpload()" [disabled]="importing" class="p-button-secondary"></button>
+    </div>
+
+    <!-- Progress Bar -->
+    <div *ngIf="importing" class="progress-section">
+      <p-progressBar [value]="importProgress" [showValue]="true"></p-progressBar>
+      <p class="text-center text-muted mt-2">Processing your import...</p>
+    </div>
+  </div>
+
+  <p-divider></p-divider>
+
+  <!-- IMPORT HISTORY SECTION -->
+  <div class="section">
+    <div class="section-header">
+      <h6>Import History</h6>
+      <button pButton type="button" icon="pi pi-refresh" (click)="loadImportHistory()"
+              [disabled]="loadingHistory" class="p-button-sm p-button-text"></button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loadingHistory" class="loading">
+      <p-skeleton height="2.5rem" class="mb-2" *ngFor="let item of [1,2,3]"></p-skeleton>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loadingHistory && importHistory.length === 0" class="empty-state">
+      <p>No imports yet. Upload a CSV file to get started.</p>
+    </div>
+
+    <!-- History Table -->
+    <p-table *ngIf="!loadingHistory && importHistory.length > 0" [value]="importHistory"
+             [paginator]="true" [rows]="pageSize" [totalRecords]="totalImports" [lazy]="true"
+             (onLazyLoad)="onPageChange($event)" responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="fileName">File <p-sortIcon field="fileName"></p-sortIcon></th>
+          <th>Total Records</th>
+          <th>Failed</th>
+          <th>Success Rate</th>
+          <th>Status</th>
+          <th pSortableColumn="importTime">Date <p-sortIcon field="importTime"></p-sortIcon></th>
+          <th style="width: 6rem">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-record>
+        <tr>
+          <td><strong>{{ record.fileName }}</strong></td>
+          <td>{{ record.totalRecords || 0 }}</td>
+          <td>{{ record.failedRecords || 0 }}</td>
+          <td>
+            <div class="success-rate">
+              <p-progressBar [value]="((record.totalRecords || 0) - (record.failedRecords || 0)) / (record.totalRecords || 1) * 100"
+                             [showValue]="false" styleClass="p-progressbar-sm"></p-progressBar>
+              <span class="percentage">
+                {{ ((record.totalRecords || 0) - (record.failedRecords || 0)) / (record.totalRecords || 1) * 100 | number:'1.0-0' }}%
+              </span>
+            </div>
+          </td>
+          <td>
+            <p-tag [value]="getImportStatus(record)" [severity]="getStatusSeverity(record)"></p-tag>
+          </td>
+          <td>{{ record.importTime | date: 'short' }}</td>
+          <td>
+            <button pButton type="button" pRipple icon="pi pi-refresh" class="p-button-rounded p-button-info p-button-text"
+                    (click)="retryImport(record.importId)" [disabled]="getImportStatus(record) === 'Success'"
+                    pTooltip="Retry import" tooltipPosition="top"></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- IMPORT RESULT DIALOG -->
+<p-dialog [(visible)]="showResultDialog" header="Import Complete" [modal]="true"
+          [style]="{width: '500px'}" (onHide)="closeResultDialog()">
+  <div *ngIf="lastImportResult" class="result-container">
+    <div class="result-stats">
+      <div class="stat-card success">
+        <h5>{{ lastImportResult.succeeded }}</h5>
+        <p>Successful</p>
+      </div>
+      <div class="stat-card error">
+        <h5>{{ lastImportResult.failed }}</h5>
+        <p>Failed</p>
+      </div>
+      <div class="stat-card info">
+        <h5>{{ lastImportResult.totalRows }}</h5>
+        <p>Total</p>
+      </div>
+    </div>
+
+    <div class="result-details">
+      <p><strong>Success Rate:</strong> {{ (lastImportResult.succeeded / lastImportResult.totalRows * 100) | number:'1.0-0' }}%</p>
+      <p *ngIf="lastImportResult.failed > 0" class="text-warning">
+        <i class="pi pi-exclamation-circle"></i> Some records failed. You can retry this import from the history.
+      </p>
+      <p *ngIf="lastImportResult.failed === 0" class="text-success">
+        <i class="pi pi-check-circle"></i> All records imported successfully!
+      </p>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Close" (click)="closeResultDialog()" class="w-full"></button>
+  </ng-template>
+</p-dialog>
