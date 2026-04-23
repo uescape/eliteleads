@@ -1,0 +1,105 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="card">
+  <h5 class="card-title">Source Mapping</h5>
+
+  <!-- MAPPINGS SECTION -->
+  <div class="section">
+    <div class="section-header">
+      <h6>Configured Mappings</h6>
+      <button pButton type="button" label="Add Mapping" icon="pi pi-plus" (click)="openMappingDialog()" class="p-button-sm"></button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loadingMappings" class="loading">
+      <p-skeleton height="2.5rem" class="mb-2" *ngFor="let item of [1,2,3]"></p-skeleton>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loadingMappings && sourceMappings.length === 0" class="empty-state">
+      <p>No mappings configured. <a (click)="openMappingDialog()" class="cursor-pointer">Create one</a> to start mapping sources.</p>
+    </div>
+
+    <!-- Table -->
+    <p-table *ngIf="!loadingMappings && sourceMappings.length > 0" [value]="sourceMappings" responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Target ID</th>
+          <th pSortableColumn="createdAt">Created <p-sortIcon field="createdAt"></p-sortIcon></th>
+          <th style="width: 10rem">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-mapping>
+        <tr>
+          <td><strong>{{ mapping.name }}</strong></td>
+          <td>
+            <p-tag [value]="getMappingTypeLabel(mapping.mappingType)" [severity]="'info'"></p-tag>
+          </td>
+          <td>
+            <span *ngIf="mapping.targetId" class="badge">{{ mapping.targetId }}</span>
+            <span *ngIf="!mapping.targetId" class="text-muted">—</span>
+          </td>
+          <td>{{ mapping.createdAt | date: 'short' }}</td>
+          <td class="action-buttons">
+            <button pButton type="button" pRipple icon="pi pi-pencil" class="p-button-rounded p-button-info p-button-text"
+                    (click)="openMappingDialog(mapping)" pTooltip="Edit" tooltipPosition="top"></button>
+            <button pButton type="button" pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text"
+                    (click)="deleteMapping(mapping.mappingId)" pTooltip="Delete" tooltipPosition="top"></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- MAPPING DIALOG -->
+<p-dialog [(visible)]="showMappingDialog"
+          [header]="editingMappingId ? 'Edit Mapping' : 'Add Mapping'"
+          [modal]="true" [style]="{width: '700px'}" (onHide)="closeMappingDialog()">
+  <form [formGroup]="mappingForm">
+    <div class="field">
+      <label for="mappingType">Mapping Type</label>
+      <p-dropdown [options]="mappingTypes" formControlName="mappingType" optionLabel="label" optionValue="value"
+                   id="mappingType" placeholder="Select type" class="w-full"></p-dropdown>
+      <small class="p-error block" *ngIf="mappingForm.get('mappingType')?.invalid && mappingForm.get('mappingType')?.touched">
+        Mapping type is required
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="name">Name</label>
+      <input pInputText id="name" formControlName="name" class="w-full"
+             placeholder="e.g., Premium Lead Profile"/>
+      <small class="p-error block" *ngIf="mappingForm.get('name')?.invalid && mappingForm.get('name')?.touched">
+        Name is required (minimum 2 characters)
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="targetId">Target ID (Optional)</label>
+      <input pInputText id="targetId" formControlName="targetId" class="w-full" type="number"
+             placeholder="e.g., campaign ID, tag ID"/>
+      <small class="text-muted">Link this mapping to a specific entity (e.g., campaign, tag)</small>
+    </div>
+
+    <div class="field">
+      <label for="configJson">Configuration (JSON)</label>
+      <textarea pInputTextarea id="configJson" formControlName="configJson" class="w-full" [rows]="8"
+                placeholder='{"columnMappings": {"firstName": "First Name", "email": "Email Address"}}'>
+      </textarea>
+      <small class="p-error block" *ngIf="mappingForm.get('configJson')?.invalid && mappingForm.get('configJson')?.touched">
+        Configuration JSON is required
+      </small>
+      <small class="text-muted">Store flexible configuration as JSON. Used for CSV column profiles or custom mappings.</small>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" (click)="closeMappingDialog()" class="p-button-text"></button>
+    <button pButton type="button" [label]="editingMappingId ? 'Update' : 'Create'"
+            (click)="saveMapping()" [disabled]="mappingForm.invalid"></button>
+  </ng-template>
+</p-dialog>
