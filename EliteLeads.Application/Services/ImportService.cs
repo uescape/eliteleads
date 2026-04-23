@@ -40,7 +40,7 @@ public class ImportService : IImportService
     public async Task<(List<ImportLogDto> Items, int TotalCount)> GetImportHistoryAsync(long? agencyId, long userId, int page = 1, int pageSize = 20)
     {
         var query = _context.ImportLogs
-            .Where(x => x.UserId == userId && x.IsDeleted != true)
+            .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.ImportTime)
             .AsNoTracking();
 
@@ -52,7 +52,7 @@ public class ImportService : IImportService
             {
                 ImportId = x.ImportId,
                 FileName = x.FileName,
-                ImportTime = x.ImportTime.ToString("O"),
+                ImportTime = x.ImportTime != null ? x.ImportTime.Value.ToString("O") : DateTime.UtcNow.ToString("O"),
                 TotalRecords = x.TotalRecords,
                 FailedRecords = x.FailedRecords
             })
@@ -118,6 +118,8 @@ public class ImportService : IImportService
                     continue;
                 }
 
+                // Note: Company and SourceLabel would need to be looked up by name
+                // For now, we'll import just the basic fields and leave CompanyId and SourceId as null
                 var lead = new Lead
                 {
                     AgencyId = agencyId,
@@ -125,12 +127,11 @@ public class ImportService : IImportService
                     LastName = lastName ?? "",
                     Email = email,
                     Phone = phone,
-                    Company = company,
                     Notes = notes,
-                    SourceLabel = sourceLabel,
                     CreatedAt = DateTime.UtcNow,
                     CreatedBy = userId,
-                    IsDeleted = false
+                    OwnerId = userId,
+                    StatusId = 1 // Default status - adjust as needed
                 };
 
                 await _leadRepository.AddAsync(lead);
@@ -152,9 +153,11 @@ public class ImportService : IImportService
             CreatedBy = userId,
             FileName = file.FileName,
             ImportTime = DateTime.UtcNow,
+            ImportType = "CSV",
             TotalRecords = csvRecords.Count,
+            SuccessfulRecords = succeeded,
             FailedRecords = failed,
-            IsDeleted = false
+            Status = failed == 0 ? "Success" : (succeeded > 0 ? "Partial" : "Failed")
         };
 
         await _importLogRepository.AddAsync(importLog);
@@ -176,7 +179,7 @@ public class ImportService : IImportService
     public async Task<ImportResultDto> RetryImportAsync(long? agencyId, long userId, long importId)
     {
         var importLog = await _context.ImportLogs
-            .FirstOrDefaultAsync(x => x.ImportId == importId && x.UserId == userId && x.IsDeleted != true);
+            .FirstOrDefaultAsync(x => x.ImportId == importId && x.UserId == userId);
 
         if (importLog == null)
             throw new KeyNotFoundException("Import not found");
@@ -186,7 +189,7 @@ public class ImportService : IImportService
         return new ImportResultDto
         {
             TotalRows = importLog.TotalRecords ?? 0,
-            Succeeded = (importLog.TotalRecords ?? 0) - (importLog.FailedRecords ?? 0),
+            Succeeded = importLog.SuccessfulRecords ?? 0,
             Failed = importLog.FailedRecords ?? 0,
             ImportId = importId
         };

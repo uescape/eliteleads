@@ -264,7 +264,7 @@ public class LeadService : ILeadService
                 };
                 _context.LeadAcquisitions.Add(acquisition);
 
-                result.SuccessCount++;
+                result.Succeeded++;
             }
             catch (Exception ex)
             {
