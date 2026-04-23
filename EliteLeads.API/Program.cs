@@ -84,6 +84,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
     EliteLeads.API.Authorization.PermissionAuthorizationHandler>();
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient();
 
 // ── Repositories ──────────────────────────────────────────────────────
 // Repository<T> and LeadRepository are in global namespace (Infrastructure)
@@ -115,6 +116,7 @@ builder.Services.AddScoped<IOutboundCredentialService, OutboundCredentialService
 builder.Services.AddScoped<IWebhookService, WebhookService>();
 builder.Services.AddScoped<IWebhookLogService, WebhookLogService>();
 builder.Services.AddScoped<ISourceMappingService, SourceMappingService>();
+builder.Services.AddScoped<IImportService, ImportService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
