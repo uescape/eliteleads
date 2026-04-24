@@ -962,6 +962,56 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasIndex(e => new { e.AgencyId, e.UserId })
                     .HasName("IX_OutboundCredentials_Agency_User");
             });
+
+            // ── SourceMapping ─────────────────────────────────────────
+            builder.Entity<SourceMapping>(entity =>
+            {
+                entity.HasKey(e => e.MappingId);
+                entity.ToTable("SourceMappings");
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+
+                entity.HasIndex(e => new { e.AgencyId, e.MappingType })
+                    .HasName("IX_SourceMappings_Agency_Type");
+            });
+
+            // ── ApiKey ────────────────────────────────────────────────
+            builder.Entity<ApiKey>(entity =>
+            {
+                entity.HasKey(e => e.ApiKeyId);
+                entity.ToTable("ApiKeys");
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+
+                entity.HasIndex(e => e.KeyPrefix)
+                    .HasName("IX_ApiKeys_KeyPrefix");
+                entity.HasIndex(e => new { e.AgencyId, e.IsActive })
+                    .HasName("IX_ApiKeys_Agency_Active");
+            });
         }
     }
 }
