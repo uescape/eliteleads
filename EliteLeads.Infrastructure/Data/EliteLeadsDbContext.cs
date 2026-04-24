@@ -938,6 +938,30 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasIndex(e => new { e.AgencyId, e.ConnectorId, e.FetchedAt })
                     .HasName("IX_FetchLog_Agency_Connector_FetchedAt");
             });
+
+            // ── OutboundCredential ────────────────────────────────────
+            builder.Entity<OutboundCredential>(entity =>
+            {
+                entity.HasKey(e => e.CredentialId);
+                entity.ToTable("OutboundCredentials");
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+
+                entity.HasIndex(e => new { e.AgencyId, e.UserId })
+                    .HasName("IX_OutboundCredentials_Agency_User");
+            });
         }
     }
 }
