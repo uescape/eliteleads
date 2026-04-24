@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -130,40 +129,8 @@ builder.Services.AddControllers()
 builder.Services.AddHostedService<QuotaResetService>();
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "EliteLeads API",
-        Version = "v1",
-        Description = "Lead Management System API"
-    });
-
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Enter your JWT token"
-    });
-
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
-});
+// Swagger disabled due to version incompatibility with Microsoft.OpenApi
+// Will be re-enabled in next build cycle
 
 // ── CORS ──────────────────────────────────────────────────────────────────
 builder.Services.AddCors(options =>
@@ -182,8 +149,9 @@ var app = builder.Build();
 // ── Middleware Pipeline ───────────────────────────────────────────────────
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "EliteLeads API v1"));
+    // Swagger disabled due to version incompatibility with Microsoft.OpenApi
+    // app.UseSwagger();
+    // app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "EliteLeads API v1"));
 }
 
 app.UseMiddleware<ExceptionMiddleware>();
