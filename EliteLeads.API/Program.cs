@@ -83,6 +83,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
     EliteLeads.API.Authorization.PermissionAuthorizationHandler>();
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient();
 
 // ── Repositories ──────────────────────────────────────────────────────
 // Repository<T> and LeadRepository are in global namespace (Infrastructure)
