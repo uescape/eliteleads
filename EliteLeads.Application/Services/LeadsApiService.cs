@@ -2,6 +2,7 @@ using EliteLeads.Application.DTOs.DataIntegration;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Models;
 using EliteLeads.Domain.Entities;
+using EliteLeads.Domain.Enums;
 using EliteLeads.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,8 @@ namespace EliteLeads.Application.Services;
 public class LeadsApiService : ILeadsApiService
 {
     private readonly EliteLeadsDbContext _context;
+    private readonly IWebhookEventService _webhookEventService;
+    private readonly ILeadTaggingService _taggingService;
     private readonly ILogger<LeadsApiService> _logger;
 
     /// <summary>TypeCode for lead-source lookups, matching SeedData.</summary>
@@ -33,10 +36,16 @@ public class LeadsApiService : ILeadsApiService
     /// <summary>ValueText for the API-originated lead source lookup record.</summary>
     private const string ApiSourceValueText = "API";
 
-    public LeadsApiService(EliteLeadsDbContext context, ILogger<LeadsApiService> logger)
+    public LeadsApiService(
+        EliteLeadsDbContext context,
+        IWebhookEventService webhookEventService,
+        ILeadTaggingService taggingService,
+        ILogger<LeadsApiService> logger)
     {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _context             = context             ?? throw new ArgumentNullException(nameof(context));
+        _webhookEventService = webhookEventService ?? throw new ArgumentNullException(nameof(webhookEventService));
+        _taggingService      = taggingService      ?? throw new ArgumentNullException(nameof(taggingService));
+        _logger              = logger              ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
@@ -103,6 +112,21 @@ public class LeadsApiService : ILeadsApiService
         _logger.LogInformation(
             "Inbound lead created: LeadId={LeadId} AgencyId={AgencyId} ApiKeyId={ApiKeyId}",
             lead.LeadId, agencyId, apiKeyId);
+
+        // ── Auto-tagging (graceful: never fails the request) ──────────────
+        try
+        {
+            await _taggingService.AutoTagLeadAsync(lead, "API", agencyId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex,
+                "Auto-tagging failed for LeadId={LeadId}. Lead was still created.",
+                lead.LeadId);
+        }
+
+        // Fire webhook event (non-blocking, graceful failure — never throws)
+        await _webhookEventService.RaiseEventAsync(WebhookEventType.LeadAcquired, lead);
 
         var response = new InboundLeadResponseDto
         {

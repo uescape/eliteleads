@@ -12,6 +12,11 @@ import {
   WebhookLogDto,
   SourceMappingDto,
   UpsertSourceMappingDto,
+  SourceDetectionRuleDto,
+  CreateSourceDetectionRuleDto,
+  UpdateSourceDetectionRuleDto,
+  DetectionResultDto,
+  TestDetectionRequestDto,
   PagedResult,
   ApiResponse,
   PagedApiResponse
@@ -96,5 +101,37 @@ export class DataIntegrationService {
 
   deleteSourceMapping(id: number): Observable<ApiResponse<boolean>> {
     return this.http.delete<ApiResponse<boolean>>(`${this.baseUrl}/source-mappings/${id}`);
+  }
+
+  // ========== SOURCE DETECTION RULE ENDPOINTS ==========
+
+  private detectionBaseUrl = '/api/source-detection';
+
+  getDetectionRules(mappingId: number): Observable<ApiResponse<SourceDetectionRuleDto[]>> {
+    return this.http.get<ApiResponse<SourceDetectionRuleDto[]>>(
+      `${this.detectionBaseUrl}/mappings/${mappingId}/rules`
+    );
+  }
+
+  createDetectionRule(mappingId: number, dto: CreateSourceDetectionRuleDto): Observable<ApiResponse<SourceDetectionRuleDto>> {
+    return this.http.post<ApiResponse<SourceDetectionRuleDto>>(
+      `${this.detectionBaseUrl}/mappings/${mappingId}/rules`, dto
+    );
+  }
+
+  updateDetectionRule(ruleId: number, dto: UpdateSourceDetectionRuleDto): Observable<ApiResponse<SourceDetectionRuleDto>> {
+    return this.http.put<ApiResponse<SourceDetectionRuleDto>>(
+      `${this.detectionBaseUrl}/rules/${ruleId}`, dto
+    );
+  }
+
+  deleteDetectionRule(ruleId: number): Observable<any> {
+    return this.http.delete(`${this.detectionBaseUrl}/rules/${ruleId}`);
+  }
+
+  testDetection(request: TestDetectionRequestDto): Observable<ApiResponse<DetectionResultDto>> {
+    return this.http.post<ApiResponse<DetectionResultDto>>(
+      `${this.detectionBaseUrl}/test`, request
+    );
   }
 }

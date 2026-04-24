@@ -3,6 +3,8 @@
   <Project Path="EliteLeads.Common/EliteLeads.Common.csproj" Id="a3e5ecda-01a3-4603-980a-c69a21068ceb" />
   <Project Path="EliteLeads.Core/EliteLeads.Domain.csproj" Id="b821321a-325c-4ffb-8f9a-f02320998779" />
   <Project Path="EliteLeads.Infrastructure/EliteLeads.Infrastructure.csproj" Id="809cdfb1-70ec-4979-af3a-6e8212559755" />
+  <Project Path="EliteLeads.Tests/EliteLeads.Tests.csproj" />
   <Project Path="EliteLeads.Web/EliteLeads.Web.csproj" Id="56815de3-2f5d-42ba-9278-c6b1009770d2" />
+  <Folder Name="/EliteLeads.Core/" />
   <Project Path="EliteLeads.API/EliteLeads.API.csproj" Id="a1b2c3d4-e5f6-7890-abcd-ef1234567890" />
 </Solution>

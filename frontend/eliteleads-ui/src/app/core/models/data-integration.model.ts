@@ -102,6 +102,118 @@ export interface ImportResultDto {
   importId: number;
 }
 
+// Async import accepted (returned for files >= 1000 rows)
+export interface AsyncImportAcceptedDto {
+  importJobId: number;
+  fileName: string;
+  totalRows: number;
+  message: string;
+  pollUrl: string;
+}
+
+// Import Job tracking
+export interface ImportJobDto {
+  importJobId: number;
+  fileName: string;
+  status: string;  // Queued | Running | Completed | Failed | Cancelled
+  totalRows: number;
+  processedRows: number;
+  successCount: number;
+  failureCount: number;
+  duplicateCount: number;
+  errorMessage: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  percentComplete: number;
+  elapsedSeconds: number | null;
+  etaSeconds: number | null;
+}
+
+// CSV Preview models
+export interface PreviewRowDto {
+  rowNumber: number;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  notes: string | null;
+  isValid: boolean;
+  errors: string[];
+  isDuplicate: boolean;
+  duplicateReason: string | null;
+}
+
+export interface CsvPreviewDto {
+  fileName: string;
+  totalRows: number;
+  previewRows: PreviewRowDto[];
+  validRowCount: number;
+  invalidRowCount: number;
+  duplicateCount: number;
+  estimatedDuration: string;
+  detectedColumns: string[];
+}
+
+// Upload response can be sync or async
+export interface UploadResponse {
+  success: boolean;
+  data: ImportResultDto | AsyncImportAcceptedDto;
+  message: string;
+}
+
+// ── Source Detection Rule Models ───────────────────────────────────────────
+
+export interface SourceDetectionRuleDto {
+  sourceDetectionRuleId: number;
+  mappingId: number;
+  agencyId: number | null;
+  ruleType: string;       // FieldMatch | PatternMatch | CustomScript
+  fieldName: string;      // Email | Phone | Company | Notes | Custom
+  operator: string;       // Contains | Equals | StartsWith | RegexMatch
+  value: string;
+  priority: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSourceDetectionRuleDto {
+  mappingId: number;
+  ruleType: string;
+  fieldName: string;
+  operator: string;
+  value: string;
+  priority: number;
+  isActive: boolean;
+}
+
+export interface UpdateSourceDetectionRuleDto {
+  ruleType: string;
+  fieldName: string;
+  operator: string;
+  value: string;
+  priority: number;
+  isActive: boolean;
+}
+
+export interface DetectionResultDto {
+  mappingId: number | null;
+  mappingName: string | null;
+  confidence: number;
+  matchedRuleId: number | null;
+  isMatch: boolean;
+}
+
+export interface TestDetectionRequestDto {
+  email?: string;
+  phone?: string;
+  company?: string;
+  notes?: string;
+  customFields: Record<string, string>;
+}
+
 // Response Wrapper
 export interface ApiResponse<T> {
   success: boolean;

@@ -2,6 +2,11 @@ using EliteLeads.Application.Interfaces;
 using EliteLeads.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+// Explicit imports from DataIntegration sub-namespace to avoid ambiguous reference with root DTOs
+using WebhookLogDtoV2 = EliteLeads.Application.DTOs.DataIntegration.WebhookLogDto;
+using WebhookTestResultDto = EliteLeads.Application.DTOs.DataIntegration.WebhookTestResultDto;
 
 namespace EliteLeads.API.Controllers;
 
@@ -14,23 +19,29 @@ public class DataIntegrationController : ControllerBase
     private readonly IOutboundCredentialService _outboundCredentialService;
     private readonly IWebhookService _webhookService;
     private readonly IWebhookLogService _webhookLogService;
+    private readonly IWebhookEventService _webhookEventService;
     private readonly ISourceMappingService _sourceMappingService;
     private readonly IUserService _userService;
+    private readonly EliteLeadsDbContext _context;
 
     public DataIntegrationController(
         IApiKeyService apiKeyService,
         IOutboundCredentialService outboundCredentialService,
         IWebhookService webhookService,
         IWebhookLogService webhookLogService,
+        IWebhookEventService webhookEventService,
         ISourceMappingService sourceMappingService,
-        IUserService userService)
+        IUserService userService,
+        EliteLeadsDbContext context)
     {
         _apiKeyService = apiKeyService ?? throw new ArgumentNullException(nameof(apiKeyService));
         _outboundCredentialService = outboundCredentialService ?? throw new ArgumentNullException(nameof(outboundCredentialService));
         _webhookService = webhookService ?? throw new ArgumentNullException(nameof(webhookService));
         _webhookLogService = webhookLogService ?? throw new ArgumentNullException(nameof(webhookLogService));
+        _webhookEventService = webhookEventService ?? throw new ArgumentNullException(nameof(webhookEventService));
         _sourceMappingService = sourceMappingService ?? throw new ArgumentNullException(nameof(sourceMappingService));
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
+        _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
     // API Key endpoints
@@ -131,15 +142,88 @@ public class DataIntegrationController : ControllerBase
         return Ok(new { success = true, data = true, message = "Webhook deleted" });
     }
 
-    [HttpPost("webhooks/{id}/test")]
+    /// <summary>
+    /// Sends a single test LeadAcquired event to the specified webhook URL.
+    /// No retry on failure. Returns detailed diagnostic result for UI feedback.
+    /// </summary>
+    /// <remarks>
+    /// Example curl to test from the recipient side (replace values):
+    /// <code>
+    /// # Compute expected signature
+    /// BODY='{"eventId":"...","eventType":"LeadAcquired",...}'
+    /// SIG=$(echo -n "$BODY" | openssl dgst -sha256 -hmac "YOUR_SECRET" | awk '{print "sha256="$2}')
+    ///
+    /// # Verify signature matches X-Webhook-Signature header
+    /// </code>
+    /// </remarks>
+    [HttpPut("webhooks/{id}/test")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> TestWebhook(long id)
     {
-        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
-        var success = await _webhookService.FireWebhookAsync(id, "test", new { timestamp = DateTime.UtcNow });
-        return Ok(new { success = true, data = success, message = "Test webhook sent" });
+        var (success, statusCode, responseBody, message) = await _webhookEventService.TestWebhookAsync(id);
+
+        var result = new WebhookTestResultDto
+        {
+            Success = success,
+            StatusCode = statusCode,
+            ResponseBody = responseBody,
+            AttemptedAt = DateTime.UtcNow,
+            Message = message
+        };
+
+        return Ok(new { success = true, data = result, message });
     }
 
-    // Webhook Log endpoints
+    /// <summary>
+    /// Returns paginated webhook delivery logs for a specific webhook configuration.
+    /// Logs are ordered newest-first.
+    /// </summary>
+    [HttpGet("webhooks/{id}/logs")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWebhookLogs(long id, [FromQuery] int limit = 20, [FromQuery] int skip = 0)
+    {
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+
+        // Verify the webhook belongs to this user before returning logs
+        var webhookExists = await _context.WebhookConfigs
+            .AsNoTracking()
+            .AnyAsync(w => w.WebhookId == id && w.UserId == userId && w.IsDeleted != true);
+
+        if (!webhookExists)
+            return NotFound(new { success = false, message = "Webhook not found." });
+
+        var totalCount = await _context.WebhookLogs
+            .AsNoTracking()
+            .CountAsync(l => l.WebhookConfigId == id);
+
+        var logs = await _context.WebhookLogs
+            .AsNoTracking()
+            .Where(l => l.WebhookConfigId == id)
+            .OrderByDescending(l => l.CreatedAt)
+            .Skip(skip)
+            .Take(limit)
+            .Select(l => new WebhookLogDtoV2
+            {
+                LogId = l.LogId,
+                Direction = l.Direction,
+                EventType = l.EventType,
+                Payload = l.Payload,
+                StatusCode = l.StatusCode,
+                IsSuccess = l.IsSuccess,
+                CreatedAt = l.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            success = true,
+            data = new { items = logs, totalCount, limit, skip },
+            message = string.Empty
+        });
+    }
+
+    // Webhook Log endpoints (all webhooks summary)
     [HttpGet("webhook-logs")]
     public async Task<IActionResult> GetWebhookLogs([FromQuery] int days = 7)
     {
