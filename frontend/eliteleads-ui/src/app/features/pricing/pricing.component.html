@@ -1,0 +1,118 @@
+<app-theme-toggle></app-theme-toggle>
+
+<div class="pricing-container">
+  <div class="pricing-header">
+    <h2>💰 Simple, Transparent Pricing</h2>
+    <p>Choose the plan that fits your team. Upgrade anytime.</p>
+  </div>
+
+  <div class="billing-toggle">
+    <button class="toggle-btn" [class.active]="billingType === 'monthly'" (click)="setBilling('monthly')">
+      📅 Monthly
+    </button>
+    <button class="toggle-btn" [class.active]="billingType === 'annual'" (click)="setBilling('annual')">
+      📊 Annual
+    </button>
+    <div class="savings-badge" *ngIf="billingType === 'annual'">💰 Save 20%</div>
+  </div>
+
+  <div class="pricing-cards">
+    <!-- Free -->
+    <div class="pricing-card">
+      <div class="card-header">
+        <div class="card-name">🚀 Free</div>
+        <div class="card-description">Perfect to get started</div>
+        <div class="card-price">$0</div>
+        <div class="card-price-period">/forever</div>
+      </div>
+      <div class="card-features">
+        <ul>
+          <li>Up to 50 leads (lifetime)</li>
+          <li>Basic lead tracking</li>
+          <li class="unavailable">Pipeline & tasks</li>
+          <li class="unavailable">Activity log</li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-secondary">Start Free</button>
+      </div>
+    </div>
+
+    <!-- Pro (Featured) -->
+    <div class="pricing-card featured">
+      <div class="card-badge">⭐ MOST POPULAR</div>
+      <div class="card-header">
+        <div class="card-name">✨ Pro</div>
+        <div class="card-description">For growing sales teams</div>
+        <div class="card-price">{{ proPriceMonthly }}</div>
+        <div class="card-price-period">{{ proBillingNote }}</div>
+      </div>
+      <div class="card-features">
+        <ul>
+          <li>Up to 500 leads/month</li>
+          <li>Pipeline & tasks</li>
+          <li>Activity log</li>
+          <li>Data export</li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-primary">Start Free Trial</button>
+      </div>
+    </div>
+
+    <!-- Team -->
+    <div class="pricing-card">
+      <div class="card-header">
+        <div class="card-name">👑 Team</div>
+        <div class="card-description">For agencies & enterprises</div>
+        <div class="card-price">Custom</div>
+        <div class="card-price-period">/month</div>
+      </div>
+      <div class="card-features">
+        <ul>
+          <li>Unlimited leads</li>
+          <li>Unlimited users</li>
+          <li>Full pipeline suite</li>
+          <li>Team RBAC</li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-secondary">Contact Sales</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="comparison-section">
+    <h3>📋 Detailed Feature Comparison</h3>
+    <table class="feature-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th style="text-align:center">Free</th>
+          <th style="text-align:center">Pro</th>
+          <th style="text-align:center">Team</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Max Monthly Leads</strong></td>
+          <td style="text-align:center">50</td>
+          <td style="text-align:center;font-weight:bold">500</td>
+          <td style="text-align:center">Unlimited</td>
+        </tr>
+        <tr>
+          <td><strong>Max Users</strong></td>
+          <td style="text-align:center">1</td>
+          <td style="text-align:center">1</td>
+          <td style="text-align:center">Unlimited</td>
+        </tr>
+        <tr>
+          <td><strong>Pipeline & Tasks</strong></td>
+          <td style="text-align:center">✕</td>
+          <td style="text-align:center">✓</td>
+          <td style="text-align:center">✓</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
