@@ -3,8 +3,24 @@ import { authGuard } from './core/guards/auth.guard';
 import { superAdminGuard } from './core/guards/super-admin.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { LayoutComponent } from './layout/layout.component';
+import { LandingComponent } from './features/landing/landing.component';
+import { PricingComponent } from './features/pricing/pricing.component';
+import { ContactComponent } from './features/contact/contact.component';
 
 export const routes: Routes = [
+  // Public pages (no authentication required)
+  {
+    path: '',
+    component: LandingComponent
+  },
+  {
+    path: 'pricing',
+    component: PricingComponent
+  },
+  {
+    path: 'contact',
+    component: ContactComponent
+  },
   // Auth
   {
     path: 'auth',
@@ -81,5 +97,5 @@ export const routes: Routes = [
       { path: '', redirectTo: '/insights/dashboard', pathMatch: 'full' }
     ]
   },
-  { path: '**', redirectTo: '/insights/dashboard' }
+  { path: '**', redirectTo: '' }
 ];
