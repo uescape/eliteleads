@@ -51,10 +51,6 @@ export class ThemeService {
     this.setTheme(newTheme);
   }
 
-  toggleMode(): void {
-    this.toggleTheme();
-  }
-
   setTheme(theme: 'light' | 'dark'): void {
     this.themeSubject.next(theme);
     this.modeSignal.set(theme);

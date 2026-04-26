@@ -7,10 +7,20 @@
   </div>
 
   <div class="billing-toggle">
-    <button class="toggle-btn" [class.active]="billingType === 'monthly'" (click)="setBilling('monthly')">
+    <button
+      class="toggle-btn"
+      [class.active]="billingType === 'monthly'"
+      [attr.aria-pressed]="billingType === 'monthly'"
+      (click)="setBilling('monthly')"
+      title="Select monthly billing">
       📅 Monthly
     </button>
-    <button class="toggle-btn" [class.active]="billingType === 'annual'" (click)="setBilling('annual')">
+    <button
+      class="toggle-btn"
+      [class.active]="billingType === 'annual'"
+      [attr.aria-pressed]="billingType === 'annual'"
+      (click)="setBilling('annual')"
+      title="Select annual billing">
       📊 Annual
     </button>
     <div class="savings-badge" *ngIf="billingType === 'annual'">💰 Save 20%</div>

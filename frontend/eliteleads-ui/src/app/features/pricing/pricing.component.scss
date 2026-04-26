@@ -339,15 +339,6 @@
   }
 }
 
-// Additional variables for pricing component
-:root[data-theme="light"] {
-  --text-disabled: #bdbdbd;
-}
-
-:root[data-theme="dark"] {
-  --text-disabled: #666666;
-}
-
 // Responsive adjustments
 @media (max-width: 768px) {
   .pricing-container {
