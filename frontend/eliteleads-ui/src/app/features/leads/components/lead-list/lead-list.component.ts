@@ -17,6 +17,8 @@ import { LeadService } from '../../../../core/services/lead.service';
 import { LookupService } from '../../../../core/services/lookup.service';
 import { Lead, CreateLeadRequest, ImportResult } from '../../../../core/models/lead.model';
 import { Lookup } from '../../../../core/models/lookup.model';
+import { LeadFiltersComponent } from '../lead-filters/lead-filters.component';
+import { LeadFilterService, LeadFilters } from '../../../../shared/services/lead-filter.service';
 
 @Component({
   selector: 'app-lead-list',
@@ -33,7 +35,8 @@ import { Lookup } from '../../../../core/models/lookup.model';
     MessageModule,
     ToastModule,
     ConfirmDialogModule,
-    FileUploadModule
+    FileUploadModule,
+    LeadFiltersComponent
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './lead-list.component.html',
@@ -41,6 +44,7 @@ import { Lookup } from '../../../../core/models/lookup.model';
 })
 export class LeadListComponent implements OnInit {
   leads: Lead[] = [];
+  filteredLeads: Lead[] = [];
   totalRecords = 0;
   loading = true;
   rows = 20;
@@ -66,13 +70,17 @@ export class LeadListComponent implements OnInit {
     private leadService: LeadService,
     private lookupService: LookupService,
     private confirmationService: ConfirmationService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private filterService: LeadFilterService
   ) {}
 
   ngOnInit(): void {
     this.loadLeads();
     this.loadStatuses();
     this.loadSources();
+    this.filterService.getFilters().subscribe(filters => {
+      this.applyFilters(filters);
+    });
   }
 
   loadLeads(): void {
@@ -86,6 +94,7 @@ export class LeadListComponent implements OnInit {
     }).subscribe({
       next: (res) => {
         this.leads = res.data?.items || [];
+        this.filteredLeads = this.leads;
         this.totalRecords = res.data?.totalCount || 0;
         this.loading = false;
       },
@@ -94,6 +103,46 @@ export class LeadListComponent implements OnInit {
         this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
       }
     });
+  }
+
+  applyFilters(filters: LeadFilters): void {
+    this.filteredLeads = this.leads.filter(lead => {
+      if (filters.searchText) {
+        const search = filters.searchText.toLowerCase();
+        const matchesSearch =
+          lead.firstName?.toLowerCase().includes(search) ||
+          lead.lastName?.toLowerCase().includes(search) ||
+          lead.email?.toLowerCase().includes(search) ||
+          lead.phone?.toLowerCase().includes(search);
+        if (!matchesSearch) return false;
+      }
+
+      if (filters.stages && filters.stages.length > 0) {
+        if (!filters.stages.includes(lead.statusName || '')) return false;
+      }
+
+      if (filters.owner && lead.ownerId !== parseInt(filters.owner as string, 10)) {
+        return false;
+      }
+
+      if (filters.source && lead.sourceId !== parseInt(filters.source as string, 10)) {
+        return false;
+      }
+
+      if (filters.startDate && lead.createdAt && new Date(lead.createdAt) < filters.startDate) {
+        return false;
+      }
+
+      if (filters.endDate && lead.createdAt && new Date(lead.createdAt) > filters.endDate) {
+        return false;
+      }
+
+      return true;
+    });
+  }
+
+  onFiltersChanged(filters: LeadFilters): void {
+    this.applyFilters(filters);
   }
 
   loadStatuses(): void {

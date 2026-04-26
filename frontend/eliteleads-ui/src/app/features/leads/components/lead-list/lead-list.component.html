@@ -11,31 +11,12 @@
     </div>
   </div>
 
-  <!-- Filters -->
-  <div class="filters">
-    <div class="search-box">
-      <input
-        type="text"
-        pInputText
-        [(ngModel)]="searchTerm"
-        placeholder="Search leads..."
-        (keyup.enter)="onSearch()"
-        class="w-full"
-      />
-    </div>
-    <p-select
-      [(ngModel)]="selectedStatusId"
-      [options]="statusOptions"
-      placeholder="All Statuses"
-      (onChange)="onStatusFilter()"
-      styleClass="status-filter"
-    />
-    <p-button label="Search" icon="pi pi-search" (onClick)="onSearch()" severity="secondary" />
-  </div>
+  <!-- Advanced Filters -->
+  <app-lead-filters (filtersChanged)="onFiltersChanged($event)"></app-lead-filters>
 
   <!-- Data Table -->
   <p-table
-    [value]="leads"
+    [value]="filteredLeads"
     [loading]="loading"
     [paginator]="true"
     [rows]="rows"

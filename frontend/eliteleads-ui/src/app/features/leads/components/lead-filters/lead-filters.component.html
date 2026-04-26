@@ -1,0 +1,107 @@
+<div class="lead-filters-container">
+  <!-- Search Box -->
+  <div class="search-box">
+    <span class="p-input-icon-left">
+      <i class="pi pi-search"></i>
+      <input
+        pInputText
+        type="text"
+        placeholder="Search by name, email, phone..."
+        [(ngModel)]="searchText"
+        (keyup.enter)="applyFilters()"
+        class="search-input"
+      />
+    </span>
+    <button
+      pButton
+      type="button"
+      [label]="showFilters ? 'Hide Filters' : 'Show Filters'"
+      icon="pi pi-sliders-h"
+      (click)="toggleFilters()"
+      class="filter-toggle-btn"
+    ></button>
+  </div>
+
+  <!-- Advanced Filters (Collapsible) -->
+  <div class="filters-panel" *ngIf="showFilters">
+    <div class="filter-row">
+      <!-- Pipeline Stages -->
+      <div class="filter-group">
+        <label>Pipeline Stages</label>
+        <p-multiSelect
+          [options]="pipelineStages"
+          [(ngModel)]="selectedStages"
+          [maxSelectedLabels]="2"
+          selectedItemsLabel="{0} stages selected"
+          placeholder="Select stages..."
+        ></p-multiSelect>
+      </div>
+
+      <!-- Owner -->
+      <div class="filter-group">
+        <label>Lead Owner</label>
+        <p-select
+          [options]="owners"
+          [(ngModel)]="selectedOwner"
+          placeholder="Select owner..."
+          optionLabel="label"
+          optionValue="value"
+        ></p-select>
+      </div>
+
+      <!-- Source -->
+      <div class="filter-group">
+        <label>Source</label>
+        <p-select
+          [options]="sources"
+          [(ngModel)]="selectedSource"
+          placeholder="Select source..."
+        ></p-select>
+      </div>
+    </div>
+
+    <!-- Date Range -->
+    <div class="filter-row">
+      <div class="filter-group">
+        <label>From Date</label>
+        <p-datepicker
+          [(ngModel)]="startDate"
+          [showIcon]="true"
+          placeholder="Select start date"
+          dateFormat="mm/dd/yy"
+        ></p-datepicker>
+      </div>
+
+      <div class="filter-group">
+        <label>To Date</label>
+        <p-datepicker
+          [(ngModel)]="endDate"
+          [showIcon]="true"
+          placeholder="Select end date"
+          dateFormat="mm/dd/yy"
+        ></p-datepicker>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="filter-actions">
+      <button
+        pButton
+        type="button"
+        label="Apply Filters"
+        icon="pi pi-check"
+        (click)="applyFilters()"
+        class="apply-btn"
+      ></button>
+      <button
+        pButton
+        type="button"
+        label="Clear Filters"
+        icon="pi pi-times"
+        (click)="clearFilters()"
+        [disabled]="!hasActiveFilters()"
+        class="clear-btn"
+      ></button>
+    </div>
+  </div>
+</div>
