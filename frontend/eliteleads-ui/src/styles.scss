@@ -1,4 +1,6 @@
 @use "primeicons/primeicons.css";
+@import "app/core/styles/variables.css";
+@import "app/core/styles/animations.css";
 
 // ── Base reset ──────────────────────────────────────────────────────────
 *,
@@ -13,6 +15,7 @@ body {
   padding: 0;
   height: 100%;
   background: var(--el-content-bg, #f0f4f8);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 body {

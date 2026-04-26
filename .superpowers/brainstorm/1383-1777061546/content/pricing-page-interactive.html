@@ -1,0 +1,278 @@
+<style>
+  .pricing-container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+  .pricing-header { text-align: center; margin-bottom: 48px; }
+  .pricing-header h2 { font-size: clamp(24px, 5vw, 32px); font-weight: bold; color: #0f172a; margin-bottom: 12px; }
+  .pricing-header p { font-size: 16px; color: #64748b; }
+
+  /* Billing Toggle */
+  .billing-toggle { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 40px; }
+  .toggle-btn { padding: 8px 16px; border: none; background: #e2e8f0; color: #0f172a; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.3s; }
+  .toggle-btn.active { background: #2563eb; color: white; }
+  .savings-badge { background: #10b981; color: white; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+
+  /* Pricing Cards Grid */
+  .pricing-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 48px; }
+  .pricing-card { background: white; border: 2px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: all 0.3s ease; }
+  .pricing-card:hover { border-color: #2563eb; box-shadow: 0 12px 48px rgba(37, 99, 235, 0.12); transform: translateY(-4px); }
+  .pricing-card.featured { border-color: #2563eb; box-shadow: 0 12px 48px rgba(37, 99, 235, 0.15); }
+  @media (max-width: 768px) { .pricing-card.featured { transform: scale(1); } }
+
+  .card-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #2563eb; color: white; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+  .card-header { padding: 32px 24px; flex: 1; position: relative; }
+  .card-name { font-size: 20px; font-weight: bold; color: #0f172a; margin-bottom: 8px; }
+  .card-description { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+  .card-price { font-size: 28px; font-weight: bold; color: #0f172a; margin-bottom: 6px; }
+  .card-price-period { font-size: 14px; color: #64748b; }
+
+  .card-features { border-top: 1px solid #e2e8f0; padding-top: 24px; margin-top: 24px; }
+  .card-features ul { list-style: none; padding: 0; margin: 0; }
+  .card-features li { padding: 10px 0; color: #475569; font-size: 14px; }
+  .card-features li.unavailable { color: #cbd5e1; }
+
+  .card-footer { padding: 24px; }
+  .card-footer button { width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; transition: all 0.3s; }
+  .card-footer button:hover { transform: scale(1.02); }
+  .btn-primary { background: #f97316; color: white; }
+  .btn-primary:hover { background: #ea580c; }
+  .btn-secondary { background: #e2e8f0; color: #0f172a; }
+  .btn-secondary:hover { background: #cbd5e1; }
+
+  /* Feature Comparison Table */
+  .comparison-section { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px 24px; overflow-x: auto; }
+  .comparison-section h3 { font-size: 20px; font-weight: bold; color: #0f172a; margin-bottom: 24px; }
+
+  .feature-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .feature-table thead { border-bottom: 2px solid #e2e8f0; }
+  .feature-table th { text-align: left; padding: 12px; color: #0f172a; font-weight: bold; }
+  .feature-table td { padding: 14px 12px; border-bottom: 1px solid #e2e8f0; color: #475569; }
+  .feature-table tr:hover { background: #f8fafc; }
+
+  .feature-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .feature-toggle { color: #2563eb; font-weight: bold; }
+  .feature-details { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b; }
+  .feature-details.show { display: block; }
+
+  .checkmark { color: #10b981; font-weight: bold; }
+  .unavailable-text { color: #cbd5e1; }
+
+  /* Mobile responsive */
+  @media (max-width: 768px) {
+    .pricing-container { padding: 24px 16px; }
+    .pricing-header h2 { font-size: 24px; }
+    .billing-toggle { flex-direction: column; gap: 12px; }
+    .feature-table { font-size: 12px; }
+    .feature-table th, .feature-table td { padding: 10px 8px; }
+    .comparison-section { padding: 20px 16px; }
+  }
+
+  @media (max-width: 480px) {
+    .pricing-header h2 { font-size: 20px; }
+    .card-price { font-size: 24px; }
+    .card-footer button { padding: 14px; font-size: 14px; }
+  }
+</style>
+
+<div class="pricing-container">
+  <!-- Header -->
+  <div class="pricing-header">
+    <h2>Simple, Transparent Pricing</h2>
+    <p>Choose the plan that fits your team. Upgrade anytime.</p>
+  </div>
+
+  <!-- Billing Toggle -->
+  <div class="billing-toggle">
+    <button class="toggle-btn active" onclick="setBilling('monthly')">Monthly</button>
+    <button class="toggle-btn" onclick="setBilling('annual')">Annual</button>
+    <div class="savings-badge" id="savingsBadge" style="display:none">Save 20%</div>
+  </div>
+
+  <!-- Pricing Cards -->
+  <div class="pricing-cards">
+    <!-- Free Card -->
+    <div class="pricing-card">
+      <div class="card-header">
+        <div class="card-name">Free</div>
+        <div class="card-description">Perfect to get started</div>
+        <div class="card-price">$0</div>
+        <div class="card-price-period">/forever</div>
+      </div>
+      <div class="card-features">
+        <ul>
+          <li>✓ Up to 50 leads (lifetime)</li>
+          <li>✓ Basic lead tracking</li>
+          <li class="unavailable">✗ Pipeline & tasks</li>
+          <li class="unavailable">✗ Activity log</li>
+          <li class="unavailable">✗ Data export</li>
+          <li class="unavailable">✗ Campaigns</li>
+          <li class="unavailable">✗ Team management</li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        <button class="btn-secondary">Start Free</button>
+      </div>
+    </div>
+
+    <!-- Pro Card (Featured) -->
+    <div class="pricing-card featured" style="position:relative">
+      <div class="card-badge">MOST POPULAR</div>
+      <div class="card-header" style="margin-top:12px">
+        <div class="card-name">Pro</div>
+        <div class="card-description">For growing sales teams</div>
+        <div class="card-price" id="proPrice">$99</div>
+        <div class="card-price-period" id="proPeriod">/month</div>
+      </div>
+      <div class="card-features">
+        <ul>
+          <li>✓ Up to 500 leads/month</li>
+          <li>✓ Pipeline & tasks</li>
+          <li>✓ Activity log</li>
+          <li>✓ Data export</li>
+          <li>✓ Read-only marketplace</li>
+          <li class="unavailable">✗ Campaigns</li>
+          <li class="unavailable">✗ Team management</li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        <button class="btn-primary">Start Free Trial</button>
+      </div>
+    </div>
+
+    <!-- Team Card -->
+    <div class="pricing-card">
+      <div class="card-header">
+        <div class="card-name">Team</div>
+        <div class="card-description">For agencies & enterprises</div>
+        <div class="card-price">Custom</div>
+        <div class="card-price-period">/month</div>
+      </div>
+      <div class="card-features">
+        <ul>
+          <li>✓ Unlimited leads</li>
+          <li>✓ Unlimited users</li>
+          <li>✓ Full pipeline suite</li>
+          <li>✓ Campaigns & automation</li>
+          <li>✓ Team RBAC</li>
+          <li>✓ Marketplace + custom sources</li>
+          <li>✓ Priority support</li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        <button class="btn-secondary">Contact Sales</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature Comparison Table -->
+  <div class="comparison-section">
+    <h3>Detailed Feature Comparison</h3>
+    <table class="feature-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th style="text-align:center">Free</th>
+          <th style="text-align:center;color:#2563eb">Pro</th>
+          <th style="text-align:center">Team</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr onclick="toggleDetails(this)">
+          <td><div class="feature-row"><span class="feature-toggle">▶</span> Max Monthly Leads</div></td>
+          <td style="text-align:center">50</td>
+          <td style="text-align:center;font-weight:bold">500</td>
+          <td style="text-align:center">Unlimited</td>
+        </tr>
+        <tr>
+          <td colspan="4" class="feature-details"><strong>Details:</strong> Free users get 50 leads total (lifetime). Pro users get 500 new leads per month. Team users have unlimited lead access.</td>
+        </tr>
+
+        <tr onclick="toggleDetails(this)">
+          <td><div class="feature-row"><span class="feature-toggle">▶</span> Pipeline & Task Management</div></td>
+          <td style="text-align:center"><span class="unavailable-text">—</span></td>
+          <td style="text-align:center"><span class="checkmark">✓</span></td>
+          <td style="text-align:center"><span class="checkmark">✓</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" class="feature-details"><strong>Details:</strong> Organize leads in custom pipeline stages, assign tasks, track progress. Pro and Team tiers only.</td>
+        </tr>
+
+        <tr onclick="toggleDetails(this)">
+          <td><div class="feature-row"><span class="feature-toggle">▶</span> Data Export</div></td>
+          <td style="text-align:center"><span class="unavailable-text">—</span></td>
+          <td style="text-align:center"><span class="checkmark">✓</span></td>
+          <td style="text-align:center"><span class="checkmark">✓</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" class="feature-details"><strong>Details:</strong> Export your leads as CSV. Pro and Team tiers include full export capabilities.</td>
+        </tr>
+
+        <tr onclick="toggleDetails(this)">
+          <td><div class="feature-row"><span class="feature-toggle">▶</span> Campaigns & Automation</div></td>
+          <td style="text-align:center"><span class="unavailable-text">—</span></td>
+          <td style="text-align:center"><span class="unavailable-text">—</span></td>
+          <td style="text-align:center"><span class="checkmark">✓</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" class="feature-details"><strong>Details:</strong> Create and manage campaigns, track progress, and set up automation workflows. Team tier only.</td>
+        </tr>
+
+        <tr onclick="toggleDetails(this)">
+          <td><div class="feature-row"><span class="feature-toggle">▶</span> Team Management & RBAC</div></td>
+          <td style="text-align:center"><span class="unavailable-text">—</span></td>
+          <td style="text-align:center"><span class="unavailable-text">—</span></td>
+          <td style="text-align:center"><span class="checkmark">✓</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" class="feature-details"><strong>Details:</strong> Add team members, assign roles, set permissions. Comprehensive team management for organizations. Team tier only.</td>
+        </tr>
+
+        <tr onclick="toggleDetails(this)">
+          <td><div class="feature-row"><span class="feature-toggle">▶</span> Marketplace Access</div></td>
+          <td style="text-align:center"><span class="unavailable-text">Read-only</span></td>
+          <td style="text-align:center"><span class="checkmark">Full</span></td>
+          <td style="text-align:center"><span class="checkmark">Full</span></td>
+        </tr>
+        <tr>
+          <td colspan="4" class="feature-details"><strong>Details:</strong> Free users can browse. Pro users can purchase and import leads. Team users get full access plus custom source integration.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FAQ Teaser -->
+  <div style="text-align:center; margin-top:40px">
+    <p style="color:#64748b;font-size:15px">Questions? <a href="#" style="color:#2563eb;text-decoration:none;font-weight:bold">See our FAQ</a> or <a href="#" style="color:#2563eb;text-decoration:none;font-weight:bold">contact us</a></p>
+  </div>
+</div>
+
+<script>
+function setBilling(type) {
+  const monthlyBtn = document.querySelector('[onclick="setBilling(\'monthly\')"]');
+  const annualBtn = document.querySelector('[onclick="setBilling(\'annual\')"]');
+  const savingsBadge = document.getElementById('savingsBadge');
+  const proPrice = document.getElementById('proPrice');
+  const proPeriod = document.getElementById('proPeriod');
+
+  if (type === 'annual') {
+    monthlyBtn.classList.remove('active');
+    annualBtn.classList.add('active');
+    savingsBadge.style.display = 'block';
+    proPrice.textContent = '$95.20';
+    proPeriod.textContent = '/month (billed $1,142.40/year)';
+  } else {
+    monthlyBtn.classList.add('active');
+    annualBtn.classList.remove('active');
+    savingsBadge.style.display = 'none';
+    proPrice.textContent = '$99';
+    proPeriod.textContent = '/month';
+  }
+}
+
+function toggleDetails(row) {
+  const nextRow = row.nextElementSibling;
+  if (nextRow && nextRow.classList.contains('feature-details')) {
+    nextRow.classList.toggle('show');
+    const toggle = row.querySelector('.feature-toggle');
+    toggle.textContent = nextRow.classList.contains('show') ? '▼' : '▶';
+  }
+}
+</script>

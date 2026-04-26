@@ -1,0 +1,132 @@
+<h2>Landing Page Layout Options</h2>
+<p class="subtitle">Which structure works best for EliteLeads? (Hero + Value Prop + CTA focus)</p>
+
+<div class="cards">
+  <div class="card" data-choice="layout-a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Layout A: Classic SaaS Hero</div>
+        <div class="mockup-body" style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color:white; padding:40px; text-align:center">
+          <!-- Hero -->
+          <div style="margin-bottom:40px">
+            <div style="font-size:32px; font-weight:bold; margin-bottom:12px">EliteLeads</div>
+            <div style="font-size:20px; color:#cbd5e1; margin-bottom:24px">High-quality leads. Ready to convert.</div>
+            <button style="background:#f97316; color:white; border:none; padding:12px 32px; border-radius:6px; font-weight:bold; cursor:pointer; margin-right:12px">Sign Up Free</button>
+            <button style="background:transparent; color:#00d9ff; border:2px solid #00d9ff; padding:10px 30px; border-radius:6px; font-weight:bold; cursor:pointer">Learn More</button>
+          </div>
+
+          <!-- Features Grid (below hero) -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:40px; background:#1e293b; padding:30px; border-radius:8px">
+            <div style="border-left:3px solid #10b981; padding-left:12px; text-align:left">
+              <div style="font-weight:bold; margin-bottom:6px">Quality Leads</div>
+              <div style="font-size:13px; color:#cbd5e1">Pre-qualified, verified data</div>
+            </div>
+            <div style="border-left:3px solid #10b981; padding-left:12px; text-align:left">
+              <div style="font-weight:bold; margin-bottom:6px">Smart Organization</div>
+              <div style="font-size:13px; color:#cbd5e1">Pipeline, tasks, tracking</div>
+            </div>
+            <div style="border-left:3px solid #10b981; padding-left:12px; text-align:left">
+              <div style="font-weight:bold; margin-bottom:6px">Team Collab</div>
+              <div style="font-size:13px; color:#cbd5e1">Assign & track together</div>
+            </div>
+            <div style="border-left:3px solid #10b981; padding-left:12px; text-align:left">
+              <div style="font-weight:bold; margin-bottom:6px">Real Insights</div>
+              <div style="font-size:13px; color:#cbd5e1">See what converts</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A: Classic SaaS Hero</h3>
+      <p><strong>Pros:</strong> Familiar, proven structure. Hero + 4-feature grid below. Direct sign-up focus.</p>
+      <p><strong>Cons:</strong> Feels standard, less differentiation.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="layout-b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Layout B: Hero + Value Props + Marketplace Preview</div>
+        <div class="mockup-body" style="background:#ffffff; padding:40px">
+          <!-- Hero -->
+          <div style="background:linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color:white; padding:50px 40px; border-radius:12px; text-align:center; margin-bottom:40px">
+            <div style="font-size:36px; font-weight:bold; margin-bottom:12px">Ready-to-Sell Leads</div>
+            <div style="font-size:16px; color:#cbd5e1; margin-bottom:28px">Get qualified leads and close them fast with our all-in-one platform</div>
+            <button style="background:#f97316; color:white; border:none; padding:14px 36px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:16px">Start Free</button>
+          </div>
+
+          <!-- Two column: Value Props + Image -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-bottom:40px">
+            <div>
+              <div style="color:#2563eb; font-weight:bold; font-size:20px; margin-bottom:12px">🎯 Quality Leads</div>
+              <div style="color:#475569; font-size:14px; line-height:1.6">Pre-qualified, high-intent leads ready to convert. Skip the tire-kickers.</div>
+            </div>
+            <div>
+              <div style="color:#2563eb; font-weight:bold; font-size:20px; margin-bottom:12px">📊 Organize & Win</div>
+              <div style="color:#475569; font-size:14px; line-height:1.6">Prioritize, assign, track. Never lose a lead again. See what's converting.</div>
+            </div>
+          </div>
+
+          <!-- Marketplace teaser -->
+          <div style="background:#f1f5f9; padding:24px; border-radius:8px; border-left:4px solid #10b981">
+            <div style="font-weight:bold; margin-bottom:8px; color:#0f172a">Access Our Marketplace</div>
+            <div style="color:#475569; font-size:13px">Browse verified leads from multiple sources. Buy what you need, when you need it.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B: Value Props + Marketplace Teaser</h3>
+      <p><strong>Pros:</strong> Highlights both lead quality + marketplace. More differentiation.</p>
+      <p><strong>Cons:</strong> Slightly longer scroll, more sections.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="layout-c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Layout C: Split Hero (Image + Copy)</div>
+        <div class="mockup-body" style="background:#ffffff">
+          <!-- Split Hero -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center; padding:50px 40px; background:#0f172a">
+            <div style="color:white">
+              <div style="font-size:32px; font-weight:bold; margin-bottom:16px; line-height:1.2">High-quality leads.<br/>Organized. Prioritized.<br/>Closed.</div>
+              <div style="font-size:15px; color:#cbd5e1; margin-bottom:28px; line-height:1.6">Access pre-qualified leads and manage your entire sales pipeline in one place. Close faster, sell smarter.</div>
+              <button style="background:#f97316; color:white; border:none; padding:14px 36px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:15px; margin-right:12px">Start Free Trial</button>
+              <button style="background:transparent; color:#00d9ff; border:2px solid #00d9ff; padding:12px 34px; border-radius:6px; font-weight:bold; cursor:pointer">View Pricing</button>
+            </div>
+            <div style="background:linear-gradient(135deg, #2563eb 0%, #10b981 100%); border-radius:12px; height:300px; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold">
+              [Lead Pipeline Illustration]
+            </div>
+          </div>
+
+          <!-- Social proof / Metrics -->
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:20px; padding:40px; background:#f8fafc">
+            <div style="text-align:center">
+              <div style="font-size:24px; font-weight:bold; color:#2563eb">10k+</div>
+              <div style="color:#475569; font-size:13px">Leads Sold</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:24px; font-weight:bold; color:#2563eb">500+</div>
+              <div style="color:#475569; font-size:13px">Active Teams</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:24px; font-weight:bold; color:#2563eb">95%</div>
+              <div style="color:#475569; font-size:13px">Conversion</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C: Split Hero + Metrics</h3>
+      <p><strong>Pros:</strong> Modern, visual impact. Shows metrics/social proof. Secondary CTA (pricing).</p>
+      <p><strong>Cons:</strong> Requires hero image/illustration.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:32px;padding-top:24px;border-top:1px solid #e5e7eb">
+  <p><strong>Recommendation:</strong> Layout B balances clarity + differentiation. Highlights both value props, teases marketplace, single clear CTA.</p>
+</div>

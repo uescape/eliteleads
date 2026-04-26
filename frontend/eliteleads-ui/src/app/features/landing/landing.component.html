@@ -1,0 +1,22 @@
+<app-theme-toggle></app-theme-toggle>
+
+<div class="landing-container">
+  <div class="hero">
+    <div class="hero-content">
+      <h1>High-quality leads. Ready to convert.</h1>
+      <p>Get pre-qualified, verified leads and manage your entire sales pipeline in one powerful platform.</p>
+      <div class="hero-buttons">
+        <button class="btn btn-primary">🚀 Sign Up Free</button>
+        <button class="btn btn-secondary">📖 Learn More</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-card" *ngFor="let feature of features">
+      <div class="feature-icon">{{ feature.icon }}</div>
+      <h3>{{ feature.title }}</h3>
+      <p>{{ feature.description }}</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,300 @@
+<style>
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f8fafc;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --input-bg: #ffffff;
+    --input-border: #cbd5e1;
+    --button-hover: rgba(37, 99, 235, 0.1);
+    --color-blue: #2563eb;
+    --color-orange: #f97316;
+    --color-emerald: #10b981;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    --transition: all 0.3s ease;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --input-bg: #1e293b;
+      --input-border: #475569;
+      --button-hover: rgba(37, 99, 235, 0.2);
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  [data-theme="dark"] {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border: #334155;
+    --card-bg: #1e293b;
+    --card-border: #334155;
+    --input-bg: #1e293b;
+    --input-border: #475569;
+    --button-hover: rgba(37, 99, 235, 0.2);
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  [data-theme="light"] {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f8fafc;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --input-bg: #ffffff;
+    --input-border: #cbd5e1;
+    --button-hover: rgba(37, 99, 235, 0.1);
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  * { transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  /* Theme Toggle */
+  .theme-toggle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+
+  .theme-toggle button {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: var(--transition);
+  }
+
+  .theme-toggle button:hover {
+    background: var(--button-hover);
+  }
+
+  /* Landing Page */
+  .landing-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px 20px;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 60px;
+    padding: 40px 20px;
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--card-bg) 100%);
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+  }
+
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: bold;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+
+  .hero p {
+    font-size: 18px;
+    color: var(--text-secondary);
+    margin-bottom: 32px;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero-buttons {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 14px 32px;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 15px;
+  }
+
+  .btn-primary {
+    background: var(--color-orange);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    opacity: 0.9;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(249, 115, 22, 0.3);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--color-blue);
+    border: 2px solid var(--color-blue);
+  }
+
+  .btn-secondary:hover {
+    background: var(--button-hover);
+  }
+
+  /* Features Grid */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+  }
+
+  .feature-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    padding: 24px;
+    border-radius: 8px;
+    transition: var(--transition);
+  }
+
+  .feature-card:hover {
+    border-color: var(--color-blue);
+    box-shadow: var(--shadow);
+    transform: translateY(-4px);
+  }
+
+  .feature-card h3 {
+    color: var(--text-primary);
+    margin-bottom: 12px;
+    font-size: 16px;
+  }
+
+  .feature-card p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .feature-icon {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 768px) {
+    .landing-container { padding: 40px 16px; }
+    .hero { padding: 24px 16px; }
+    .hero h1 { font-size: 28px; }
+    .btn { padding: 12px 24px; font-size: 14px; }
+  }
+</style>
+
+<div data-theme="light">
+  <!-- Theme Toggle -->
+  <div class="theme-toggle" id="themeToggle">
+    <button id="themeBtn" onclick="toggleTheme()" title="Toggle theme">☀️</button>
+  </div>
+
+  <!-- Hero -->
+  <div class="landing-container">
+    <div class="hero">
+      <h1>High-quality leads. Ready to convert.</h1>
+      <p>Get pre-qualified, verified leads and manage your entire sales pipeline in one powerful platform.</p>
+
+      <div class="hero-buttons">
+        <button class="btn btn-primary">Sign Up Free</button>
+        <button class="btn btn-secondary">Learn More</button>
+      </div>
+    </div>
+
+    <!-- Features -->
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>High-Quality Leads</h3>
+        <p>Access pre-qualified, verified leads that are ready to convert. No tire-kickers.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Organize & Prioritize</h3>
+        <p>Manage your entire sales pipeline with custom stages, tasks, and activity tracking.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">👥</div>
+        <h3>Team Collaboration</h3>
+        <p>Assign leads, share notes, and track progress with your entire team in real-time.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📈</div>
+        <h3>Real Insights</h3>
+        <p>See which leads convert, which sources perform best, and optimize your sales cycle.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+      html.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+
+      // Update button icon
+      const btn = document.getElementById('themeBtn');
+      btn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+    }
+
+    // Initialize theme from localStorage or system preference
+    function initTheme() {
+      let theme = localStorage.getItem('theme');
+      if (!theme) {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+      const btn = document.getElementById('themeBtn');
+      btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    initTheme();
+  </script>
+</div>
