@@ -1,0 +1,337 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<!-- ═══════════════════════════════════════════════════════
+     SOURCE MAPPINGS
+═══════════════════════════════════════════════════════ -->
+<div class="card">
+  <div class="flex align-items-center justify-content-between mb-3">
+    <div>
+      <h5 class="m-0">Source Mapping</h5>
+      <small class="text-muted">Configure source mappings and auto-detection rules for incoming leads.</small>
+    </div>
+    <button pButton type="button" label="Add Mapping" icon="pi pi-plus"
+            class="p-button-sm" (click)="openMappingDialog()"></button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loadingMappings">
+    <p-skeleton height="2.5rem" class="mb-2" *ngFor="let i of [1,2,3]"></p-skeleton>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loadingMappings && sourceMappings.length === 0" class="empty-state text-center p-4">
+    <i class="pi pi-sitemap text-4xl text-300 mb-3"></i>
+    <p class="text-muted">No mappings configured yet.</p>
+    <button pButton type="button" label="Create Mapping" icon="pi pi-plus"
+            class="p-button-outlined p-button-sm" (click)="openMappingDialog()"></button>
+  </div>
+
+  <!-- Mappings Table -->
+  <p-table *ngIf="!loadingMappings && sourceMappings.length > 0"
+           [value]="sourceMappings"
+           responsiveLayout="scroll"
+           styleClass="p-datatable-striped p-datatable-sm"
+           dataKey="mappingId">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Name</th>
+        <th>Type</th>
+        <th>Target ID</th>
+        <th>Rules</th>
+        <th pSortableColumn="createdAt">Created <p-sortIcon field="createdAt"></p-sortIcon></th>
+        <th style="width: 12rem">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-mapping>
+      <tr [class.selected-row]="selectedMappingForRules?.mappingId === mapping.mappingId">
+        <td>
+          <strong>{{ mapping.name }}</strong>
+          <span *ngIf="selectedMappingForRules?.mappingId === mapping.mappingId"
+                class="ml-2 text-xs text-primary">(selected)</span>
+        </td>
+        <td>
+          <p-tag [value]="getMappingTypeLabel(mapping.mappingType)" severity="info"></p-tag>
+        </td>
+        <td>
+          <span *ngIf="mapping.targetId">{{ mapping.targetId }}</span>
+          <span *ngIf="!mapping.targetId" class="text-muted">—</span>
+        </td>
+        <td>
+          <button pButton type="button" icon="pi pi-list-check"
+                  class="p-button-text p-button-sm p-button-info"
+                  label="Rules"
+                  pTooltip="Manage detection rules" tooltipPosition="top"
+                  (click)="selectMappingForRules(mapping)"></button>
+        </td>
+        <td>{{ mapping.createdAt | date: 'short' }}</td>
+        <td>
+          <button pButton type="button" icon="pi pi-pencil"
+                  class="p-button-rounded p-button-info p-button-text p-button-sm"
+                  (click)="openMappingDialog(mapping)" pTooltip="Edit" tooltipPosition="top"></button>
+          <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-rounded p-button-danger p-button-text p-button-sm"
+                  (click)="deleteMapping(mapping.mappingId)" pTooltip="Delete" tooltipPosition="top"></button>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     DETECTION RULES (shown when a mapping is selected)
+═══════════════════════════════════════════════════════ -->
+<div *ngIf="selectedMappingForRules" class="card mt-3">
+
+  <!-- Header -->
+  <div class="flex align-items-center justify-content-between mb-3">
+    <div>
+      <h6 class="m-0">
+        <i class="pi pi-filter-fill mr-2 text-primary"></i>
+        Detection Rules
+        <p-tag [value]="selectedMappingForRules.name" severity="secondary" class="ml-2"></p-tag>
+      </h6>
+      <small class="text-muted">
+        Rules are evaluated in ascending priority order. Lower number = higher priority.
+      </small>
+    </div>
+    <div class="flex gap-2">
+      <button pButton type="button" icon="pi pi-flask"
+              label="Test Rules" class="p-button-outlined p-button-sm p-button-info"
+              (click)="toggleTestPanel()"></button>
+      <button pButton type="button" icon="pi pi-plus"
+              label="Add Rule" class="p-button-sm"
+              (click)="openRuleDialog()"></button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loadingRules">
+    <p-skeleton height="2.5rem" class="mb-2" *ngFor="let i of [1,2,3]"></p-skeleton>
+  </div>
+
+  <!-- Empty Rules -->
+  <div *ngIf="!loadingRules && detectionRules.length === 0" class="empty-state text-center p-3">
+    <i class="pi pi-filter text-3xl text-300 mb-2"></i>
+    <p class="text-muted text-sm">No detection rules yet. Add a rule to enable auto-detection.</p>
+    <button pButton type="button" label="Add First Rule" icon="pi pi-plus"
+            class="p-button-outlined p-button-sm" (click)="openRuleDialog()"></button>
+  </div>
+
+  <!-- Rules Table -->
+  <p-table *ngIf="!loadingRules && detectionRules.length > 0"
+           [value]="detectionRules"
+           responsiveLayout="scroll"
+           styleClass="p-datatable-sm"
+           dataKey="sourceDetectionRuleId">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 5rem">Priority</th>
+        <th>Rule Type</th>
+        <th>Field</th>
+        <th>Operator</th>
+        <th>Value</th>
+        <th style="width: 6rem">Status</th>
+        <th style="width: 8rem">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-rule>
+      <tr>
+        <td>
+          <p-tag [value]="rule.priority.toString()" severity="secondary"></p-tag>
+        </td>
+        <td>
+          <p-tag [value]="rule.ruleType" [severity]="getRuleTypeSeverity(rule.operator)"></p-tag>
+        </td>
+        <td><strong>{{ rule.fieldName }}</strong></td>
+        <td>{{ getOperatorLabel(rule.operator) }}</td>
+        <td>
+          <code class="text-sm">{{ rule.value }}</code>
+        </td>
+        <td>
+          <p-tag [value]="rule.isActive ? 'Active' : 'Inactive'"
+                 [severity]="rule.isActive ? 'success' : 'secondary'"></p-tag>
+        </td>
+        <td>
+          <button pButton type="button" icon="pi pi-pencil"
+                  class="p-button-rounded p-button-info p-button-text p-button-sm"
+                  (click)="openRuleDialog(rule)" pTooltip="Edit"></button>
+          <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-rounded p-button-danger p-button-text p-button-sm"
+                  (click)="deleteRule(rule.sourceDetectionRuleId)" pTooltip="Delete"></button>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <!-- ═══ TEST PANEL ═══ -->
+  <div *ngIf="showTestPanel" class="test-panel mt-4">
+    <p-divider></p-divider>
+    <h6 class="mb-3">
+      <i class="pi pi-flask mr-2 text-info"></i>Test Detection Rules
+    </h6>
+    <p class="text-muted text-sm mb-3">
+      Enter sample lead data to see which source mapping would be detected.
+    </p>
+
+    <div class="grid">
+      <div class="col-12 md:col-6">
+        <div class="field">
+          <label>Email</label>
+          <input pInputText [(ngModel)]="testFields.email" class="w-full" placeholder="test@example.com" />
+        </div>
+        <div class="field">
+          <label>Phone</label>
+          <input pInputText [(ngModel)]="testFields.phone" class="w-full" placeholder="+1 555 000 0000" />
+        </div>
+      </div>
+      <div class="col-12 md:col-6">
+        <div class="field">
+          <label>Company</label>
+          <input pInputText [(ngModel)]="testFields.company" class="w-full" placeholder="Acme Corp" />
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <input pInputText [(ngModel)]="testFields.notes" class="w-full" placeholder="Any notes..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mb-3">
+      <button pButton type="button" label="Run Test" icon="pi pi-play"
+              class="p-button-sm" [loading]="testing" (click)="runTest()"></button>
+      <button pButton type="button" label="Clear" icon="pi pi-times"
+              class="p-button-text p-button-sm" (click)="clearTest()"></button>
+    </div>
+
+    <!-- Test Result -->
+    <div *ngIf="testResult && !testing" class="test-result p-3 border-round">
+      <div *ngIf="testResult.isMatch" class="flex align-items-center gap-3">
+        <i class="pi pi-check-circle text-2xl text-success"></i>
+        <div>
+          <div class="font-semibold">Match Found: {{ testResult.mappingName }}</div>
+          <div class="text-sm text-muted">Mapping ID: {{ testResult.mappingId }} | Rule ID: {{ testResult.matchedRuleId }}</div>
+          <div class="flex align-items-center gap-2 mt-2">
+            <span class="text-sm">Confidence:</span>
+            <p-progressBar [value]="testResult.confidence * 100"
+                           [style]="{'width': '160px', 'height': '8px'}"></p-progressBar>
+            <p-tag [value]="(testResult.confidence * 100).toFixed(0) + '%'"
+                   [severity]="getConfidenceSeverity(testResult.confidence)"></p-tag>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="!testResult.isMatch" class="flex align-items-center gap-2 text-muted">
+        <i class="pi pi-times-circle text-xl"></i>
+        <span>No matching source detected for the provided data.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MAPPING DIALOG
+═══════════════════════════════════════════════════════ -->
+<p-dialog [(visible)]="showMappingDialog"
+          [header]="editingMappingId ? 'Edit Mapping' : 'Add Mapping'"
+          [modal]="true" [style]="{width: '700px'}" (onHide)="closeMappingDialog()">
+  <form [formGroup]="mappingForm">
+    <div class="field">
+      <label>Mapping Type <span class="text-danger">*</span></label>
+      <p-select [options]="mappingTypes" formControlName="mappingType"
+                optionLabel="label" optionValue="value"
+                placeholder="Select type" class="w-full"></p-select>
+      <small class="p-error block" *ngIf="mappingForm.get('mappingType')?.invalid && mappingForm.get('mappingType')?.touched">
+        Required
+      </small>
+    </div>
+
+    <div class="field">
+      <label>Name <span class="text-danger">*</span></label>
+      <input pInputText formControlName="name" class="w-full" placeholder="e.g., Email Domain Rule"/>
+      <small class="p-error block" *ngIf="mappingForm.get('name')?.invalid && mappingForm.get('name')?.touched">
+        Name is required (min 2 characters)
+      </small>
+    </div>
+
+    <div class="field">
+      <label>Target ID <span class="text-muted">(optional)</span></label>
+      <input pInputText formControlName="targetId" class="w-full" type="number"
+             placeholder="Lookup Source ID to assign when matched"/>
+    </div>
+
+    <div class="field">
+      <label>Configuration (JSON) <span class="text-danger">*</span></label>
+      <textarea pInputTextarea formControlName="configJson" class="w-full" [rows]="6"
+                placeholder='{"columnMappings": {"firstName": "First Name"}}'></textarea>
+      <small class="text-muted">Flexible JSON config. For CSV profiles: column aliases. For rules: custom metadata.</small>
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" (click)="closeMappingDialog()" class="p-button-text"></button>
+    <button pButton type="button" [label]="editingMappingId ? 'Update' : 'Create'"
+            [loading]="saving" (click)="saveMapping()" [disabled]="mappingForm.invalid"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════
+     DETECTION RULE DIALOG
+═══════════════════════════════════════════════════════ -->
+<p-dialog [(visible)]="showRuleDialog"
+          [header]="editingRuleId ? 'Edit Detection Rule' : 'Add Detection Rule'"
+          [modal]="true" [style]="{width: '560px'}" (onHide)="closeRuleDialog()">
+  <form [formGroup]="ruleForm">
+    <div class="grid">
+      <div class="col-12 md:col-6">
+        <div class="field">
+          <label>Rule Type <span class="text-danger">*</span></label>
+          <p-select [options]="ruleTypeOptions" formControlName="ruleType"
+                    optionLabel="label" optionValue="value" class="w-full"></p-select>
+        </div>
+      </div>
+      <div class="col-12 md:col-6">
+        <div class="field">
+          <label>Field <span class="text-danger">*</span></label>
+          <p-select [options]="fieldNameOptions" formControlName="fieldName"
+                    optionLabel="label" optionValue="value" class="w-full"></p-select>
+        </div>
+      </div>
+      <div class="col-12 md:col-6">
+        <div class="field">
+          <label>Operator <span class="text-danger">*</span></label>
+          <p-select [options]="operatorOptions" formControlName="operator"
+                    optionLabel="label" optionValue="value" class="w-full"></p-select>
+        </div>
+      </div>
+      <div class="col-12 md:col-6">
+        <div class="field">
+          <label>Priority <span class="text-danger">*</span></label>
+          <p-inputNumber formControlName="priority" class="w-full" [min]="1" [max]="9999"
+                         placeholder="100" [showButtons]="false"></p-inputNumber>
+          <small class="text-muted">Lower = evaluated first</small>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="field">
+          <label>Value <span class="text-danger">*</span></label>
+          <input pInputText formControlName="value" class="w-full"
+                 placeholder="e.g., @gmail.com  |  +1  |  ^.*\\.com$"/>
+          <small class="text-muted">For RegexMatch: standard .NET regex pattern.</small>
+          <small class="p-error block" *ngIf="ruleForm.get('value')?.invalid && ruleForm.get('value')?.touched">
+            Value is required
+          </small>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="field flex align-items-center gap-3">
+          <p-toggleSwitch formControlName="isActive"></p-toggleSwitch>
+          <label class="m-0">Rule Active</label>
+        </div>
+      </div>
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" (click)="closeRuleDialog()" class="p-button-text"></button>
+    <button pButton type="button" [label]="editingRuleId ? 'Update' : 'Add Rule'"
+            [loading]="saving" (click)="saveRule()" [disabled]="ruleForm.invalid"></button>
+  </ng-template>
+</p-dialog>

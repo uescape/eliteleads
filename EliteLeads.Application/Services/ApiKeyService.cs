@@ -28,8 +28,9 @@ public class ApiKeyService : IApiKeyService
 
     /// <summary>
     /// Generates a new API key for the specified agency/user.
+    /// Returns tuple with entity and full key (shown only once).
     /// </summary>
-    public async Task<(string FullKey, string KeyHash)> GenerateNewKeyAsync(long? agencyId, long userId, string keyName)
+    public async Task<(ApiKey ApiKey, string FullKey)> GenerateNewKeyAsync(long? agencyId, long userId, string keyName)
     {
         // Validate input
         if (userId <= 0)
@@ -67,7 +68,7 @@ public class ApiKeyService : IApiKeyService
             "API key generated: KeyName={KeyName}, AgencyId={AgencyId}, UserId={UserId}",
             keyName, agencyId, userId);
 
-        return (fullKey, hash);
+        return (apiKey, fullKey);
     }
 
     /// <summary>

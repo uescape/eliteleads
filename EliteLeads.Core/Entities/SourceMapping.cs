@@ -18,4 +18,5 @@ public partial class SourceMapping
 
     public virtual Agency? Agency { get; set; }
     public virtual ApplicationUser User { get; set; } = null!;
+    public virtual ICollection<SourceDetectionRule> DetectionRules { get; set; } = new List<SourceDetectionRule>();
 }

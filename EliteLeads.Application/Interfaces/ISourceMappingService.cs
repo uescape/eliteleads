@@ -1,6 +1,5 @@
 using EliteLeads.Application.DTOs.DataIntegration;
 using EliteLeads.Common.Models;
-using EliteLeads.Domain.Entities;
 
 namespace EliteLeads.Application.Interfaces;
 
@@ -55,56 +54,4 @@ public interface ISourceMappingService
     /// <param name="agencyId">Optional agency ID filter</param>
     /// <returns>ApiResponse containing a list of SourceTagDto</returns>
     Task<ApiResponse<List<SourceTagDto>>> GetMappingByTargetAsync(long targetId, long? agencyId);
-
-    /// <summary>
-    /// Retrieves a source mapping by ID with ownership validation.
-    /// </summary>
-    /// <param name="mappingId">The mapping ID to retrieve</param>
-    /// <param name="userId">User ID requesting (for ownership check)</param>
-    /// <param name="agencyId">Agency ID requesting (for ownership check)</param>
-    /// <returns>The SourceMapping entity</returns>
-    /// <exception cref="KeyNotFoundException">Thrown when mapping is not found</exception>
-    /// <exception cref="UnauthorizedAccessException">Thrown when user is not authorized to access this mapping</exception>
-    Task<SourceMapping> GetMappingByIdAsync(long mappingId, long userId, long? agencyId);
-
-    /// <summary>
-    /// Creates or updates a generic source mapping.
-    /// </summary>
-    /// <param name="agencyId">Optional agency ID for multi-tenancy</param>
-    /// <param name="userId">User ID who owns the mapping</param>
-    /// <param name="mappingId">Mapping ID if updating; null if creating</param>
-    /// <param name="mappingType">Type of mapping (e.g., "ApiConnector")</param>
-    /// <param name="name">Name of the mapping</param>
-    /// <param name="targetId">Target ID (API key, webhook, connector, etc.)</param>
-    /// <param name="configJson">Configuration JSON string</param>
-    /// <returns>The created/updated SourceMapping entity</returns>
-    Task<SourceMapping> UpsertMappingAsync(long? agencyId, long userId, long? mappingId, string mappingType, string name, long? targetId, string configJson);
-
-    /// <summary>
-    /// Soft-deletes a source mapping with ownership validation.
-    /// </summary>
-    /// <param name="mappingId">Mapping ID to delete</param>
-    /// <param name="userId">User ID requesting (for ownership check)</param>
-    /// <param name="agencyId">Agency ID requesting (for ownership check)</param>
-    /// <exception cref="KeyNotFoundException">Thrown when mapping is not found</exception>
-    /// <exception cref="UnauthorizedAccessException">Thrown when user is not authorized to delete this mapping</exception>
-    Task DeleteMappingAsync(long mappingId, long userId, long? agencyId);
-
-    /// <summary>
-    /// Retrieves the first active source mapping by target ID and mapping type.
-    /// Used for API connector mappings.
-    /// </summary>
-    /// <param name="targetId">The target ID (e.g., connector ID)</param>
-    /// <param name="mappingType">The mapping type (e.g., "ApiConnector")</param>
-    /// <returns>The SourceMapping entity, or null if not found</returns>
-    Task<SourceMapping?> GetMappingByTargetAndTypeAsync(long targetId, string mappingType);
-
-    /// <summary>
-    /// Retrieves all source mappings for a user/agency with optional type filter.
-    /// </summary>
-    /// <param name="userId">User ID to filter mappings</param>
-    /// <param name="agencyId">Optional agency ID for multi-tenancy</param>
-    /// <param name="mappingType">Optional mapping type filter (e.g., "CsvProfile", "ApiKeyTag", "WebhookTag")</param>
-    /// <returns>List of SourceMapping entities</returns>
-    Task<List<SourceMapping>> GetSourceMappingsAsync(long userId, long? agencyId, string? mappingType);
 }

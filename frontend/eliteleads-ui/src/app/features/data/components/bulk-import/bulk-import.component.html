@@ -1,0 +1,345 @@
+<p-toast></p-toast>
+
+<div class="card">
+  <!-- ── Page Header ─────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="header-title">
+      <i class="pi pi-upload header-icon"></i>
+      <div>
+        <h5 class="m-0">Bulk Import Hub</h5>
+        <span class="text-secondary text-sm">Import leads from a CSV file — small files import instantly, large files process in the background.</span>
+      </div>
+    </div>
+    <div class="header-tabs">
+      <button pButton type="button" label="Upload" icon="pi pi-upload"
+              [class]="activeTab === 'upload' ? 'p-button-sm' : 'p-button-sm p-button-outlined'"
+              (click)="activeTab = 'upload'"></button>
+      <button pButton type="button" label="History" icon="pi pi-history"
+              [class]="activeTab === 'history' ? 'p-button-sm' : 'p-button-sm p-button-outlined'"
+              (click)="activeTab = 'history'"></button>
+    </div>
+  </div>
+
+  <p-divider></p-divider>
+
+  <!-- ══════════════════════ UPLOAD TAB ══════════════════════ -->
+  <div *ngIf="activeTab === 'upload'">
+
+    <!-- Steps Indicator -->
+    <div class="steps-wrapper" *ngIf="currentStep !== 'select' || uploadedFile">
+      <p-steps [model]="steps" [activeIndex]="activeStepIndex" [readonly]="true"></p-steps>
+    </div>
+
+    <!-- ── STEP: Select File ────────────────────────────────────── -->
+    <div *ngIf="currentStep === 'select'" class="step-panel">
+      <div class="drop-zone-wrapper">
+        <p-fileUpload
+          name="csvFile"
+          [multiple]="false"
+          accept=".csv"
+          [maxFileSize]="10000000"
+          [customUpload]="true"
+          (onSelect)="onFileSelect($event)"
+          [showUploadButton]="false"
+          [showCancelButton]="false"
+          chooseLabel="Choose CSV File"
+          [chooseIcon]="'pi pi-folder-open'"
+          styleClass="import-uploader">
+          <ng-template pTemplate="content">
+            <div class="drop-hint" *ngIf="!uploadedFile">
+              <i class="pi pi-cloud-upload drop-icon"></i>
+              <p class="drop-text">Drag and drop your CSV here, or click <strong>Choose CSV File</strong></p>
+              <p class="drop-sub">Supports files up to 10 MB. Files with 1 000+ rows process asynchronously.</p>
+            </div>
+          </ng-template>
+        </p-fileUpload>
+      </div>
+
+      <div *ngIf="uploadedFile" class="file-badge">
+        <i class="pi pi-file-excel file-badge-icon"></i>
+        <div class="file-badge-info">
+          <strong>{{ uploadedFile.name }}</strong>
+          <span class="text-secondary text-sm">{{ (uploadedFile.size / 1024).toFixed(1) }} KB</span>
+        </div>
+        <button pButton type="button" icon="pi pi-times"
+                class="p-button-rounded p-button-text p-button-sm p-button-danger"
+                pTooltip="Remove file" tooltipPosition="top"
+                (click)="clearFile()"></button>
+      </div>
+
+      <div class="step-actions" *ngIf="uploadedFile">
+        <button pButton type="button" label="Preview File" icon="pi pi-eye"
+                class="p-button-info"
+                [loading]="previewing"
+                (click)="runPreview()"></button>
+        <button pButton type="button" label="Skip Preview & Import" icon="pi pi-upload"
+                class="p-button-outlined"
+                [loading]="importing"
+                (click)="performImport()"></button>
+      </div>
+    </div>
+
+    <!-- ── STEP: Preview ────────────────────────────────────────── -->
+    <div *ngIf="currentStep === 'preview' && preview" class="step-panel">
+
+      <!-- Summary Cards -->
+      <div class="preview-summary">
+        <div class="summary-card total">
+          <i class="pi pi-list"></i>
+          <div>
+            <h4>{{ preview.totalRows | number }}</h4>
+            <span>Total Rows</span>
+          </div>
+        </div>
+        <div class="summary-card valid">
+          <i class="pi pi-check-circle"></i>
+          <div>
+            <h4>{{ preview.validRowCount | number }}</h4>
+            <span>Valid</span>
+          </div>
+        </div>
+        <div class="summary-card invalid" [class.has-issues]="preview.invalidRowCount > 0">
+          <i class="pi pi-times-circle"></i>
+          <div>
+            <h4>{{ preview.invalidRowCount | number }}</h4>
+            <span>Invalid</span>
+          </div>
+        </div>
+        <div class="summary-card duplicate" [class.has-issues]="preview.duplicateCount > 0">
+          <i class="pi pi-copy"></i>
+          <div>
+            <h4>{{ preview.duplicateCount | number }}</h4>
+            <span>Duplicates</span>
+          </div>
+        </div>
+        <div class="summary-card eta">
+          <i class="pi pi-clock"></i>
+          <div>
+            <h4>{{ preview.estimatedDuration }}</h4>
+            <span>Est. Duration</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warnings -->
+      <div *ngIf="hasWarnings" class="warnings-panel">
+        <p-message
+          *ngIf="preview.invalidRowCount > 0"
+          severity="error"
+          [text]="preview.invalidRowCount + ' rows have validation errors and will be skipped during import.'">
+        </p-message>
+        <p-message
+          *ngIf="preview.duplicateCount > 0"
+          severity="warn"
+          [text]="preview.duplicateCount + ' rows appear to be duplicates of existing leads (by email or phone). They will be skipped.'">
+        </p-message>
+      </div>
+
+      <!-- Detected Columns -->
+      <div class="detected-columns">
+        <span class="columns-label">Detected columns:</span>
+        <p-tag *ngFor="let col of preview.detectedColumns" [value]="col" severity="info" class="column-tag"></p-tag>
+      </div>
+
+      <!-- Preview Table (first 10 rows) -->
+      <div class="preview-table-wrapper">
+        <h6 class="preview-table-title">First {{ preview.previewRows.length }} rows</h6>
+        <p-table [value]="preview.previewRows" styleClass="p-datatable-sm p-datatable-gridlines" responsiveLayout="scroll">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width:50px">#</th>
+              <th>First Name</th>
+              <th>Last Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Company</th>
+              <th style="width:90px">Status</th>
+              <th>Notes / Issues</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr [class.row-invalid]="!row.isValid" [class.row-duplicate]="row.isDuplicate && row.isValid">
+              <td class="text-secondary">{{ row.rowNumber }}</td>
+              <td>{{ row.firstName ?? '—' }}</td>
+              <td>{{ row.lastName ?? '—' }}</td>
+              <td>{{ row.email ?? '—' }}</td>
+              <td>{{ row.phone ?? '—' }}</td>
+              <td>{{ row.company ?? '—' }}</td>
+              <td>
+                <p-tag [value]="getRowStatus(row)" [severity]="getRowSeverity(row)"></p-tag>
+              </td>
+              <td class="text-sm text-secondary">
+                <span *ngIf="row.errors.length > 0">{{ row.errors.join(', ') }}</span>
+                <span *ngIf="row.isDuplicate && row.errors.length === 0">{{ row.duplicateReason }}</span>
+                <span *ngIf="row.isValid && !row.isDuplicate">—</span>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+        <p class="text-secondary text-sm mt-1" *ngIf="preview.totalRows > preview.previewRows.length">
+          Showing first {{ preview.previewRows.length }} of {{ preview.totalRows | number }} rows.
+        </p>
+      </div>
+
+      <div class="step-actions">
+        <button pButton type="button" label="Back" icon="pi pi-arrow-left"
+                class="p-button-outlined p-button-secondary"
+                (click)="currentStep = 'select'"></button>
+        <button pButton type="button" label="Proceed to Import" icon="pi pi-upload"
+                [loading]="importing"
+                (click)="performImport()"></button>
+      </div>
+    </div>
+
+    <!-- ── STEP: Async Progress ─────────────────────────────────── -->
+    <div *ngIf="currentStep === 'progress' && activeJobId" class="step-panel">
+      <app-async-import-progress
+        [jobId]="activeJobId"
+        [fileName]="activeJobFileName"
+        (completed)="onAsyncCompleted($event)"
+        (cancelled)="onAsyncCancelled()">
+      </app-async-import-progress>
+    </div>
+
+    <!-- ── STEP: Done ───────────────────────────────────────────── -->
+    <div *ngIf="currentStep === 'done' && syncResult" class="step-panel">
+      <div class="done-panel">
+        <i class="pi pi-check-circle done-icon"></i>
+        <h5>Import Complete</h5>
+
+        <div class="done-stats">
+          <div class="done-stat success">
+            <h3>{{ syncResult.succeeded | number }}</h3>
+            <span>Imported</span>
+          </div>
+          <div class="done-stat error" *ngIf="syncResult.failed > 0">
+            <h3>{{ syncResult.failed | number }}</h3>
+            <span>Failed</span>
+          </div>
+          <div class="done-stat total">
+            <h3>{{ syncResult.totalRows | number }}</h3>
+            <span>Total</span>
+          </div>
+        </div>
+
+        <p class="done-message" *ngIf="syncResult.failed === 0">
+          <i class="pi pi-check"></i> All rows were imported successfully.
+        </p>
+        <p class="done-message warn" *ngIf="syncResult.failed > 0">
+          <i class="pi pi-exclamation-triangle"></i>
+          {{ syncResult.failed }} rows could not be imported (invalid data or duplicates).
+        </p>
+
+        <button pButton type="button" label="Import Another File" icon="pi pi-refresh"
+                (click)="startOver()"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ HISTORY TAB ══════════════════════ -->
+  <div *ngIf="activeTab === 'history'" class="section">
+    <div class="section-header">
+      <h6>Import History</h6>
+      <button pButton type="button" icon="pi pi-refresh" pTooltip="Refresh" tooltipPosition="top"
+              class="p-button-sm p-button-text" [loading]="loadingHistory"
+              (click)="loadImportHistory()"></button>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loadingHistory" class="loading-skeletons">
+      <p-skeleton height="2.5rem" class="mb-2" *ngFor="let item of [1,2,3,4,5]"></p-skeleton>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="!loadingHistory && importHistory.length === 0" class="empty-state">
+      <i class="pi pi-inbox empty-icon"></i>
+      <h6>No imports yet</h6>
+      <p>Switch to the Upload tab to import your first CSV file.</p>
+      <button pButton type="button" label="Go to Upload" icon="pi pi-upload"
+              class="p-button-outlined" (click)="activeTab = 'upload'"></button>
+    </div>
+
+    <!-- Table -->
+    <p-table
+      *ngIf="!loadingHistory && importHistory.length > 0"
+      [value]="importHistory"
+      [paginator]="true"
+      [rows]="historyPageSize"
+      [totalRecords]="totalImports"
+      [lazy]="true"
+      (onLazyLoad)="onPageChange($event)"
+      responsiveLayout="scroll"
+      styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="fileName">File <p-sortIcon field="fileName"></p-sortIcon></th>
+          <th>Total</th>
+          <th>Failed</th>
+          <th>Success Rate</th>
+          <th>Status</th>
+          <th pSortableColumn="importTime">Date <p-sortIcon field="importTime"></p-sortIcon></th>
+          <th style="width:80px">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-record>
+        <tr>
+          <td><strong>{{ record.fileName }}</strong></td>
+          <td>{{ record.totalRecords ?? 0 | number }}</td>
+          <td>{{ record.failedRecords ?? 0 | number }}</td>
+          <td>
+            <div class="success-rate">
+              <p-progressBar
+                [value]="((record.totalRecords ?? 0) - (record.failedRecords ?? 0)) / (record.totalRecords || 1) * 100"
+                [showValue]="false"
+                styleClass="rate-bar">
+              </p-progressBar>
+              <span class="rate-pct">
+                {{ ((record.totalRecords ?? 0) - (record.failedRecords ?? 0)) / (record.totalRecords || 1) * 100 | number:'1.0-0' }}%
+              </span>
+            </div>
+          </td>
+          <td>
+            <p-tag [value]="getImportStatus(record)" [severity]="getStatusSeverity(record)"></p-tag>
+          </td>
+          <td>{{ record.importTime | date:'short' }}</td>
+          <td>
+            <button pButton type="button" pRipple icon="pi pi-refresh"
+                    class="p-button-rounded p-button-info p-button-text p-button-sm"
+                    pTooltip="Retry import" tooltipPosition="top"
+                    [disabled]="getImportStatus(record) === 'Success'"
+                    (click)="retryImport(record.importId)"></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- Retry result dialog -->
+<p-dialog [(visible)]="showResultDialog" header="Retry Complete" [modal]="true"
+          [style]="{width:'420px'}" (onHide)="closeResultDialog()">
+  <div *ngIf="lastImportResult" class="result-dialog">
+    <div class="result-stats">
+      <div class="result-stat success">
+        <h4>{{ lastImportResult.succeeded | number }}</h4>
+        <span>Successful</span>
+      </div>
+      <div class="result-stat error">
+        <h4>{{ lastImportResult.failed | number }}</h4>
+        <span>Failed</span>
+      </div>
+      <div class="result-stat total">
+        <h4>{{ lastImportResult.totalRows | number }}</h4>
+        <span>Total</span>
+      </div>
+    </div>
+    <p class="text-center mt-3 text-secondary">
+      <strong>Success rate:</strong>
+      {{ (lastImportResult.succeeded / (lastImportResult.totalRows || 1) * 100) | number:'1.0-0' }}%
+    </p>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Close" icon="pi pi-times"
+            class="w-full p-button-outlined" (click)="closeResultDialog()"></button>
+  </ng-template>
+</p-dialog>

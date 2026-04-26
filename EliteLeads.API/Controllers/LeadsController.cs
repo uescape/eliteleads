@@ -120,7 +120,7 @@ public class LeadsController : ControllerBase
         var result = await _leadService.ImportLeadsFromExcelAsync(stream, userId, agencyId);
 
         return Ok(Common.Models.ApiResponse<ImportResultDto>.Ok(result,
-            $"Import complete: {result.Succeeded} succeeded, {result.Failed} failed out of {result.TotalRows} rows."));
+            $"Import complete: {result.SuccessCount} succeeded, {result.Errors.Count} errors."));
     }
 
     private long GetCurrentUserId()

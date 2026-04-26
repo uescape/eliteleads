@@ -28,6 +28,8 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<ImportLog> ImportLogs { get; set; }
 
+        public virtual DbSet<ImportJob> ImportJobs { get; set; }
+
         public virtual DbSet<Lead> Leads { get; set; }
 
         public virtual DbSet<LeadHistory> LeadHistories { get; set; }
@@ -61,19 +63,19 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<ApiKey> ApiKeys { get; set; }
 
+        public virtual DbSet<ApiKeyAudit> ApiKeyAudits { get; set; }
+
         public virtual DbSet<OutboundCredential> OutboundCredentials { get; set; }
 
         public virtual DbSet<WebhookConfig> WebhookConfigs { get; set; }
 
         public virtual DbSet<WebhookLog> WebhookLogs { get; set; }
 
+        public virtual DbSet<WebhookEventQueue> WebhookEventQueues { get; set; }
+
         public virtual DbSet<SourceMapping> SourceMappings { get; set; }
 
-        public virtual DbSet<ApiConnector> ApiConnectors { get; set; }
-
-        public virtual DbSet<FetchLog> FetchLogs { get; set; }
-
-        public virtual DbSet<FetchRateLimitConfig> FetchRateLimitConfigs { get; set; }
+        public virtual DbSet<SourceDetectionRule> SourceDetectionRules { get; set; }
 
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
@@ -414,11 +416,14 @@ namespace EliteLeads.Infrastructure.Data
                     .OnDelete(DeleteBehavior.NoAction);
             });
 
-            builder.Entity<LeadAcquisitionHistory>()
-                .HasOne(x => x.ChangedByUser)
-                .WithMany()
-                .HasForeignKey(x => x.ChangedByUserId)
-                .OnDelete(DeleteBehavior.NoAction);
+            builder.Entity<LeadAcquisitionHistory>(entity =>
+            {
+                entity.HasKey(e => e.HistoryId);
+                entity.HasOne(x => x.ChangedByUser)
+                    .WithMany()
+                    .HasForeignKey(x => x.ChangedByUserId)
+                    .OnDelete(DeleteBehavior.NoAction);
+            });
 
             builder.Entity<Menu>(entity =>
             {
@@ -860,157 +865,189 @@ namespace EliteLeads.Infrastructure.Data
                     .HasName("IX_WebhookLog_Agency_User_CreatedAt");
             });
 
-            // ── ApiConnector ──────────────────────────────────────────────
-            builder.Entity<ApiConnector>(entity =>
+            // ── WebhookEventQueue ────────────────────────────────────────────────
+            builder.Entity<WebhookEventQueue>(entity =>
             {
-                entity.HasKey(e => e.ConnectorId);
-                entity.ToTable("ApiConnectors");
-                entity.Property(e => e.Name).IsRequired().HasMaxLength(200);
-                entity.Property(e => e.Url).IsRequired().HasMaxLength(2048);
-                entity.Property(e => e.Method).IsRequired().HasMaxLength(10);
-                entity.Property(e => e.AuthType).IsRequired().HasMaxLength(50);
-                entity.Property(e => e.CredentialEncrypted).IsRequired();
-                entity.Property(e => e.HeadersJson).HasColumnType("text");
+                entity.HasKey(e => e.WebhookEventQueueId);
+                entity.ToTable("WebhookEventQueues");
+
+                entity.Property(e => e.EventType).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.LeadDataJson).IsRequired().HasColumnType("nvarchar(max)");
+                entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Pending");
+                entity.Property(e => e.AttemptCount).HasDefaultValue(0);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+
+                entity.HasOne(e => e.WebhookConfig)
+                    .WithMany()
+                    .HasForeignKey(e => e.WebhookConfigId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Primary polling index: background job queries by status + next retry time
+                entity.HasIndex(e => new { e.Status, e.NextRetryAt })
+                    .HasName("IX_WebhookEventQueue_Status_NextRetryAt");
+
+                // Index for querying all pending items for a specific webhook
+                entity.HasIndex(e => e.WebhookConfigId)
+                    .HasName("IX_WebhookEventQueue_WebhookConfigId");
+            });
+
+            // ── ImportJob ────────────────────────────────────────────────────
+            builder.Entity<ImportJob>(entity =>
+            {
+                entity.HasKey(e => e.ImportJobId);
+                entity.ToTable("ImportJobs");
+
+                entity.Property(e => e.FileName).IsRequired().HasMaxLength(500);
+                entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Queued");
+                entity.Property(e => e.FilePath).HasMaxLength(1000);
+                entity.Property(e => e.ErrorMessage).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+                entity.Property(e => e.TotalRows).HasDefaultValue(0);
+                entity.Property(e => e.ProcessedRows).HasDefaultValue(0);
+                entity.Property(e => e.SuccessCount).HasDefaultValue(0);
+                entity.Property(e => e.FailureCount).HasDefaultValue(0);
+                entity.Property(e => e.DuplicateCount).HasDefaultValue(0);
+
+                // Primary polling index: queuing query needs (Status, UserId, AgencyId)
+                entity.HasIndex(e => new { e.UserId, e.AgencyId, e.Status })
+                    .HasName("IX_ImportJob_User_Agency_Status");
+
+                // Supporting index for time-ordered listing
+                entity.HasIndex(e => new { e.Status, e.CreatedAt })
+                    .HasName("IX_ImportJob_Status_CreatedAt");
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── ApiKeyAudit ──────────────────────────────────────────────────
+            builder.Entity<ApiKeyAudit>(entity =>
+            {
+                entity.HasKey(e => e.ApiKeyAuditId);
+                entity.ToTable("ApiKeyAudits");
+
+                entity.Property(e => e.Endpoint)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.IpAddress)
+                    .HasMaxLength(45); // IPv6 max length
+
+                entity.Property(e => e.RequestTimestamp)
+                    .IsRequired();
+
+                entity.HasOne(e => e.ApiKey)
+                    .WithMany()
+                    .HasForeignKey(e => e.ApiKeyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Index for high-frequency audit log queries
+                entity.HasIndex(e => new { e.ApiKeyId, e.RequestTimestamp })
+                    .HasName("IX_ApiKeyAudit_KeyId_Timestamp");
+
+                // Index for time-range queries across all keys
+                entity.HasIndex(e => e.RequestTimestamp)
+                    .HasName("IX_ApiKeyAudit_Timestamp");
+            });
+
+            // ── SourceDetectionRule ──────────────────────────────────────────
+            builder.Entity<SourceDetectionRule>(entity =>
+            {
+                entity.HasKey(e => e.SourceDetectionRuleId);
+                entity.ToTable("SourceDetectionRules");
+
+                entity.Property(e => e.RuleType)
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasConversion<string>();
+
+                entity.Property(e => e.FieldName)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.Operator)
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasConversion<string>();
+
+                entity.Property(e => e.Value)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.Priority).HasDefaultValue(100);
                 entity.Property(e => e.IsActive).HasDefaultValue(true);
-                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
-                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
-                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getutcdate())");
 
-                entity.HasOne(e => e.Agency)
-                    .WithMany()
-                    .HasForeignKey(e => e.AgencyId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasOne(e => e.User)
-                    .WithMany()
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasIndex(e => new { e.AgencyId, e.UserId, e.IsDeleted })
-                    .HasName("IX_ApiConnector_Agency_User_IsDeleted");
-            });
-
-            // ── FetchRateLimitConfig ──────────────────────────────────────
-            builder.Entity<FetchRateLimitConfig>(entity =>
-            {
-                entity.HasKey(e => e.ConfigId);
-                entity.ToTable("FetchRateLimitConfigs");
-                entity.Property(e => e.FetchesPerDay).HasDefaultValue(10);
-                entity.Property(e => e.FetchesPerWeek).HasDefaultValue(50);
-                entity.Property(e => e.FetchesPerMonth).HasDefaultValue(200);
-                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
-                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
-
-                entity.HasOne(e => e.Agency)
-                    .WithMany()
-                    .HasForeignKey(e => e.AgencyId)
+                entity.HasOne(e => e.SourceMapping)
+                    .WithMany(sm => sm.DetectionRules)
+                    .HasForeignKey(e => e.MappingId)
                     .OnDelete(DeleteBehavior.Cascade);
 
-                entity.HasIndex(e => e.AgencyId).IsUnique()
-                    .HasName("IX_FetchRateLimitConfig_Agency");
-            });
-
-            // ── FetchLog ──────────────────────────────────────────────────
-            builder.Entity<FetchLog>(entity =>
-            {
-                entity.HasKey(e => e.LogId);
-                entity.ToTable("FetchLogs");
-                entity.Property(e => e.RecordsFetched).HasDefaultValue(0);
-                entity.Property(e => e.Success).HasDefaultValue(true);
-                entity.Property(e => e.ErrorMessage).HasColumnType("text");
-                entity.Property(e => e.FetchedAt).HasDefaultValueSql("(getdate())");
-
                 entity.HasOne(e => e.Agency)
                     .WithMany()
                     .HasForeignKey(e => e.AgencyId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasOne(e => e.User)
-                    .WithMany()
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
+                // Primary query pattern: rules for a mapping, in priority order
+                entity.HasIndex(e => new { e.MappingId, e.Priority, e.IsActive })
+                    .HasName("IX_SourceDetectionRule_MappingId_Priority");
 
-                entity.HasOne(e => e.Connector)
-                    .WithMany()
-                    .HasForeignKey(e => e.ConnectorId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasIndex(e => new { e.AgencyId, e.ConnectorId, e.FetchedAt })
-                    .HasName("IX_FetchLog_Agency_Connector_FetchedAt");
+                // Agency-scoped lookup
+                entity.HasIndex(e => new { e.AgencyId, e.IsActive })
+                    .HasName("IX_SourceDetectionRule_AgencyId_Active");
             });
 
-            // ── OutboundCredential ────────────────────────────────────
-            builder.Entity<OutboundCredential>(entity =>
-            {
-                entity.HasKey(e => e.CredentialId);
-                entity.ToTable("OutboundCredentials");
-
-                entity.HasOne(e => e.Agency)
-                    .WithMany()
-                    .HasForeignKey(e => e.AgencyId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(e => e.User)
-                    .WithMany()
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
-                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
-                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
-
-                entity.HasIndex(e => new { e.AgencyId, e.UserId })
-                    .HasName("IX_OutboundCredentials_Agency_User");
-            });
-
-            // ── SourceMapping ─────────────────────────────────────────
-            builder.Entity<SourceMapping>(entity =>
-            {
-                entity.HasKey(e => e.MappingId);
-                entity.ToTable("SourceMappings");
-
-                entity.HasOne(e => e.Agency)
-                    .WithMany()
-                    .HasForeignKey(e => e.AgencyId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(e => e.User)
-                    .WithMany()
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
-                entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
-                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
-
-                entity.HasIndex(e => new { e.AgencyId, e.MappingType })
-                    .HasName("IX_SourceMappings_Agency_Type");
-            });
-
-            // ── ApiKey ────────────────────────────────────────────────
+            // ── ApiKey ───────────────────────────────────────────────────────
             builder.Entity<ApiKey>(entity =>
             {
                 entity.HasKey(e => e.ApiKeyId);
                 entity.ToTable("ApiKeys");
+            });
 
-                entity.HasOne(e => e.Agency)
-                    .WithMany()
-                    .HasForeignKey(e => e.AgencyId)
-                    .OnDelete(DeleteBehavior.Cascade);
+            // ── OutboundCredential ───────────────────────────────────────────
+            builder.Entity<OutboundCredential>(entity =>
+            {
+                entity.HasKey(e => e.CredentialId);
+                entity.ToTable("OutboundCredentials");
+            });
 
-                entity.HasOne(e => e.User)
-                    .WithMany()
-                    .HasForeignKey(e => e.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
+            // ── SourceMapping ────────────────────────────────────────────────
+            builder.Entity<SourceMapping>(entity =>
+            {
+                entity.HasKey(e => e.MappingId);
+                entity.ToTable("SourceMappings");
+            });
 
-                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
-                entity.Property(e => e.IsActive).HasDefaultValue(true);
-                entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+            // ── Lead: performance indexes ─────────────────────────────────────
+            builder.Entity<Lead>(entity =>
+            {
+                // Duplicate detection by email (scoped to agency)
+                entity.HasIndex(e => new { e.AgencyId, e.Email })
+                    .HasName("IX_Lead_AgencyId_Email");
 
-                entity.HasIndex(e => e.KeyPrefix)
-                    .HasName("IX_ApiKeys_KeyPrefix");
-                entity.HasIndex(e => new { e.AgencyId, e.IsActive })
-                    .HasName("IX_ApiKeys_Agency_Active");
+                // Duplicate detection by phone (scoped to agency)
+                entity.HasIndex(e => new { e.AgencyId, e.Phone })
+                    .HasName("IX_Lead_AgencyId_Phone");
+
+                // Source filtering
+                entity.HasIndex(e => new { e.AgencyId, e.SourceId })
+                    .HasName("IX_Lead_AgencyId_SourceId");
+
+                // Owner filtering
+                entity.HasIndex(e => new { e.AgencyId, e.OwnerId })
+                    .HasName("IX_Lead_AgencyId_OwnerId");
+
+                // Recent leads: descending on CreatedAt
+                entity.HasIndex(e => new { e.AgencyId, e.CreatedAt })
+                    .HasName("IX_Lead_AgencyId_CreatedAt");
             });
         }
     }

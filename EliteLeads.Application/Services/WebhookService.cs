@@ -688,24 +688,22 @@ public class WebhookService : IWebhookService
     }
 
     /// <summary>
-    /// Generates a random secret string of the specified length.
+    /// Generates a cryptographically random secret string of the specified length.
+    /// Uses <see cref="RandomNumberGenerator"/> static methods (.NET 6+ recommended API).
     /// </summary>
     private string GenerateRandomSecret(int length)
     {
         const string validChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        using (var rng = new RNGCryptoServiceProvider())
+        var buffer = new byte[length];
+        RandomNumberGenerator.Fill(buffer);
+
+        var result = new StringBuilder(length);
+        for (int i = 0; i < length; i++)
         {
-            var buffer = new byte[length];
-            rng.GetBytes(buffer);
-
-            var result = new StringBuilder(length);
-            for (int i = 0; i < length; i++)
-            {
-                result.Append(validChars[buffer[i] % validChars.Length]);
-            }
-
-            return result.ToString();
+            result.Append(validChars[buffer[i] % validChars.Length]);
         }
+
+        return result.ToString();
     }
 
     /// <summary>
@@ -731,56 +729,6 @@ public class WebhookService : IWebhookService
         {
             return false;
         }
-    }
-
-    /// <summary>
-    /// Retrieves a webhook by ID with ownership validation.
-    /// </summary>
-    public async Task<WebhookConfig> GetWebhookByIdAsync(long webhookId, long userId, long? agencyId)
-    {
-        // Validate input
-        if (webhookId <= 0)
-        {
-            throw new ArgumentException("WebhookId must be greater than 0.", nameof(webhookId));
-        }
-
-        if (userId <= 0)
-        {
-            throw new ArgumentException("UserId must be greater than 0.", nameof(userId));
-        }
-
-        // Get the webhook
-        var webhooks = await _webhookRepository.GetAsync(w => w.WebhookId == webhookId && w.IsDeleted != true);
-        var webhook = webhooks.FirstOrDefault();
-
-        if (webhook == null)
-        {
-            _logger.LogWarning("Webhook not found for retrieval: WebhookId={WebhookId}", webhookId);
-            throw new KeyNotFoundException($"Webhook {webhookId} not found.");
-        }
-
-        // Validate ownership: webhook must belong to requesting user
-        if (webhook.UserId != userId)
-        {
-            _logger.LogWarning(
-                "Unauthorized webhook retrieval attempt: WebhookId={WebhookId}, RequestingUserId={UserId}, ActualUserId={ActualUserId}",
-                webhookId, userId, webhook.UserId);
-            throw new UnauthorizedAccessException("User cannot access another user's webhook");
-        }
-
-        // Validate agency ownership if applicable
-        if (webhook.AgencyId.HasValue)
-        {
-            if (!agencyId.HasValue || webhook.AgencyId != agencyId)
-            {
-                _logger.LogWarning(
-                    "Unauthorized agency webhook retrieval attempt: WebhookId={WebhookId}, RequestingAgencyId={AgencyId}, ActualAgencyId={ActualAgencyId}",
-                    webhookId, agencyId, webhook.AgencyId);
-                throw new UnauthorizedAccessException("User cannot access webhook from different agency");
-            }
-        }
-
-        return webhook;
     }
 
     /// <summary>

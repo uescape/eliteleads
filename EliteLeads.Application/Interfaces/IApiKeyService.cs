@@ -11,13 +11,13 @@ public interface IApiKeyService
 {
     /// <summary>
     /// Generates a new API key for the specified agency/user.
-    /// Returns the full key (shown once) and its hash.
+    /// Returns the created ApiKey entity with the full key (shown once).
     /// </summary>
     /// <param name="agencyId">Optional agency ID for multi-tenancy; null if user-only key</param>
     /// <param name="userId">Required user ID who owns the key</param>
     /// <param name="keyName">Friendly name for the key</param>
-    /// <returns>Tuple of (fullKey, keyHash) for storage</returns>
-    Task<(string FullKey, string KeyHash)> GenerateNewKeyAsync(long? agencyId, long userId, string keyName);
+    /// <returns>Tuple of (apiKey entity, fullKey) for response</returns>
+    Task<(ApiKey ApiKey, string FullKey)> GenerateNewKeyAsync(long? agencyId, long userId, string keyName);
 
     /// <summary>
     /// Retrieves all active (non-deleted) API keys for the user/agency.

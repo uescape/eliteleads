@@ -1,5 +1,8 @@
+using System.IO.Compression;
 using System.Text;
 using EliteLeads.API.BackgroundServices;
+using Hangfire;
+using Hangfire.SqlServer;
 using EliteLeads.API.Middleware;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Application.Services;
@@ -10,8 +13,10 @@ using EliteLeads.Infrastructure.Data;
 using EliteLeads.Domain.Interfaces.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,9 +24,36 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
+// Append connection pooling parameters if not already present
+var pooledConnectionString = connectionString.Contains("Max Pool Size", StringComparison.OrdinalIgnoreCase)
+    ? connectionString
+    : connectionString.TrimEnd(';') + ";Pooling=true;Min Pool Size=10;Max Pool Size=128;";
+
 builder.Services.AddDbContext<EliteLeadsDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+    options.UseSqlServer(pooledConnectionString,
         b => b.MigrationsAssembly("EliteLeads.API")));
+
+// ── Hangfire ──────────────────────────────────────────────────────────────
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UseSqlServerStorage(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        new SqlServerStorageOptions
+        {
+            CommandBatchMaxTimeout = TimeSpan.FromMinutes(5),
+            SlidingInvisibilityTimeout = TimeSpan.FromMinutes(5),
+            QueuePollInterval = TimeSpan.Zero,
+            UseRecommendedIsolationLevel = true,
+            DisableGlobalLocks = true
+        }));
+
+builder.Services.AddHangfireServer(options =>
+{
+    options.WorkerCount = Environment.ProcessorCount;
+    options.Queues = new[] { "default" };
+});
 
 // ── Identity ──────────────────────────────────────────────────────────────
 builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
@@ -85,6 +117,20 @@ builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationH
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 
+// ── Response Compression ─────────────────────────────────────────────────
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<GzipCompressionProvider>();
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
+        new[] { "application/json" });
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+    options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+    options.Level = CompressionLevel.Fastest);
+
 // ── Repositories ──────────────────────────────────────────────────────
 // Repository<T> and LeadRepository are in global namespace (Infrastructure)
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
@@ -115,9 +161,22 @@ builder.Services.AddScoped<IOutboundCredentialService, OutboundCredentialService
 builder.Services.AddScoped<IWebhookService, WebhookService>();
 builder.Services.AddScoped<IWebhookLogService, WebhookLogService>();
 builder.Services.AddScoped<ISourceMappingService, SourceMappingService>();
-builder.Services.AddScoped<IDataIntegrationService, DataIntegrationService>();
-builder.Services.AddScoped<IApiRateLimitService, ApiRateLimitService>();
 builder.Services.AddScoped<IImportService, ImportService>();
+builder.Services.AddScoped<IImportJobService, ImportJobService>();
+builder.Services.AddScoped<IDuplicateDetectionService, DuplicateDetectionService>();
+builder.Services.AddScoped<IBackgroundJobService, HangfireBackgroundJobService>();
+builder.Services.AddScoped<ILeadsApiService, LeadsApiService>();
+builder.Services.AddScoped<IApiKeyAuditService, ApiKeyAuditService>();
+builder.Services.AddScoped<IWebhookSignatureService, WebhookSignatureService>();
+builder.Services.AddScoped<IWebhookEventService, WebhookEventService>();
+
+// ── Phase G Week 3 Services ───────────────────────────────────────────────
+// Singleton: MetricsService accumulates data across the process lifetime
+builder.Services.AddSingleton<IMetricsService, MetricsService>();
+// Singleton: ICacheService wraps the shared IMemoryCache
+builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
+builder.Services.AddScoped<ISourceDetectionService, SourceDetectionService>();
+builder.Services.AddScoped<ILeadTaggingService, LeadTaggingService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
@@ -130,8 +189,40 @@ builder.Services.AddControllers()
 builder.Services.AddHostedService<QuotaResetService>();
 
 builder.Services.AddEndpointsApiExplorer();
-// Swagger disabled due to version incompatibility with Microsoft.OpenApi
-// Will be re-enabled in next build cycle
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "EliteLeads API",
+        Version = "v1",
+        Description = "Lead Management System API"
+    });
+
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT token"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 
 // ── CORS ──────────────────────────────────────────────────────────────────
 builder.Services.AddCors(options =>
@@ -150,12 +241,32 @@ var app = builder.Build();
 // ── Middleware Pipeline ───────────────────────────────────────────────────
 if (app.Environment.IsDevelopment())
 {
-    // Swagger disabled due to version incompatibility with Microsoft.OpenApi
-    // app.UseSwagger();
-    // app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "EliteLeads API v1"));
+    app.UseSwagger();
+    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "EliteLeads API v1"));
 }
 
+// ── Performance & Observability ───────────────────────────────────────────
+app.UseResponseCompression();
+app.UseMiddleware<RequestTimingMiddleware>();
+app.UseMiddleware<ApiKeyRateLimitingMiddleware>();
 app.UseMiddleware<ExceptionMiddleware>();
+
+// ── Hangfire Dashboard (admin-only in production) ─────────────────────────
+app.UseHangfireDashboard("/hangfire", new DashboardOptions
+{
+    // In a real deployment replace with a proper role-based authorization filter.
+    // LocalRequestsOnlyAuthorizationFilter restricts access to localhost requests.
+    Authorization = new[] { new Hangfire.Dashboard.LocalRequestsOnlyAuthorizationFilter() }
+});
+
+// ── Recurring jobs ────────────────────────────────────────────────────────
+RecurringJob.AddOrUpdate<IWebhookEventService>(
+    "process-pending-webhooks",
+    svc => svc.ProcessPendingEventsAsync(50),
+    "*/30 * * * * *");   // every 30 seconds (second-precision Cron)
+
+// Note: Individual import jobs are enqueued on demand via IBackgroundJobService.EnqueueImport.
+// No recurring scan needed — Hangfire processes the queue automatically.
 app.UseHttpsRedirection();
 app.UseCors("AllowAngularDev");
 app.UseAuthentication();

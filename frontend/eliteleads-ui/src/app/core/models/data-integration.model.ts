@@ -1,5 +1,3 @@
-// Data Integration Models for Phase F
-
 // API Key Models
 export interface ApiKeyResponseDto {
   apiKeyId: number;
@@ -14,7 +12,11 @@ export interface ApiKeyCreatedDto extends ApiKeyResponseDto {
   fullKey: string;
 }
 
-// Outbound Credential Models
+export interface CreateApiKeyDto {
+  keyName: string;
+}
+
+// Credential Models
 export interface OutboundCredentialDto {
   credentialId: number;
   serviceName: string;
@@ -26,7 +28,7 @@ export interface OutboundCredentialDto {
 export interface UpsertCredentialDto {
   credentialId?: number;
   serviceName: string;
-  credentialValue?: string;
+  credentialValue: string;
   isActive: boolean;
 }
 
@@ -56,6 +58,14 @@ export interface WebhookLogDto {
   isSuccess: boolean;
   createdAt: string;
   payload: string;
+}
+
+// Pagination Model
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
 }
 
 // Source Mapping Models
@@ -92,85 +102,127 @@ export interface ImportResultDto {
   importId: number;
 }
 
-// API Connector Models
-export interface ApiConnectorDto {
-  connectorId: number;
-  name: string;
-  url: string;
-  method: string;
-  authType: string;
-  maskedCredential: string;
-  isActive: boolean;
+// Async import accepted (returned for files >= 1000 rows)
+export interface AsyncImportAcceptedDto {
+  importJobId: number;
+  fileName: string;
+  totalRows: number;
+  message: string;
+  pollUrl: string;
+}
+
+// Import Job tracking
+export interface ImportJobDto {
+  importJobId: number;
+  fileName: string;
+  status: string;  // Queued | Running | Completed | Failed | Cancelled
+  totalRows: number;
+  processedRows: number;
+  successCount: number;
+  failureCount: number;
+  duplicateCount: number;
+  errorMessage: string | null;
   createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  percentComplete: number;
+  elapsedSeconds: number | null;
+  etaSeconds: number | null;
 }
 
-export interface UpsertApiConnectorDto {
-  connectorId?: number;
-  name: string;
-  url: string;
-  method: string;
-  authType: string;
-  credentialValue?: string;
-  headersJson?: string;
-  isActive: boolean;
+// CSV Preview models
+export interface PreviewRowDto {
+  rowNumber: number;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  notes: string | null;
+  isValid: boolean;
+  errors: string[];
+  isDuplicate: boolean;
+  duplicateReason: string | null;
 }
 
-export interface ApiConnectorTestResponseDto {
+export interface CsvPreviewDto {
+  fileName: string;
+  totalRows: number;
+  previewRows: PreviewRowDto[];
+  validRowCount: number;
+  invalidRowCount: number;
+  duplicateCount: number;
+  estimatedDuration: string;
+  detectedColumns: string[];
+}
+
+// Upload response can be sync or async
+export interface UploadResponse {
   success: boolean;
-  sampleData?: any;
-  errorMessage?: string;
+  data: ImportResultDto | AsyncImportAcceptedDto;
+  message: string;
 }
 
-export interface ApiConnectorMappingDto {
+// ── Source Detection Rule Models ───────────────────────────────────────────
+
+export interface SourceDetectionRuleDto {
+  sourceDetectionRuleId: number;
   mappingId: number;
-  mappingJson: Record<string, string>;
+  agencyId: number | null;
+  ruleType: string;       // FieldMatch | PatternMatch | CustomScript
+  fieldName: string;      // Email | Phone | Company | Notes | Custom
+  operator: string;       // Contains | Equals | StartsWith | RegexMatch
+  value: string;
+  priority: number;
+  isActive: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
-export interface UpsertApiConnectorMappingDto {
-  mappingJson: Record<string, string>;
+export interface CreateSourceDetectionRuleDto {
+  mappingId: number;
+  ruleType: string;
+  fieldName: string;
+  operator: string;
+  value: string;
+  priority: number;
+  isActive: boolean;
 }
 
-// Fetch Models
-export interface FetchPreviewDto {
-  rows: TransformedLeadDto[];
-  totalCount: number;
+export interface UpdateSourceDetectionRuleDto {
+  ruleType: string;
+  fieldName: string;
+  operator: string;
+  value: string;
+  priority: number;
+  isActive: boolean;
 }
 
-export interface TransformedLeadDto {
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
+export interface DetectionResultDto {
+  mappingId: number | null;
+  mappingName: string | null;
+  confidence: number;
+  matchedRuleId: number | null;
+  isMatch: boolean;
+}
+
+export interface TestDetectionRequestDto {
   email?: string;
+  phone?: string;
   company?: string;
   notes?: string;
-  sourceLabel?: string;
+  customFields: Record<string, string>;
 }
 
-export interface FetchQuotaDto {
-  dailyUsed: number;
-  dailyLimit: number;
-  weeklyUsed: number;
-  weeklyLimit: number;
-  monthlyUsed: number;
-  monthlyLimit: number;
-  canFetch: boolean;
-  nextResetDay: string;
-}
-
-export interface FetchLogDto {
-  logId: number;
-  connectorName: string;
-  recordsFetched: number;
+// Response Wrapper
+export interface ApiResponse<T> {
   success: boolean;
-  errorMessage?: string;
-  fetchedAt: string;
+  data: T;
+  message: string;
 }
 
-// Generic Paged Result
-export interface PagedResult<T> {
-  items: T[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
+export interface PagedApiResponse<T> {
+  success: boolean;
+  data: PagedResult<T>;
+  message: string;
 }

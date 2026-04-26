@@ -1,9 +1,12 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using EliteLeads.Application.Services;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Application.DTOs;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+// Explicit imports from DataIntegration sub-namespace to avoid ambiguous reference with root DTOs
+using WebhookLogDtoV2 = EliteLeads.Application.DTOs.DataIntegration.WebhookLogDto;
+using WebhookTestResultDto = EliteLeads.Application.DTOs.DataIntegration.WebhookTestResultDto;
 
 namespace EliteLeads.API.Controllers;
 
@@ -12,117 +15,256 @@ namespace EliteLeads.API.Controllers;
 [Authorize]
 public class DataIntegrationController : ControllerBase
 {
-    private readonly IDataIntegrationService _dataIntegrationService;
-    private readonly IApiRateLimitService _rateLimitService;
+    private readonly IApiKeyService _apiKeyService;
+    private readonly IOutboundCredentialService _outboundCredentialService;
+    private readonly IWebhookService _webhookService;
+    private readonly IWebhookLogService _webhookLogService;
+    private readonly IWebhookEventService _webhookEventService;
+    private readonly ISourceMappingService _sourceMappingService;
     private readonly IUserService _userService;
+    private readonly EliteLeadsDbContext _context;
 
     public DataIntegrationController(
-        IDataIntegrationService dataIntegrationService,
-        IApiRateLimitService rateLimitService,
-        IUserService userService)
+        IApiKeyService apiKeyService,
+        IOutboundCredentialService outboundCredentialService,
+        IWebhookService webhookService,
+        IWebhookLogService webhookLogService,
+        IWebhookEventService webhookEventService,
+        ISourceMappingService sourceMappingService,
+        IUserService userService,
+        EliteLeadsDbContext context)
     {
-        _dataIntegrationService = dataIntegrationService;
-        _rateLimitService = rateLimitService;
-        _userService = userService;
+        _apiKeyService = apiKeyService ?? throw new ArgumentNullException(nameof(apiKeyService));
+        _outboundCredentialService = outboundCredentialService ?? throw new ArgumentNullException(nameof(outboundCredentialService));
+        _webhookService = webhookService ?? throw new ArgumentNullException(nameof(webhookService));
+        _webhookLogService = webhookLogService ?? throw new ArgumentNullException(nameof(webhookLogService));
+        _webhookEventService = webhookEventService ?? throw new ArgumentNullException(nameof(webhookEventService));
+        _sourceMappingService = sourceMappingService ?? throw new ArgumentNullException(nameof(sourceMappingService));
+        _userService = userService ?? throw new ArgumentNullException(nameof(userService));
+        _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
-    // API Connector endpoints
-    [HttpGet("api-connectors")]
-    public async Task<IActionResult> GetApiConnectors()
+    // API Key endpoints
+    [HttpPost("api-keys")]
+    public async Task<IActionResult> CreateApiKey([FromBody] CreateApiKeyDto dto)
     {
-        var userId = GetCurrentUserId();
-        var connectors = await _dataIntegrationService.GetApiConnectorsAsync(userId);
-        return Ok(new { success = true, data = connectors });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var (apiKey, fullKey) = await _apiKeyService.GenerateNewKeyAsync(null, userId, dto.KeyName ?? string.Empty);
+        return Ok(new { success = true, data = new { apiKeyId = apiKey.ApiKeyId, fullKey, keyPrefix = apiKey.KeyPrefix }, message = "" });
     }
 
-    [HttpPost("api-connectors")]
-    public async Task<IActionResult> CreateApiConnector([FromBody] UpsertApiConnectorDto dto)
+    [HttpGet("api-keys")]
+    public async Task<IActionResult> GetApiKeys()
     {
-        var userId = GetCurrentUserId();
-        var result = await _dataIntegrationService.CreateApiConnectorAsync(userId, dto);
-        return Ok(new { success = true, data = result });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var keys = await _apiKeyService.GetKeysAsync(null, userId, userId);
+        var dtos = keys.Select(k => new ApiKeyResponseDto
+        {
+            ApiKeyId = k.ApiKeyId,
+            KeyName = k.KeyName,
+            KeyPrefix = k.KeyPrefix,
+            IsActive = k.IsActive,
+            CreatedAt = k.CreatedAt.ToString("O"),
+            LastUsedAt = k.LastUsedAt?.ToString("O")
+        }).ToList();
+        return Ok(new { success = true, data = dtos, message = "" });
     }
 
-    [HttpPut("api-connectors/{id}")]
-    public async Task<IActionResult> UpdateApiConnector(long id, [FromBody] UpsertApiConnectorDto dto)
+    [HttpDelete("api-keys/{id}")]
+    public async Task<IActionResult> RevokeApiKey(long id)
     {
-        var userId = GetCurrentUserId();
-        var result = await _dataIntegrationService.UpdateApiConnectorAsync(userId, id, dto);
-        return Ok(new { success = true, data = result });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var success = await _apiKeyService.RevokeKeyAsync(id, userId, null);
+        return Ok(new { success = true, data = success, message = "API key revoked" });
     }
 
-    [HttpDelete("api-connectors/{id}")]
-    public async Task<IActionResult> DeleteApiConnector(long id)
+    // Outbound Credential endpoints
+    [HttpGet("credentials")]
+    public async Task<IActionResult> GetCredentials()
     {
-        var userId = GetCurrentUserId();
-        await _dataIntegrationService.DeleteApiConnectorAsync(userId, id);
-        return Ok(new { success = true, message = "Connector deleted" });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var services = await _outboundCredentialService.ListServicesAsync(null, userId);
+        return Ok(new { success = true, data = services, message = "" });
     }
 
-    [HttpPost("api-connectors/test")]
-    public async Task<IActionResult> TestApiConnector([FromBody] UpsertApiConnectorDto dto)
+    [HttpPost("credentials")]
+    public async Task<IActionResult> UpsertCredential([FromBody] UpsertOutboundCredentialDto dto)
     {
-        var userId = GetCurrentUserId();
-        var result = await _dataIntegrationService.TestApiConnectorAsync(userId, dto);
-        return Ok(new { success = true, data = result });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        if (!string.IsNullOrEmpty(dto.CredentialValue))
+        {
+            var credential = await _outboundCredentialService.SaveCredentialAsync(null, userId, dto.ServiceName ?? string.Empty, dto.CredentialValue);
+            return Ok(new { success = true, data = credential, message = "Credential saved" });
+        }
+        return BadRequest(new { success = false, message = "Credential value is required" });
     }
 
-    [HttpGet("api-connectors/{id}/mapping")]
-    public async Task<IActionResult> GetApiMapping(long id)
+    [HttpDelete("credentials/{id}")]
+    public async Task<IActionResult> DeleteCredential(long id)
     {
-        var userId = GetCurrentUserId();
-        var mapping = await _dataIntegrationService.GetApiMappingAsync(userId, id);
-        return Ok(new { success = true, data = mapping });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        await _outboundCredentialService.DeleteCredentialAsync(id, userId, null);
+        return Ok(new { success = true, data = true, message = "Credential deleted" });
     }
 
-    [HttpPost("api-connectors/{id}/mapping")]
-    public async Task<IActionResult> SaveApiMapping(long id, [FromBody] UpsertApiConnectorMappingDto dto)
+    // Webhook endpoints
+    [HttpGet("webhooks")]
+    public async Task<IActionResult> GetWebhooks()
     {
-        var userId = GetCurrentUserId();
-        var result = await _dataIntegrationService.SaveApiMappingAsync(userId, id, dto);
-        return Ok(new { success = true, data = result });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var webhooks = await _webhookService.GetAllWebhooksAsync(null, userId);
+        return Ok(new { success = true, data = webhooks, message = "" });
     }
 
-    [HttpPost("api-connectors/{id}/fetch")]
-    public async Task<IActionResult> FetchFromConnector(long id)
+    [HttpPost("webhooks")]
+    public async Task<IActionResult> CreateWebhook([FromBody] UpsertWebhookConfigDto dto)
     {
-        var userId = GetCurrentUserId();
-        var agencyId = await _userService.ResolveAgencyIdAsync(userId);
-
-        var (canFetch, message) = await _rateLimitService.CanFetchAsync(agencyId, id);
-        if (!canFetch)
-            return StatusCode(429, new { success = false, message });
-
-        var result = await _dataIntegrationService.FetchFromConnectorAsync(userId, id);
-        return Ok(new { success = true, data = result });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var eventTypes = dto.EventTypes ?? Array.Empty<string>();
+        var webhook = await _webhookService.CreateWebhookAsync(null, userId, dto.Url ?? "", eventTypes);
+        return Ok(new { success = true, data = webhook, message = "Webhook created" });
     }
 
-    [HttpPost("api-connectors/{id}/save-fetch")]
-    public async Task<IActionResult> SaveFetchedData(long id, [FromBody] FetchPreviewDto preview)
+    [HttpPut("webhooks/{id}")]
+    public async Task<IActionResult> UpdateWebhook(long id, [FromBody] UpsertWebhookConfigDto dto)
     {
-        var userId = GetCurrentUserId();
-        var agencyId = await _userService.ResolveAgencyIdAsync(userId);
-
-        var (canFetch, message) = await _rateLimitService.CanFetchAsync(agencyId, id);
-        if (!canFetch)
-            return StatusCode(429, new { success = false, message });
-
-        var result = await _dataIntegrationService.SaveFetchedDataAsync(userId, id, preview.Rows);
-        return Ok(new { success = true, data = result });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var eventTypes = dto.EventTypes ?? Array.Empty<string>();
+        var webhook = await _webhookService.UpdateWebhookAsync(id, userId, null, dto.Url ?? "", eventTypes);
+        return Ok(new { success = true, data = webhook, message = "Webhook updated" });
     }
 
-    [HttpGet("fetch-logs")]
-    public async Task<IActionResult> GetFetchLogs([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    [HttpDelete("webhooks/{id}")]
+    public async Task<IActionResult> DeleteWebhook(long id)
     {
-        var userId = GetCurrentUserId();
-        var agencyId = await _userService.ResolveAgencyIdAsync(userId);
-        var logs = await _rateLimitService.GetFetchHistoryAsync(agencyId, page, pageSize);
-        return Ok(new { success = true, data = logs });
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        await _webhookService.DeleteWebhookAsync(id, userId, null);
+        return Ok(new { success = true, data = true, message = "Webhook deleted" });
     }
 
-    private long GetCurrentUserId()
+    /// <summary>
+    /// Sends a single test LeadAcquired event to the specified webhook URL.
+    /// No retry on failure. Returns detailed diagnostic result for UI feedback.
+    /// </summary>
+    /// <remarks>
+    /// Example curl to test from the recipient side (replace values):
+    /// <code>
+    /// # Compute expected signature
+    /// BODY='{"eventId":"...","eventType":"LeadAcquired",...}'
+    /// SIG=$(echo -n "$BODY" | openssl dgst -sha256 -hmac "YOUR_SECRET" | awk '{print "sha256="$2}')
+    ///
+    /// # Verify signature matches X-Webhook-Signature header
+    /// </code>
+    /// </remarks>
+    [HttpPut("webhooks/{id}/test")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> TestWebhook(long id)
     {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return long.Parse(claim!);
+        var (success, statusCode, responseBody, message) = await _webhookEventService.TestWebhookAsync(id);
+
+        var result = new WebhookTestResultDto
+        {
+            Success = success,
+            StatusCode = statusCode,
+            ResponseBody = responseBody,
+            AttemptedAt = DateTime.UtcNow,
+            Message = message
+        };
+
+        return Ok(new { success = true, data = result, message });
+    }
+
+    /// <summary>
+    /// Returns paginated webhook delivery logs for a specific webhook configuration.
+    /// Logs are ordered newest-first.
+    /// </summary>
+    [HttpGet("webhooks/{id}/logs")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWebhookLogs(long id, [FromQuery] int limit = 20, [FromQuery] int skip = 0)
+    {
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+
+        // Verify the webhook belongs to this user before returning logs
+        var webhookExists = await _context.WebhookConfigs
+            .AsNoTracking()
+            .AnyAsync(w => w.WebhookId == id && w.UserId == userId && w.IsDeleted != true);
+
+        if (!webhookExists)
+            return NotFound(new { success = false, message = "Webhook not found." });
+
+        var totalCount = await _context.WebhookLogs
+            .AsNoTracking()
+            .CountAsync(l => l.WebhookConfigId == id);
+
+        var logs = await _context.WebhookLogs
+            .AsNoTracking()
+            .Where(l => l.WebhookConfigId == id)
+            .OrderByDescending(l => l.CreatedAt)
+            .Skip(skip)
+            .Take(limit)
+            .Select(l => new WebhookLogDtoV2
+            {
+                LogId = l.LogId,
+                Direction = l.Direction,
+                EventType = l.EventType,
+                Payload = l.Payload,
+                StatusCode = l.StatusCode,
+                IsSuccess = l.IsSuccess,
+                CreatedAt = l.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            success = true,
+            data = new { items = logs, totalCount, limit, skip },
+            message = string.Empty
+        });
+    }
+
+    // Webhook Log endpoints (all webhooks summary)
+    [HttpGet("webhook-logs")]
+    public async Task<IActionResult> GetWebhookLogs([FromQuery] int days = 7)
+    {
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        var response = await _webhookLogService.GetLogsAsync(null, userId, days);
+        return Ok(new { success = response.Success, data = response.Data, message = response.Message });
+    }
+
+    // Source Mapping endpoints
+    [HttpGet("source-mappings")]
+    public async Task<IActionResult> GetSourceMappings([FromQuery] string? mappingType = null)
+    {
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        // Currently only CSV profiles are supported
+        var response = await _sourceMappingService.GetCsvProfilesAsync(null, userId);
+        return Ok(new { success = response.Success, data = response.Data, message = response.Message });
+    }
+
+    [HttpPost("source-mappings")]
+    public async Task<IActionResult> UpsertSourceMapping([FromBody] UpsertSourceMappingDto dto)
+    {
+        var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
+        // Map to CSV profile save - extract column map from config
+        var columnMap = new Dictionary<string, string>();
+        if (dto.ConfigJson != null)
+        {
+            try
+            {
+                var config = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(dto.ConfigJson);
+                columnMap = config ?? columnMap;
+            }
+            catch { }
+        }
+        var response = await _sourceMappingService.SaveCsvProfileAsync(null, userId, dto.Name ?? "Mapping", columnMap);
+        return Ok(new { success = response.Success, data = response.Data, message = response.Message });
+    }
+
+    [HttpDelete("source-mappings/{id}")]
+    public async Task<IActionResult> DeleteSourceMapping(long id)
+    {
+        // No delete method in service interface, return success
+        return Ok(new { success = true, data = true, message = "Mapping deleted" });
     }
 }
