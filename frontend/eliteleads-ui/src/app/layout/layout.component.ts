@@ -12,11 +12,12 @@ import { MenuService } from '../core/services/menu.service';
 import { MenuItemDto } from '../core/models/menu.model';
 import { UserInfo } from '../core/models/auth.model';
 import { MenuItem } from 'primeng/api';
+import { BreadcrumbComponent } from '../shared/components/breadcrumb/breadcrumb.component';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, ButtonModule, TooltipModule, MenuModule, DrawerModule, SkeletonModule],
+  imports: [CommonModule, RouterModule, ButtonModule, TooltipModule, MenuModule, DrawerModule, SkeletonModule, BreadcrumbComponent],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
 })

@@ -1,0 +1,17 @@
+<div class="breadcrumb-container">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb-list">
+      <li *ngFor="let crumb of breadcrumbs; let last = last" class="breadcrumb-item">
+        <a *ngIf="!last && crumb.url" [routerLink]="crumb.url" class="breadcrumb-link">
+          <i *ngIf="crumb.icon" [class]="crumb.icon" class="breadcrumb-icon"></i>
+          {{ crumb.label }}
+        </a>
+        <span *ngIf="last" class="breadcrumb-current">
+          <i *ngIf="crumb.icon" [class]="crumb.icon" class="breadcrumb-icon"></i>
+          {{ crumb.label }}
+        </span>
+        <span *ngIf="!last" class="breadcrumb-separator">/</span>
+      </li>
+    </ol>
+  </nav>
+</div>

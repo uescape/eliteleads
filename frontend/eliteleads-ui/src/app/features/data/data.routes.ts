@@ -8,22 +8,22 @@ export const DATA_ROUTES: Routes = [
   {
     path: 'api-config',
     component: ApiConfigComponent,
-    data: { title: 'API Configuration' }
+    data: { title: 'API Configuration', breadcrumbs: [{ label: 'API Configuration' }] }
   },
   {
     path: 'webhooks',
     component: WebhookMonitorComponent,
-    data: { title: 'Webhook Monitor' }
+    data: { title: 'Webhook Monitor', breadcrumbs: [{ label: 'Webhooks' }] }
   },
   {
     path: 'import',
     component: BulkImportComponent,
-    data: { title: 'Bulk Import Hub' }
+    data: { title: 'Bulk Import Hub', breadcrumbs: [{ label: 'Import' }] }
   },
   {
     path: 'source-mapping',
     component: SourceMappingComponent,
-    data: { title: 'Source Mapping' }
+    data: { title: 'Source Mapping', breadcrumbs: [{ label: 'Source Mapping' }] }
   },
   { path: '', redirectTo: 'api-config', pathMatch: 'full' }
 ];

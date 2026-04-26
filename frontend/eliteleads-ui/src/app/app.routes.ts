@@ -47,42 +47,42 @@ export const routes: Routes = [
       {
         path: 'insights',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep', 'Viewer'] },
+        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep', 'Viewer'], breadcrumbs: [] },
         loadChildren: () => import('./features/insights/insights.routes').then(m => m.INSIGHTS_ROUTES)
       },
       // Lead Center
       {
         path: 'leads',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep'] },
+        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep'], breadcrumbs: [{ label: 'Leads' }] },
         loadChildren: () => import('./features/lead-center/lead-center.routes').then(m => m.LEAD_CENTER_ROUTES)
       },
       // Inventory
       {
         path: 'inventory',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Inventory' }] },
         loadChildren: () => import('./features/inventory/inventory.routes').then(m => m.INVENTORY_ROUTES)
       },
       // Data
       {
         path: 'data',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Data' }] },
         loadChildren: () => import('./features/data/data.routes').then(m => m.DATA_ROUTES)
       },
       // Agencies
       {
         path: 'agencies',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Agencies' }] },
         loadChildren: () => import('./features/agencies/agencies.routes').then(m => m.AGENCIES_ROUTES)
       },
       // Admin
       {
         path: 'admin',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Admin' }] },
         loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
       },
       // Profile (unchanged)

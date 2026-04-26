@@ -4,21 +4,23 @@ import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-
 export const AGENCIES_ROUTES: Routes = [
   {
     path: 'dashboard',
-    loadComponent: () => import('./components/agency-dashboard/agency-dashboard.component').then(m => m.AgencyDashboardComponent)
+    loadComponent: () => import('./components/agency-dashboard/agency-dashboard.component').then(m => m.AgencyDashboardComponent),
+    data: { breadcrumbs: [{ label: 'Dashboard' }] }
   },
   {
     path: 'directory',
-    loadComponent: () => import('../companies/components/company-list/company-list.component').then(m => m.CompanyListComponent)
+    loadComponent: () => import('../companies/components/company-list/company-list.component').then(m => m.CompanyListComponent),
+    data: { breadcrumbs: [{ label: 'Directory' }] }
   },
   {
     path: 'commissions',
     component: ComingSoonComponent,
-    data: { title: 'Commission Manager' }
+    data: { title: 'Commission Manager', breadcrumbs: [{ label: 'Commissions' }] }
   },
   {
     path: 'payouts',
     component: ComingSoonComponent,
-    data: { title: 'Payout Records' }
+    data: { title: 'Payout Records', breadcrumbs: [{ label: 'Payouts' }] }
   },
   { path: '', redirectTo: 'directory', pathMatch: 'full' }
 ];
