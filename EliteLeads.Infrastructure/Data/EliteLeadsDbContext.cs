@@ -77,6 +77,8 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<SourceDetectionRule> SourceDetectionRules { get; set; }
 
+        public virtual DbSet<ContactSubmission> ContactSubmissions { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
