@@ -61,11 +61,11 @@
 
     <div class="form-group">
       <label>Masking Format</label>
-      <p-dropdown
+      <p-select
         [options]="maskingFormats"
         [(ngModel)]="selectedRow.maskingFormat"
         placeholder="Select format"
-      ></p-dropdown>
+      ></p-select>
     </div>
 
     <div class="form-group">
@@ -75,13 +75,13 @@
 
     <div class="form-group">
       <label>Applies To Plans</label>
-      <p-dropdown
+      <p-select
         [options]="appliesToPlansOptions"
         [(ngModel)]="selectedRow.appliesToPlans"
         optionLabel="label"
         optionValue="value"
         placeholder="Select plan"
-      ></p-dropdown>
+      ></p-select>
     </div>
 
     <div class="form-group checkbox-group">

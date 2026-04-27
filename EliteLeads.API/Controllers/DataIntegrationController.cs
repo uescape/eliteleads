@@ -49,7 +49,6 @@ public class DataIntegrationController : ControllerBase
     public async Task<IActionResult> CreateApiKey([FromBody] CreateApiKeyDto dto)
     {
         var userId = long.Parse(User.FindFirst("sub")?.Value ?? "0");
-<<<<<<< HEAD
         var (apiKey, fullKey) = await _apiKeyService.GenerateNewKeyAsync(null, userId, dto.KeyName ?? string.Empty);
         return Ok(new { success = true, data = new { apiKeyId = apiKey.ApiKeyId, fullKey, keyPrefix = apiKey.KeyPrefix }, message = "" });
     }
