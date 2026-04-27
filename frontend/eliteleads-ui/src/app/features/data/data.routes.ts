@@ -1,28 +1,24 @@
 import { Routes } from '@angular/router';
-import { ApiConfigComponent } from './components/api-config/api-config.component';
-import { WebhookMonitorComponent } from './components/webhook-monitor/webhook-monitor.component';
-import { BulkImportComponent } from './components/bulk-import/bulk-import.component';
-import { SourceMappingComponent } from './components/source-mapping/source-mapping.component';
 
 export const DATA_ROUTES: Routes = [
   {
     path: 'api-config',
-    component: ApiConfigComponent,
+    loadComponent: () => import('./components/api-config/api-config.component').then(m => m.ApiConfigComponent),
     data: { title: 'API Configuration', breadcrumbs: [{ label: 'API Configuration' }] }
   },
   {
     path: 'webhooks',
-    component: WebhookMonitorComponent,
+    loadComponent: () => import('./components/webhook-monitor/webhook-monitor.component').then(m => m.WebhookMonitorComponent),
     data: { title: 'Webhook Monitor', breadcrumbs: [{ label: 'Webhooks' }] }
   },
   {
     path: 'import',
-    component: BulkImportComponent,
+    loadComponent: () => import('./components/bulk-import/bulk-import.component').then(m => m.BulkImportComponent),
     data: { title: 'Bulk Import Hub', breadcrumbs: [{ label: 'Import' }] }
   },
   {
     path: 'source-mapping',
-    component: SourceMappingComponent,
+    loadComponent: () => import('./components/source-mapping/source-mapping.component').then(m => m.SourceMappingComponent),
     data: { title: 'Source Mapping', breadcrumbs: [{ label: 'Source Mapping' }] }
   },
   { path: '', redirectTo: 'api-config', pathMatch: 'full' }

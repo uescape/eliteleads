@@ -18,4 +18,8 @@ export class SubscriptionPlanService {
   update(planId: number, dto: Omit<SubscriptionPlanDto, 'planId' | 'planName'>): Observable<ApiResponse<SubscriptionPlanDto>> {
     return this.http.put<ApiResponse<SubscriptionPlanDto>>(`${this.base}/${planId}`, dto);
   }
+
+  delete(planId: number): Observable<ApiResponse<boolean>> {
+    return this.http.delete<ApiResponse<boolean>>(`${this.base}/${planId}`);
+  }
 }

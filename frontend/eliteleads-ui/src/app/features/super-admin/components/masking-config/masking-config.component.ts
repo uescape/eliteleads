@@ -6,14 +6,19 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
-import { MaskingConfigService, UpsertMaskingConfigDto } from '../../services/masking-config.service';
+import {
+  MaskingConfigService,
+  UpsertMaskingConfigDto,
+} from '../../services/masking-config.service';
 import { FieldMaskingConfigDto } from '../../models/super-admin.model';
 
-interface EditRow extends FieldMaskingConfigDto { editing: boolean; }
+interface EditRow extends FieldMaskingConfigDto {
+  editing: boolean;
+}
 
 @Component({
   selector: 'app-masking-config',
@@ -26,13 +31,13 @@ interface EditRow extends FieldMaskingConfigDto { editing: boolean; }
     DialogModule,
     CardModule,
     InputTextModule,
-    DropdownModule,
+    SelectModule,
     CheckboxModule,
     MessageModule,
-    SkeletonModule
+    SkeletonModule,
   ],
   templateUrl: './masking-config.component.html',
-  styleUrl: './masking-config.component.scss'
+  styleUrl: './masking-config.component.scss',
 })
 export class MaskingConfigComponent implements OnInit {
   rows: EditRow[] = [];
@@ -50,7 +55,7 @@ export class MaskingConfigComponent implements OnInit {
     { label: 'Free', value: 'Free' },
     { label: 'Pro', value: 'Pro' },
     { label: 'Enterprise', value: 'Enterprise' },
-    { label: 'All', value: 'All' }
+    { label: 'All', value: 'All' },
   ];
 
   constructor(private service: MaskingConfigService) {}
@@ -62,11 +67,15 @@ export class MaskingConfigComponent implements OnInit {
   loadConfigs(): void {
     this.service.getAll().subscribe({
       next: (res) => {
-        if (res.success && res.data) this.rows = res.data.map(r => ({ ...r, editing: false }));
+        if (res.success && res.data)
+          this.rows = res.data.map((r) => ({ ...r, editing: false }));
         else this.error = res.message || 'Failed to load masking config.';
         this.loading = false;
       },
-      error: () => { this.error = 'Failed to load masking config.'; this.loading = false; }
+      error: () => {
+        this.error = 'Failed to load masking config.';
+        this.loading = false;
+      },
     });
   }
 
@@ -85,7 +94,7 @@ export class MaskingConfigComponent implements OnInit {
       maskPattern: null,
       appliesToPlans: 'Free',
       isActive: true,
-      editing: false
+      editing: false,
     };
     this.isNew = true;
     this.displayDialog = true;
@@ -102,7 +111,7 @@ export class MaskingConfigComponent implements OnInit {
       maskingFormat: this.selectedRow.maskingFormat,
       maskPattern: this.selectedRow.maskPattern,
       appliesToPlans: this.selectedRow.appliesToPlans,
-      isActive: this.selectedRow.isActive
+      isActive: this.selectedRow.isActive,
     };
 
     const request = this.isNew
@@ -115,7 +124,9 @@ export class MaskingConfigComponent implements OnInit {
           if (this.isNew) {
             this.rows.push({ ...res.data, editing: false });
           } else {
-            const index = this.rows.findIndex(r => r.configId === this.selectedRow!.configId);
+            const index = this.rows.findIndex(
+              (r) => r.configId === this.selectedRow!.configId,
+            );
             if (index > -1) this.rows[index] = { ...res.data, editing: false };
           }
           this.displayDialog = false;
@@ -123,7 +134,9 @@ export class MaskingConfigComponent implements OnInit {
           this.globalError = res.message || 'Save failed.';
         }
       },
-      error: () => { this.globalError = 'Save failed.'; }
+      error: () => {
+        this.globalError = 'Save failed.';
+      },
     });
   }
 
@@ -134,13 +147,15 @@ export class MaskingConfigComponent implements OnInit {
     this.service.delete(row.configId).subscribe({
       next: (res) => {
         if (res.success) {
-          this.rows = this.rows.filter(r => r.configId !== row.configId);
+          this.rows = this.rows.filter((r) => r.configId !== row.configId);
           this.globalMsg = 'Rule deleted.';
         } else {
           this.globalError = res.message || 'Delete failed.';
         }
       },
-      error: () => { this.globalError = 'Delete failed.'; }
+      error: () => {
+        this.globalError = 'Delete failed.';
+      },
     });
   }
 }

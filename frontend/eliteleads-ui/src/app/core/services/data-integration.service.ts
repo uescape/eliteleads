@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import {
   ApiKeyResponseDto,
   ApiKeyCreatedDto,
@@ -24,7 +25,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class DataIntegrationService {
-  private baseUrl = '/api/data-integration';
+  private readonly baseUrl = `${environment.apiUrl}/data-integration`;
 
   constructor(private http: HttpClient) {}
 
@@ -105,7 +106,7 @@ export class DataIntegrationService {
 
   // ========== SOURCE DETECTION RULE ENDPOINTS ==========
 
-  private detectionBaseUrl = '/api/source-detection';
+  private readonly detectionBaseUrl = `${environment.apiUrl}/source-detection`;
 
   getDetectionRules(mappingId: number): Observable<ApiResponse<SourceDetectionRuleDto[]>> {
     return this.http.get<ApiResponse<SourceDetectionRuleDto[]>>(

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import {
   ImportLogDto,
   ImportResultDto,
@@ -36,7 +37,7 @@ export interface PagedJobResponse {
 
 @Injectable({ providedIn: 'root' })
 export class ImportService {
-  private baseUrl = '/api/import';
+  private readonly baseUrl = `${environment.apiUrl}/import`;
 
   constructor(private http: HttpClient) {}
 
