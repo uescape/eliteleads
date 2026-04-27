@@ -1,77 +1,97 @@
-<div class="sa-page">
-  <div class="sa-page-header">
-    <h2 class="sa-page-title">Field Masking Config</h2>
-    <button class="save-btn" (click)="startAdd()">+ Add Rule</button>
-  </div>
+<p-card class="masking-config-card">
+  <ng-template pTemplate="header">
+    <div class="card-header">
+      <h2>Field Masking Configuration</h2>
+      <button pButton type="button" label="Add Rule" icon="pi pi-plus" (click)="addNew()" class="new-rule-btn"></button>
+    </div>
+  </ng-template>
 
-  @if (globalMsg) { <p-message severity="success" [text]="globalMsg" styleClass="mb-2" /> }
-  @if (globalError) { <p-message severity="error" [text]="globalError" styleClass="mb-2" /> }
+  @if (globalMsg) { <p-message severity="success" [text]="globalMsg" styleClass="mb-3" /> }
+  @if (globalError) { <p-message severity="error" [text]="globalError" styleClass="mb-3" /> }
   @if (error) { <p-message severity="error" [text]="error" /> }
   @if (loading) { <p-skeleton width="100%" height="300px" borderRadius="12px" /> }
 
   @if (!loading && !error) {
-    <div class="table-wrap">
-      <table class="mask-table">
-        <thead>
-          <tr>
-            <th>Entity</th><th>Field</th><th>Format</th><th>Pattern</th><th>Applies To</th><th>Active</th><th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows; track row.configId) {
-            @if (!row.editing) {
-              <tr>
-                <td>{{ row.entityName }}</td>
-                <td>{{ row.fieldName }}</td>
-                <td>{{ row.maskingFormat }}</td>
-                <td>{{ row.maskPattern ?? '—' }}</td>
-                <td>{{ row.appliesToPlans }}</td>
-                <td><span [class]="row.isActive ? 'badge-on' : 'badge-off'">{{ row.isActive ? 'Yes' : 'No' }}</span></td>
-                <td class="actions">
-                  <button class="edit-btn" (click)="startEdit(row)">Edit</button>
-                  <button class="del-btn" (click)="deleteRow(row)">Del</button>
-                </td>
-              </tr>
-            } @else {
-              <tr class="editing-row">
-                <td><input [(ngModel)]="row.entityName" class="cell-input" /></td>
-                <td><input [(ngModel)]="row.fieldName" class="cell-input" /></td>
-                <td>
-                  <select [(ngModel)]="row.maskingFormat" class="cell-select">
-                    <option>Partial</option><option>Full</option><option>Custom</option>
-                  </select>
-                </td>
-                <td><input [(ngModel)]="row.maskPattern" class="cell-input" placeholder="optional" /></td>
-                <td><input [(ngModel)]="row.appliesToPlans" class="cell-input" placeholder="Free,Pro" /></td>
-                <td><input type="checkbox" [(ngModel)]="row.isActive" /></td>
-                <td class="actions">
-                  <button class="save-btn-sm" (click)="saveEdit(row)">Save</button>
-                  <button class="cancel-btn" (click)="cancelEdit(row)">&#10005;</button>
-                </td>
-              </tr>
-            }
-          }
+    <p-table [value]="rows" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="entityName">Entity <p-sortIcon field="entityName"></p-sortIcon></th>
+          <th pSortableColumn="fieldName">Field <p-sortIcon field="fieldName"></p-sortIcon></th>
+          <th pSortableColumn="maskingFormat">Format <p-sortIcon field="maskingFormat"></p-sortIcon></th>
+          <th>Pattern</th>
+          <th pSortableColumn="appliesToPlans">Applies To <p-sortIcon field="appliesToPlans"></p-sortIcon></th>
+          <th pSortableColumn="isActive">Active <p-sortIcon field="isActive"></p-sortIcon></th>
+          <th>Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td>{{ row.entityName }}</td>
+          <td>{{ row.fieldName }}</td>
+          <td>{{ row.maskingFormat }}</td>
+          <td>{{ row.maskPattern ?? '—' }}</td>
+          <td>{{ row.appliesToPlans }}</td>
+          <td>
+            <span class="status-badge" [class.active]="row.isActive" [class.inactive]="!row.isActive">
+              {{ row.isActive ? 'Yes' : 'No' }}
+            </span>
+          </td>
+          <td>
+            <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editRow(row)" title="Edit rule"></button>
+            <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deleteRow(row)" title="Delete rule"></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</p-card>
 
-          @if (addingNew) {
-            <tr class="editing-row">
-              <td><input [(ngModel)]="newRow.entityName" class="cell-input" placeholder="Lead" /></td>
-              <td><input [(ngModel)]="newRow.fieldName" class="cell-input" placeholder="Email" /></td>
-              <td>
-                <select [(ngModel)]="newRow.maskingFormat" class="cell-select">
-                  <option>Partial</option><option>Full</option><option>Custom</option>
-                </select>
-              </td>
-              <td><input [(ngModel)]="newRow.maskPattern" class="cell-input" placeholder="optional" /></td>
-              <td><input [(ngModel)]="newRow.appliesToPlans" class="cell-input" placeholder="Free,Pro" /></td>
-              <td><input type="checkbox" [(ngModel)]="newRow.isActive" /></td>
-              <td class="actions">
-                <button class="save-btn-sm" (click)="saveNew()">Save</button>
-                <button class="cancel-btn" (click)="cancelAdd()">&#10005;</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+<!-- Edit Dialog -->
+<p-dialog [(visible)]="displayDialog" [header]="isNew ? 'Add Masking Rule' : 'Edit Masking Rule'" [modal]="true" [style]="{ width: '60vw' }">
+  @if (selectedRow) {
+    <div class="form-group">
+      <label>Entity Name</label>
+      <input pInputText [(ngModel)]="selectedRow.entityName" class="w-full" placeholder="e.g., Lead" />
+    </div>
+
+    <div class="form-group">
+      <label>Field Name</label>
+      <input pInputText [(ngModel)]="selectedRow.fieldName" class="w-full" placeholder="e.g., Email" />
+    </div>
+
+    <div class="form-group">
+      <label>Masking Format</label>
+      <p-dropdown
+        [options]="maskingFormats"
+        [(ngModel)]="selectedRow.maskingFormat"
+        placeholder="Select format"
+      ></p-dropdown>
+    </div>
+
+    <div class="form-group">
+      <label>Mask Pattern (optional)</label>
+      <input pInputText [(ngModel)]="selectedRow.maskPattern" class="w-full" placeholder="e.g., ***@***.com" />
+    </div>
+
+    <div class="form-group">
+      <label>Applies To Plans</label>
+      <p-dropdown
+        [options]="appliesToPlansOptions"
+        [(ngModel)]="selectedRow.appliesToPlans"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select plan"
+      ></p-dropdown>
+    </div>
+
+    <div class="form-group checkbox-group">
+      <p-checkbox [(ngModel)]="selectedRow.isActive" [binary]="true"></p-checkbox>
+      <label>Active</label>
     </div>
   }
-</div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" (click)="displayDialog = false" class="p-button-text"></button>
+    <button pButton type="button" label="Save" (click)="saveRow()" icon="pi pi-check"></button>
+  </ng-template>
+</p-dialog>

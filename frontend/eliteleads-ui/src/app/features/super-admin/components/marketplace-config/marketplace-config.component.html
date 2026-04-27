@@ -1,40 +1,46 @@
-<div class="sa-page">
-  <h2 class="sa-page-title">Marketplace Config</h2>
+<p-card class="marketplace-config-card">
+  <ng-template pTemplate="header">
+    <div class="card-header">
+      <h2>Marketplace Configuration</h2>
+    </div>
+  </ng-template>
 
   @if (error) { <p-message severity="error" [text]="error" /> }
   @if (loading) { <p-skeleton width="100%" height="250px" borderRadius="12px" /> }
 
   @if (config) {
-    <div class="config-card">
-      @if (saveMsg) { <p-message severity="success" [text]="saveMsg" styleClass="mb-3" /> }
-      @if (saveError) { <p-message severity="error" [text]="saveError" styleClass="mb-3" /> }
+    @if (saveMsg) { <p-message severity="success" [text]="saveMsg" styleClass="mb-3" /> }
+    @if (saveError) { <p-message severity="error" [text]="saveError" styleClass="mb-3" /> }
 
-      <table class="config-table">
-        <tr>
-          <td class="field-label">Credits Earned Per Publish</td>
-          <td><p-inputNumber [(ngModel)]="config.creditsEarnedPerPublish" [min]="0" styleClass="narrow-input" /></td>
-        </tr>
-        <tr>
-          <td class="field-label">Quota Boost Per Publish</td>
-          <td><p-inputNumber [(ngModel)]="config.quotaBoostPerPublish" [min]="0" styleClass="narrow-input" /></td>
-        </tr>
-        <tr>
-          <td class="field-label">Cost to Acquire Lead (credits)</td>
-          <td><p-inputNumber [(ngModel)]="config.costToAcquireLead" [min]="0" styleClass="narrow-input" /></td>
-        </tr>
-        <tr>
-          <td class="field-label">Min Contribution Ratio</td>
-          <td><p-inputNumber [(ngModel)]="config.minContributionRatio" [min]="0" [max]="1" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="narrow-input" /></td>
-        </tr>
-        <tr>
-          <td class="field-label">Marketplace Enabled</td>
-          <td><p-checkbox [(ngModel)]="config.isMarketplaceEnabled" [binary]="true" /></td>
-        </tr>
-      </table>
+    <div class="config-form">
+      <div class="form-group">
+        <label>Credits Earned Per Publish</label>
+        <p-inputNumber [(ngModel)]="config.creditsEarnedPerPublish" [min]="0" [useGrouping]="false"></p-inputNumber>
+      </div>
 
-      <div class="save-row">
-        <button class="save-btn" (click)="save()">Save Changes</button>
+      <div class="form-group">
+        <label>Quota Boost Per Publish</label>
+        <p-inputNumber [(ngModel)]="config.quotaBoostPerPublish" [min]="0" [useGrouping]="false"></p-inputNumber>
+      </div>
+
+      <div class="form-group">
+        <label>Cost to Acquire Lead (credits)</label>
+        <p-inputNumber [(ngModel)]="config.costToAcquireLead" [min]="0" [useGrouping]="false"></p-inputNumber>
+      </div>
+
+      <div class="form-group">
+        <label>Min Contribution Ratio (0-1)</label>
+        <p-inputNumber [(ngModel)]="config.minContributionRatio" [min]="0" [max]="1" [minFractionDigits]="2" [maxFractionDigits]="2"></p-inputNumber>
+      </div>
+
+      <div class="form-group checkbox-group">
+        <p-checkbox [(ngModel)]="config.isMarketplaceEnabled" [binary]="true"></p-checkbox>
+        <label>Marketplace Enabled</label>
+      </div>
+
+      <div class="action-buttons">
+        <button pButton type="button" label="Save Changes" icon="pi pi-check" (click)="save()" class="save-btn"></button>
       </div>
     </div>
   }
-</div>
+</p-card>

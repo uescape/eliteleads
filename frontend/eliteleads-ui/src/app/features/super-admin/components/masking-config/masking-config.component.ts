@@ -1,6 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { CardModule } from 'primeng/card';
+import { InputTextModule } from 'primeng/inputtext';
+import { DropdownModule } from 'primeng/dropdown';
+import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MaskingConfigService, UpsertMaskingConfigDto } from '../../services/masking-config.service';
@@ -11,7 +18,19 @@ interface EditRow extends FieldMaskingConfigDto { editing: boolean; }
 @Component({
   selector: 'app-masking-config',
   standalone: true,
-  imports: [CommonModule, FormsModule, MessageModule, SkeletonModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TableModule,
+    ButtonModule,
+    DialogModule,
+    CardModule,
+    InputTextModule,
+    DropdownModule,
+    CheckboxModule,
+    MessageModule,
+    SkeletonModule
+  ],
   templateUrl: './masking-config.component.html',
   styleUrl: './masking-config.component.scss'
 })
@@ -22,12 +41,25 @@ export class MaskingConfigComponent implements OnInit {
   globalMsg = '';
   globalError = '';
 
-  newRow: UpsertMaskingConfigDto = this.emptyRow();
-  addingNew = false;
+  displayDialog: boolean = false;
+  selectedRow: EditRow | null = null;
+  isNew = false;
+
+  maskingFormats = ['Partial', 'Full', 'Custom'];
+  appliesToPlansOptions = [
+    { label: 'Free', value: 'Free' },
+    { label: 'Pro', value: 'Pro' },
+    { label: 'Enterprise', value: 'Enterprise' },
+    { label: 'All', value: 'All' }
+  ];
 
   constructor(private service: MaskingConfigService) {}
 
   ngOnInit(): void {
+    this.loadConfigs();
+  }
+
+  loadConfigs(): void {
     this.service.getAll().subscribe({
       next: (res) => {
         if (res.success && res.data) this.rows = res.data.map(r => ({ ...r, editing: false }));
@@ -38,26 +70,55 @@ export class MaskingConfigComponent implements OnInit {
     });
   }
 
-  startEdit(row: EditRow): void { row.editing = true; }
+  editRow(row: EditRow): void {
+    this.selectedRow = { ...row };
+    this.isNew = false;
+    this.displayDialog = true;
+  }
 
-  cancelEdit(row: EditRow): void { row.editing = false; }
+  addNew(): void {
+    this.selectedRow = {
+      configId: 0,
+      entityName: '',
+      fieldName: '',
+      maskingFormat: 'Partial',
+      maskPattern: null,
+      appliesToPlans: 'Free',
+      isActive: true,
+      editing: false
+    };
+    this.isNew = true;
+    this.displayDialog = true;
+  }
 
-  saveEdit(row: EditRow): void {
+  saveRow(): void {
+    if (!this.selectedRow) return;
     this.globalMsg = '';
     this.globalError = '';
+
     const dto: UpsertMaskingConfigDto = {
-      entityName: row.entityName,
-      fieldName: row.fieldName,
-      maskingFormat: row.maskingFormat,
-      maskPattern: row.maskPattern,
-      appliesToPlans: row.appliesToPlans,
-      isActive: row.isActive
+      entityName: this.selectedRow.entityName,
+      fieldName: this.selectedRow.fieldName,
+      maskingFormat: this.selectedRow.maskingFormat,
+      maskPattern: this.selectedRow.maskPattern,
+      appliesToPlans: this.selectedRow.appliesToPlans,
+      isActive: this.selectedRow.isActive
     };
-    this.service.update(row.configId, dto).subscribe({
+
+    const request = this.isNew
+      ? this.service.create(dto)
+      : this.service.update(this.selectedRow.configId, dto);
+
+    request.subscribe({
       next: (res) => {
         if (res.success && res.data) {
-          Object.assign(row, res.data);
-          row.editing = false;
+          if (this.isNew) {
+            this.rows.push({ ...res.data, editing: false });
+          } else {
+            const index = this.rows.findIndex(r => r.configId === this.selectedRow!.configId);
+            if (index > -1) this.rows[index] = { ...res.data, editing: false };
+          }
+          this.displayDialog = false;
         } else {
           this.globalError = res.message || 'Save failed.';
         }
@@ -72,35 +133,14 @@ export class MaskingConfigComponent implements OnInit {
     this.globalError = '';
     this.service.delete(row.configId).subscribe({
       next: (res) => {
-        if (res.success) this.rows = this.rows.filter(r => r.configId !== row.configId);
-        else this.globalError = res.message || 'Delete failed.';
+        if (res.success) {
+          this.rows = this.rows.filter(r => r.configId !== row.configId);
+          this.globalMsg = 'Rule deleted.';
+        } else {
+          this.globalError = res.message || 'Delete failed.';
+        }
       },
       error: () => { this.globalError = 'Delete failed.'; }
     });
-  }
-
-  startAdd(): void { this.addingNew = true; this.newRow = this.emptyRow(); }
-
-  cancelAdd(): void { this.addingNew = false; }
-
-  saveNew(): void {
-    this.globalMsg = '';
-    this.globalError = '';
-    this.service.create(this.newRow).subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.rows.push({ ...res.data, editing: false });
-          this.addingNew = false;
-          this.globalMsg = 'Rule added.';
-        } else {
-          this.globalError = res.message || 'Failed to add rule.';
-        }
-      },
-      error: () => { this.globalError = 'Failed to add rule.'; }
-    });
-  }
-
-  private emptyRow(): UpsertMaskingConfigDto {
-    return { entityName: '', fieldName: '', maskingFormat: 'Partial', maskPattern: null, appliesToPlans: 'Free', isActive: true };
   }
 }

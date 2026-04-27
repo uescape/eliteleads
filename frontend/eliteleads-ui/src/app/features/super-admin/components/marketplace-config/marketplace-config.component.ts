@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CardModule } from 'primeng/card';
+import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
@@ -11,7 +13,16 @@ import { MarketplaceConfigDto } from '../../models/super-admin.model';
 @Component({
   selector: 'app-marketplace-config',
   standalone: true,
-  imports: [CommonModule, FormsModule, InputNumberModule, CheckboxModule, MessageModule, SkeletonModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    CardModule,
+    ButtonModule,
+    InputNumberModule,
+    CheckboxModule,
+    MessageModule,
+    SkeletonModule
+  ],
   templateUrl: './marketplace-config.component.html',
   styleUrl: './marketplace-config.component.scss'
 })
@@ -25,6 +36,10 @@ export class MarketplaceConfigComponent implements OnInit {
   constructor(private service: MarketplaceConfigService) {}
 
   ngOnInit(): void {
+    this.loadConfig();
+  }
+
+  loadConfig(): void {
     this.service.get().subscribe({
       next: (res) => {
         if (res.success && res.data) this.config = { ...res.data };
@@ -51,6 +66,8 @@ export class MarketplaceConfigComponent implements OnInit {
         if (res.success && res.data) {
           this.config = { ...res.data };
           this.saveMsg = 'Marketplace config saved.';
+          // Clear message after 3 seconds
+          setTimeout(() => { this.saveMsg = ''; }, 3000);
         } else {
           this.saveError = res.message || 'Save failed.';
         }

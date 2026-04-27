@@ -1,5 +1,9 @@
-<div class="sa-page">
-  <h2 class="sa-page-title">Agencies</h2>
+<p-card class="agency-list-card">
+  <ng-template pTemplate="header">
+    <div class="card-header">
+      <h2>Agencies</h2>
+    </div>
+  </ng-template>
 
   @if (error) {
     <p-message severity="error" [text]="error" styleClass="mb-3" />
@@ -10,36 +14,41 @@
   } @else {
     <p-table
       [value]="agencies"
-      styleClass="p-datatable-sm p-datatable-striped"
-      [rowHover]="true"
-      [tableStyle]="{ 'min-width': '700px' }">
+      responsiveLayout="scroll"
+      [rows]="10"
+      [paginator]="true"
+      styleClass="p-datatable-striped">
       <ng-template pTemplate="header">
         <tr>
-          <th>Agency</th>
-          <th>Plan</th>
-          <th>Status</th>
-          <th style="text-align:right">Members</th>
-          <th style="text-align:right">Leads</th>
-          <th style="text-align:right">Credits</th>
+          <th pSortableColumn="agencyName">Agency <p-sortIcon field="agencyName"></p-sortIcon></th>
+          <th pSortableColumn="planName">Plan <p-sortIcon field="planName"></p-sortIcon></th>
+          <th pSortableColumn="subscriptionStatus">Status <p-sortIcon field="subscriptionStatus"></p-sortIcon></th>
+          <th pSortableColumn="memberCount" style="text-align:right">Members <p-sortIcon field="memberCount"></p-sortIcon></th>
+          <th pSortableColumn="acquiredLeads" style="text-align:right">Leads <p-sortIcon field="acquiredLeads"></p-sortIcon></th>
+          <th pSortableColumn="creditBalance" style="text-align:right">Credits <p-sortIcon field="creditBalance"></p-sortIcon></th>
+          <th>Actions</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-agency>
-        <tr [style.cursor]="'pointer'" (click)="openDetail(agency)">
+        <tr>
           <td><strong>{{ agency.agencyName }}</strong></td>
           <td>{{ agency.planName ?? '—' }}</td>
           <td>
-            <span [class]="'status-badge status-' + (agency.subscriptionStatus ?? 'none' | lowercase)">
+            <span class="status-badge" [class.active]="agency.subscriptionStatus === 'Active'" [class.inactive]="agency.subscriptionStatus !== 'Active'">
               {{ agency.subscriptionStatus ?? '—' }}
             </span>
           </td>
           <td style="text-align:right">{{ agency.memberCount }}</td>
           <td style="text-align:right">{{ agency.acquiredLeads }}</td>
           <td style="text-align:right">{{ agency.creditBalance | number }}</td>
+          <td>
+            <button pButton type="button" icon="pi pi-arrow-right" class="p-button-rounded p-button-text" (click)="openDetail(agency)" title="View details"></button>
+          </td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
-        <tr><td colspan="6" style="text-align:center;padding:2rem">No agencies found.</td></tr>
+        <tr><td colspan="7" style="text-align:center;padding:2rem">No agencies found.</td></tr>
       </ng-template>
     </p-table>
   }
-</div>
+</p-card>
