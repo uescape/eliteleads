@@ -40,6 +40,7 @@ export class LayoutComponent implements OnInit {
     this.currentUser = this.authService.getCurrentUser();
     this.profileMenuItems = [
       { label: 'Profile Settings', icon: 'pi pi-user', command: () => this.router.navigate(['/profile']) },
+      { label: 'Help & Documentation', icon: 'pi pi-question-circle', command: () => this.router.navigate(['/help']) },
       { separator: true },
       { label: 'Logout', icon: 'pi pi-sign-out', command: () => this.logout() },
     ];

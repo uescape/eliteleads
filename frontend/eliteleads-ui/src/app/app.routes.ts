@@ -85,6 +85,12 @@ export const routes: Routes = [
         data: { roles: ['Admin'], breadcrumbs: [{ label: 'Admin' }] },
         loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
       },
+      // Help
+      {
+        path: 'help',
+        loadComponent: () => import('./features/help/help.component').then(m => m.HelpComponent),
+        data: { breadcrumbs: [{ label: 'Help' }] }
+      },
       // Profile (unchanged)
       {
         path: 'profile',
