@@ -283,7 +283,7 @@
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--p-primary-600, #2563eb);
+  color: var(--primary-dark);
 }
 
 .topbar-right {
@@ -312,7 +312,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--p-primary-500, #3b82f6);
+  background: var(--primary-color);
   color: #fff;
   display: flex;
   align-items: center;
@@ -359,20 +359,20 @@
 
 // Mobile drawer nav (inside p-drawer)
 .mobile-nav .nav-item {
-  color: var(--p-text-color, #1f2937);
+  color: var(--text-primary);
 
   &:hover {
-    background: var(--p-surface-100, #f3f4f6);
+    background: var(--bg-tertiary);
   }
 
   &.active {
-    background: var(--p-primary-50, #eff6ff);
-    color: var(--p-primary-600, #2563eb);
+    background: var(--info-light);
+    color: var(--primary-dark);
   }
 }
 
 .mobile-brand {
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--p-primary-600, #2563eb);
+  color: var(--primary-dark);
 }

@@ -16,7 +16,7 @@
 }
 
 .page-subtitle {
-  color: var(--p-text-muted-color);
+  color: var(--text-secondary);
   margin: 0;
   font-size: 0.9rem;
 }
@@ -55,7 +55,7 @@
   align-items: center;
   gap: 0.625rem;
   padding: 0.75rem 1rem;
-  background: var(--p-surface-50, rgba(0,0,0,0.03));
+  background: var(--bg-tertiary);
   font-weight: 600;
   font-size: 0.875rem;
   color: var(--el-content-text);
@@ -90,7 +90,7 @@
 }
 
 .select-prompt {
-  color: var(--p-text-muted-color);
+  color: var(--text-secondary);
   text-align: center;
   padding: 2rem;
   margin: 0;

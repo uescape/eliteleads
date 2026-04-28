@@ -40,10 +40,10 @@
 .drop-zone-wrapper {
   ::ng-deep .import-uploader {
     .p-fileupload-content {
-      border: 2px dashed var(--surface-border);
+      border: 2px dashed var(--border-color);
       border-radius: 8px;
       padding: 2.5rem;
-      background: var(--surface-ground);
+      background: var(--bg-secondary);
       transition: border-color 0.2s;
 
       &:hover {
@@ -64,7 +64,7 @@
 
 .drop-icon {
   font-size: 3rem;
-  color: var(--surface-400);
+  color: var(--text-tertiary);
 }
 
 .drop-text {
@@ -83,7 +83,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  background: var(--surface-50, rgba(0, 0, 0, 0.02));
+  background: var(--bg-tertiary);
   border: 1px solid var(--primary-200, rgba(99, 102, 241, 0.2));
   border-radius: 8px;
   padding: 0.75rem 1rem;
@@ -123,8 +123,8 @@
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   border-radius: 8px;
-  background: var(--surface-card);
-  border: 1px solid var(--surface-border);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
 
   i {
     font-size: 1.5rem;
@@ -145,11 +145,11 @@
   &.total    { border-left: 3px solid var(--blue-400);   i { color: var(--blue-400); } }
   &.valid    { border-left: 3px solid var(--green-500);  i { color: var(--green-500); } }
   &.invalid  {
-    border-left: 3px solid var(--surface-300); i { color: var(--surface-400); }
+    border-left: 3px solid var(--border-color); i { color: var(--text-tertiary); }
     &.has-issues { border-left-color: var(--red-500);    i { color: var(--red-500); } }
   }
   &.duplicate {
-    border-left: 3px solid var(--surface-300); i { color: var(--surface-400); }
+    border-left: 3px solid var(--border-color); i { color: var(--text-tertiary); }
     &.has-issues { border-left-color: var(--orange-500); i { color: var(--orange-500); } }
   }
   &.eta      { border-left: 3px solid var(--purple-400); i { color: var(--purple-400); } }
@@ -184,7 +184,7 @@
 .preview-table-wrapper {
   overflow: hidden;
   border-radius: 6px;
-  border: 1px solid var(--surface-border);
+  border: 1px solid var(--border-color);
 }
 
 .preview-table-title {
@@ -285,7 +285,7 @@
 
 .empty-icon {
   font-size: 3.5rem;
-  color: var(--surface-300);
+  color: var(--border-color);
 }
 
 .success-rate {

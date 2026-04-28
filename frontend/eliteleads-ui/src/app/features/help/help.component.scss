@@ -67,15 +67,15 @@
   transition: all 0.3s ease;
 
   &:hover {
-    border-color: var(--color-blue);
-    background: var(--color-blue);
+    border-color: var(--primary-color);
+    background: var(--primary-color);
     color: white;
   }
 
   &.active {
-    background: var(--color-blue);
+    background: var(--primary-color);
     color: white;
-    border-color: var(--color-blue);
+    border-color: var(--primary-color);
   }
 
   &.clear-btn {
@@ -113,7 +113,7 @@
 
   .topic-icon {
     font-size: 24px;
-    color: var(--color-blue);
+    color: var(--primary-color);
   }
 
   h3 {
@@ -126,7 +126,7 @@
 
 .read-more-btn {
   margin-top: 12px;
-  background: var(--color-blue) !important;
+  background: var(--primary-color) !important;
   color: white !important;
 }
 
@@ -152,7 +152,7 @@
 
   .detail-icon {
     font-size: 40px;
-    color: var(--color-blue);
+    color: var(--primary-color);
   }
 
   h2 {
@@ -163,7 +163,7 @@
   }
 
   .category-badge {
-    background: var(--color-blue);
+    background: var(--primary-color);
     color: white;
     padding: 4px 12px;
     border-radius: 12px;

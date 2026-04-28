@@ -8,8 +8,8 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
   flex-wrap: wrap;
 
   .search-wrap {
@@ -41,9 +41,9 @@
       border-radius: 12px;
       font-size: 12px;
       cursor: pointer;
-      border: 1px solid var(--surface-border);
+      border: 1px solid var(--border-color);
       color: var(--text-color-secondary);
-      background: var(--surface-ground);
+      background: var(--bg-secondary);
       transition: all 0.15s;
 
       &:hover { border-color: var(--primary-color); color: var(--primary-color); }
@@ -73,7 +73,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--surface-card);
+  background: var(--card-bg);
   border-radius: 8px;
   padding: 10px 14px;
 

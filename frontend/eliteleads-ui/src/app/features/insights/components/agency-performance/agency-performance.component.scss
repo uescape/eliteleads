@@ -18,9 +18,9 @@
   flex-wrap: wrap;
 
   button.active {
-    background: var(--p-primary-color);
-    color: var(--p-primary-contrast-color);
-    border-color: var(--p-primary-color);
+    background: var(--primary-color);
+    color: #fff;
+    border-color: var(--primary-color);
   }
 }
 
@@ -39,15 +39,15 @@
 }
 
 .kpi-card {
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 1rem 1.25rem;
 }
 
 .kpi-label {
   font-size: 0.75rem;
-  color: var(--p-text-muted-color);
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 0.25rem;
@@ -56,7 +56,7 @@
 .kpi-value {
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--p-text-color);
+  color: var(--text-primary);
 
   &.won { color: #a6e3a1; }
   &.credits { color: #f38ba8; }
@@ -71,8 +71,8 @@
 }
 
 .chart-card {
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 1rem 1.25rem;
 
@@ -82,7 +82,7 @@
 .chart-title {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--p-text-muted-color);
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 1rem;
@@ -90,7 +90,7 @@
 
 .empty-state {
   text-align: center;
-  color: var(--p-text-muted-color);
+  color: var(--text-secondary);
   font-size: 0.875rem;
   padding: 2rem 0;
 }

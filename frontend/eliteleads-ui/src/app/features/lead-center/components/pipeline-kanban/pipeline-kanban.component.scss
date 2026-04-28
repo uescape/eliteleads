@@ -26,7 +26,7 @@
 
 .kanban-column {
   flex: 0 0 260px;
-  background: var(--surface-card);
+  background: var(--card-bg);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
@@ -38,7 +38,7 @@
   justify-content: space-between;
   padding: 0.75rem 1rem;
   border-top: 4px solid;
-  background: var(--surface-ground);
+  background: var(--bg-secondary);
 
   .column-name {
     font-weight: 600;
@@ -46,7 +46,7 @@
   }
 
   .column-count {
-    background: var(--surface-border);
+    background: var(--border-color);
     border-radius: 99px;
     padding: 0.15rem 0.6rem;
     font-size: 0.8rem;
@@ -63,9 +63,9 @@
 }
 
 .lead-card {
-  background: var(--surface-overlay);
+  background: var(--card-bg);
   border-radius: 8px;
-  border: 1px solid var(--surface-border);
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
@@ -132,7 +132,7 @@
   padding: 1.5rem 0.5rem;
   color: var(--text-color-secondary);
   font-size: 0.85rem;
-  border: 2px dashed var(--surface-border);
+  border: 2px dashed var(--border-color);
   border-radius: 8px;
 }
 

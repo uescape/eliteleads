@@ -9,8 +9,8 @@
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--surface-border);
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
   flex-wrap: wrap;
 
   .search-wrap {
@@ -51,14 +51,14 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--surface-border);
-  background: var(--surface-ground);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
 
   .filter-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--surface-card);
+    background: var(--card-bg);
     border: 1px solid var(--primary-color);
     border-radius: 12px;
     padding: 3px 10px;
@@ -97,7 +97,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--surface-card);
+  background: var(--card-bg);
   border-radius: 8px;
   padding: 10px 14px;
   transition: opacity 0.2s;
