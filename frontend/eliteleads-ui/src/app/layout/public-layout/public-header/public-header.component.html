@@ -1,0 +1,62 @@
+<header class="public-header" [class.scrolled]="isScrolled">
+  <div class="header-inner">
+    <!-- Logo -->
+    <a routerLink="/" class="logo">
+      <span class="logo-icon">
+        <i class="pi pi-bolt"></i>
+      </span>
+      <span class="logo-text">EliteLeads</span>
+    </a>
+
+    <!-- Desktop Nav -->
+    <nav class="desktop-nav">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-link">Home</a>
+      <a routerLink="/pricing" routerLinkActive="active" class="nav-link">Pricing</a>
+      <a routerLink="/contact" routerLinkActive="active" class="nav-link">Contact</a>
+      <a class="nav-link" (click)="navigateToAbout()" style="cursor:pointer">About</a>
+    </nav>
+
+    <!-- Actions -->
+    <div class="header-actions">
+      <button class="theme-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'">
+        <i [class]="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"></i>
+      </button>
+      <a routerLink="/auth/login" class="btn-ghost">Login</a>
+      <a routerLink="/auth/register" class="btn-primary">Get Started</a>
+    </div>
+
+    <!-- Mobile Hamburger -->
+    <button class="hamburger" (click)="mobileMenuOpen = true" aria-label="Open menu">
+      <i class="pi pi-bars"></i>
+    </button>
+  </div>
+</header>
+
+<!-- Mobile Drawer -->
+<p-drawer [(visible)]="mobileMenuOpen" position="right" [style]="{width:'280px'}">
+  <ng-template pTemplate="header">
+    <span class="logo-text">EliteLeads</span>
+  </ng-template>
+  <div class="mobile-nav">
+    <a routerLink="/" (click)="closeMobileMenu()" class="mobile-nav-link">
+      <i class="pi pi-home"></i> Home
+    </a>
+    <a routerLink="/pricing" (click)="closeMobileMenu()" class="mobile-nav-link">
+      <i class="pi pi-tag"></i> Pricing
+    </a>
+    <a routerLink="/contact" (click)="closeMobileMenu()" class="mobile-nav-link">
+      <i class="pi pi-envelope"></i> Contact
+    </a>
+    <a (click)="navigateToAbout()" class="mobile-nav-link" style="cursor:pointer">
+      <i class="pi pi-info-circle"></i> About
+    </a>
+    <div class="mobile-actions">
+      <a routerLink="/auth/login" (click)="closeMobileMenu()" class="btn-ghost w-full">Login</a>
+      <a routerLink="/auth/register" (click)="closeMobileMenu()" class="btn-primary w-full">Get Started</a>
+      <button class="theme-btn" (click)="toggleTheme()">
+        <i [class]="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"></i>
+        {{ isDarkMode ? 'Light Mode' : 'Dark Mode' }}
+      </button>
+    </div>
+  </div>
+</p-drawer>

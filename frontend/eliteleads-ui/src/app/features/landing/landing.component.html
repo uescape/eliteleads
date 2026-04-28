@@ -1,22 +1,135 @@
-<app-theme-toggle></app-theme-toggle>
-
-<div class="landing-container">
-  <div class="hero">
-    <div class="hero-content">
-      <h1>High-quality leads. Ready to convert.</h1>
-      <p>Get pre-qualified, verified leads and manage your entire sales pipeline in one powerful platform.</p>
-      <div class="hero-buttons">
-        <button class="btn btn-primary">🚀 Sign Up Free</button>
-        <button class="btn btn-secondary">📖 Learn More</button>
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <i class="pi pi-verified"></i> Trusted by 500+ agencies worldwide
+    </div>
+    <h1>High-quality leads.<br>Ready to convert.</h1>
+    <p>Pre-qualified, verified leads and a complete sales pipeline — built for agencies that close.</p>
+    <div class="hero-actions">
+      <a routerLink="/auth/register" class="cta-primary">
+        <i class="pi pi-arrow-right"></i> Get Started Free
+      </a>
+      <button class="cta-ghost" (click)="scrollToHowItWorks()">
+        <i class="pi pi-play-circle"></i> See How It Works
+      </button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat" *ngFor="let s of stats">
+        <strong>{{ s.value }}</strong>
+        <span>{{ s.label }}</span>
       </div>
     </div>
   </div>
+</section>
 
-  <div class="features-grid">
-    <div class="feature-card" *ngFor="let feature of features">
-      <div class="feature-icon">{{ feature.icon }}</div>
-      <h3>{{ feature.title }}</h3>
-      <p>{{ feature.description }}</p>
+<!-- FEATURES -->
+<section class="section features-section">
+  <div class="section-inner">
+    <div class="section-header">
+      <h2>Everything your sales team needs</h2>
+      <p>From lead import to closed deal — one platform, zero duct tape.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card" *ngFor="let f of features">
+        <div class="feature-icon-wrap">
+          <i [class]="'pi ' + f.icon"></i>
+        </div>
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.description }}</p>
+      </div>
     </div>
   </div>
-</div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section steps-section" id="how-it-works">
+  <div class="section-inner">
+    <div class="section-header">
+      <h2>How it works</h2>
+      <p>Up and running in minutes. No training required.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card" *ngFor="let s of steps">
+        <div class="step-number">{{ s.number }}</div>
+        <div class="step-icon"><i [class]="'pi ' + s.icon"></i></div>
+        <h3>{{ s.title }}</h3>
+        <p>{{ s.description }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOCIAL PROOF -->
+<section class="section testimonials-section">
+  <div class="section-inner">
+    <div class="section-header">
+      <h2>Trusted by growing sales teams</h2>
+      <p>Real results from real agencies.</p>
+    </div>
+    <div class="testimonials-grid">
+      <div class="testimonial-card" *ngFor="let t of testimonials">
+        <div class="testimonial-quote">
+          <i class="pi pi-quote-left"></i>
+          <p>{{ t.quote }}</p>
+        </div>
+        <div class="testimonial-author">
+          <div class="author-avatar">{{ t.initials }}</div>
+          <div>
+            <strong>{{ t.name }}</strong>
+            <span>{{ t.company }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="section about-section" id="about">
+  <div class="section-inner about-inner">
+    <div class="about-text">
+      <span class="about-label">About EliteLeads</span>
+      <h2>Built for agencies that refuse to settle</h2>
+      <p>EliteLeads was built by sales veterans who were tired of fragmented tools, stale data, and CRMs that slowed teams down. We set out to build the system we always wanted — one that treats lead quality as seriously as your team does.</p>
+      <ul class="about-list">
+        <li><i class="pi pi-check-circle"></i> Every lead pre-qualified and verified before it reaches your pipeline</li>
+        <li><i class="pi pi-check-circle"></i> Full audit trail from first touch to closed deal</li>
+        <li><i class="pi pi-check-circle"></i> API-first architecture — integrates with any tool you already use</li>
+      </ul>
+    </div>
+    <div class="about-stats">
+      <div class="about-stat" *ngFor="let s of stats">
+        <strong>{{ s.value }}</strong>
+        <span>{{ s.label }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING CTA -->
+<section class="section pricing-cta-section">
+  <div class="section-inner pricing-cta-inner">
+    <div>
+      <h2>Simple, transparent pricing</h2>
+      <p>Start free. Upgrade when you're ready. No hidden fees.</p>
+    </div>
+    <a routerLink="/pricing" class="cta-primary">
+      View Pricing <i class="pi pi-arrow-right"></i>
+    </a>
+  </div>
+</section>
+
+<!-- CONTACT CTA -->
+<section class="section contact-cta-section">
+  <div class="section-inner contact-cta-inner">
+    <div>
+      <h2>Have questions? We're here.</h2>
+      <p>Our team responds within one business day.</p>
+    </div>
+    <a routerLink="/contact" class="cta-ghost-dark">
+      Contact Us <i class="pi pi-envelope"></i>
+    </a>
+  </div>
+</section>
