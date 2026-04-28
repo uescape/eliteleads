@@ -5,9 +5,12 @@
   @if (!isMobile) {
     <aside class="sidebar">
       <div class="sidebar-header">
-        @if (!sidebarCollapsed) {
-          <span class="brand">EliteLeads</span>
-        }
+        <div class="sidebar-logo" [class.collapsed]="sidebarCollapsed">
+          <span class="sidebar-logo-icon"><i class="pi pi-bolt"></i></span>
+          @if (!sidebarCollapsed) {
+            <span class="sidebar-logo-text">EliteLeads</span>
+          }
+        </div>
         <p-button
           [icon]="sidebarCollapsed ? 'pi pi-angle-right' : 'pi pi-angle-left'"
           [rounded]="true"
@@ -96,7 +99,10 @@
     [style]="{ width: '260px' }"
   >
     <ng-template #header>
-      <span class="mobile-brand">EliteLeads</span>
+      <div class="mobile-brand">
+        <span class="sidebar-logo-icon"><i class="pi pi-bolt"></i></span>
+        <span class="sidebar-logo-text">EliteLeads</span>
+      </div>
     </ng-template>
     <nav class="sidebar-nav mobile-nav">
       @for (item of menuItems; track item.menuId) {

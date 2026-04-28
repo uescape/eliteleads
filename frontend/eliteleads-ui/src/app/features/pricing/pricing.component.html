@@ -1,126 +1,137 @@
-<div class="pricing-container">
-  <div class="pricing-header">
-    <h2>💰 Simple, Transparent Pricing</h2>
-    <p>Choose the plan that fits your team. Upgrade anytime.</p>
-  </div>
+<div class="pricing-page">
+  <div class="pricing-hero">
+    <h1>Simple, Transparent Pricing</h1>
+    <p>Choose the plan that fits your team. Start free, upgrade when you're ready. No hidden fees.</p>
 
-  <div class="billing-toggle">
-    <button
-      class="toggle-btn"
-      [class.active]="billingType === 'monthly'"
-      [attr.aria-pressed]="billingType === 'monthly'"
-      (click)="setBilling('monthly')"
-      title="Select monthly billing">
-      📅 Monthly
-    </button>
-    <button
-      class="toggle-btn"
-      [class.active]="billingType === 'annual'"
-      [attr.aria-pressed]="billingType === 'annual'"
-      (click)="setBilling('annual')"
-      title="Select annual billing">
-      📊 Annual
-    </button>
-    <div class="savings-badge" *ngIf="billingType === 'annual'">💰 Save 20%</div>
+    <div class="billing-toggle">
+      <button
+        class="toggle-btn"
+        [class.active]="billingType === 'monthly'"
+        [attr.aria-pressed]="billingType === 'monthly'"
+        (click)="setBilling('monthly')">
+        <i class="pi pi-calendar"></i> Monthly
+      </button>
+      <button
+        class="toggle-btn"
+        [class.active]="billingType === 'annual'"
+        [attr.aria-pressed]="billingType === 'annual'"
+        (click)="setBilling('annual')">
+        <i class="pi pi-chart-bar"></i> Annual
+      </button>
+      <span class="savings-badge" *ngIf="billingType === 'annual'">
+        <i class="pi pi-tag"></i> Save 20%
+      </span>
+    </div>
   </div>
 
   <div class="pricing-cards">
     <!-- Free -->
     <div class="pricing-card">
-      <div class="card-header">
-        <div class="card-name">🚀 Free</div>
-        <div class="card-description">Perfect to get started</div>
-        <div class="card-price">$0</div>
-        <div class="card-price-period">/forever</div>
+      <div class="card-top">
+        <div class="plan-icon plan-icon--free"><i class="pi pi-bolt"></i></div>
+        <div class="plan-name">Free</div>
+        <div class="plan-desc">Perfect to get started</div>
+        <div class="plan-price">$0</div>
+        <div class="plan-period">forever</div>
       </div>
-      <div class="card-features">
-        <ul>
-          <li>Up to 50 leads (lifetime)</li>
-          <li>Basic lead tracking</li>
-          <li class="unavailable">Pipeline & tasks</li>
-          <li class="unavailable">Activity log</li>
-        </ul>
-      </div>
-      <div class="card-footer">
-        <button class="btn btn-secondary">Start Free</button>
-      </div>
+      <ul class="plan-features">
+        <li class="available"><i class="pi pi-check"></i> Up to 50 leads (lifetime)</li>
+        <li class="available"><i class="pi pi-check"></i> Basic lead tracking</li>
+        <li class="unavailable"><i class="pi pi-times"></i> Pipeline &amp; tasks</li>
+        <li class="unavailable"><i class="pi pi-times"></i> Activity log</li>
+      </ul>
+      <a routerLink="/auth/register" class="plan-btn plan-btn--ghost">Get Started Free</a>
     </div>
 
-    <!-- Pro (Featured) -->
-    <div class="pricing-card featured">
-      <div class="card-badge">⭐ MOST POPULAR</div>
-      <div class="card-header">
-        <div class="card-name">✨ Pro</div>
-        <div class="card-description">For growing sales teams</div>
-        <div class="card-price">{{ proPriceMonthly }}</div>
-        <div class="card-price-period">{{ proBillingNote }}</div>
+    <!-- Pro -->
+    <div class="pricing-card pricing-card--featured">
+      <div class="plan-badge"><i class="pi pi-star-fill"></i> Most Popular</div>
+      <div class="card-top">
+        <div class="plan-icon plan-icon--pro"><i class="pi pi-chart-line"></i></div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-desc">For growing sales teams</div>
+        <div class="plan-price">{{ proPriceMonthly }}</div>
+        <div class="plan-period">{{ proBillingNote }}</div>
       </div>
-      <div class="card-features">
-        <ul>
-          <li>Up to 500 leads/month</li>
-          <li>Pipeline & tasks</li>
-          <li>Activity log</li>
-          <li>Data export</li>
-        </ul>
-      </div>
-      <div class="card-footer">
-        <button class="btn btn-primary">Start Free Trial</button>
-      </div>
+      <ul class="plan-features">
+        <li class="available"><i class="pi pi-check"></i> Up to 500 leads/month</li>
+        <li class="available"><i class="pi pi-check"></i> Pipeline &amp; tasks</li>
+        <li class="available"><i class="pi pi-check"></i> Activity log</li>
+        <li class="available"><i class="pi pi-check"></i> Data export</li>
+      </ul>
+      <a routerLink="/auth/register" class="plan-btn plan-btn--primary">Start Free Trial</a>
     </div>
 
     <!-- Team -->
     <div class="pricing-card">
-      <div class="card-header">
-        <div class="card-name">👑 Team</div>
-        <div class="card-description">For agencies & enterprises</div>
-        <div class="card-price">Custom</div>
-        <div class="card-price-period">/month</div>
+      <div class="card-top">
+        <div class="plan-icon plan-icon--team"><i class="pi pi-users"></i></div>
+        <div class="plan-name">Team</div>
+        <div class="plan-desc">For agencies &amp; enterprises</div>
+        <div class="plan-price">Custom</div>
+        <div class="plan-period">contact us</div>
       </div>
-      <div class="card-features">
-        <ul>
-          <li>Unlimited leads</li>
-          <li>Unlimited users</li>
-          <li>Full pipeline suite</li>
-          <li>Team RBAC</li>
-        </ul>
-      </div>
-      <div class="card-footer">
-        <button class="btn btn-secondary">Contact Sales</button>
-      </div>
+      <ul class="plan-features">
+        <li class="available"><i class="pi pi-check"></i> Unlimited leads</li>
+        <li class="available"><i class="pi pi-check"></i> Unlimited users</li>
+        <li class="available"><i class="pi pi-check"></i> Full pipeline suite</li>
+        <li class="available"><i class="pi pi-check"></i> Role-based access</li>
+      </ul>
+      <a routerLink="/contact" class="plan-btn plan-btn--ghost">Contact Sales</a>
     </div>
   </div>
 
   <div class="comparison-section">
-    <h3>📋 Detailed Feature Comparison</h3>
-    <table class="feature-table">
-      <thead>
-        <tr>
-          <th>Feature</th>
-          <th style="text-align:center">Free</th>
-          <th style="text-align:center">Pro</th>
-          <th style="text-align:center">Team</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Max Monthly Leads</strong></td>
-          <td style="text-align:center">50</td>
-          <td style="text-align:center;font-weight:bold">500</td>
-          <td style="text-align:center">Unlimited</td>
-        </tr>
-        <tr>
-          <td><strong>Max Users</strong></td>
-          <td style="text-align:center">1</td>
-          <td style="text-align:center">1</td>
-          <td style="text-align:center">Unlimited</td>
-        </tr>
-        <tr>
-          <td><strong>Pipeline & Tasks</strong></td>
-          <td style="text-align:center">✕</td>
-          <td style="text-align:center">✓</td>
-          <td style="text-align:center">✓</td>
-        </tr>
-      </tbody>
-    </table>
+    <h2>Feature Comparison</h2>
+    <div class="feature-table-wrap">
+      <table class="feature-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Free</th>
+            <th>Pro</th>
+            <th>Team</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Max Monthly Leads</td>
+            <td>50</td>
+            <td class="highlight">500</td>
+            <td>Unlimited</td>
+          </tr>
+          <tr>
+            <td>Max Users</td>
+            <td>1</td>
+            <td>1</td>
+            <td>Unlimited</td>
+          </tr>
+          <tr>
+            <td>Pipeline &amp; Tasks</td>
+            <td><i class="pi pi-times unavailable-icon"></i></td>
+            <td class="highlight"><i class="pi pi-check available-icon"></i></td>
+            <td><i class="pi pi-check available-icon"></i></td>
+          </tr>
+          <tr>
+            <td>Activity Log</td>
+            <td><i class="pi pi-times unavailable-icon"></i></td>
+            <td class="highlight"><i class="pi pi-check available-icon"></i></td>
+            <td><i class="pi pi-check available-icon"></i></td>
+          </tr>
+          <tr>
+            <td>Data Export</td>
+            <td><i class="pi pi-times unavailable-icon"></i></td>
+            <td class="highlight"><i class="pi pi-check available-icon"></i></td>
+            <td><i class="pi pi-check available-icon"></i></td>
+          </tr>
+          <tr>
+            <td>Role-Based Access</td>
+            <td><i class="pi pi-times unavailable-icon"></i></td>
+            <td><i class="pi pi-times unavailable-icon"></i></td>
+            <td><i class="pi pi-check available-icon"></i></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>

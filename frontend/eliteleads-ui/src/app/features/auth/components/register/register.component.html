@@ -1,80 +1,111 @@
-<div class="auth-container">
-  <div class="auth-card">
-    <div class="auth-header">
-      <h1>EliteLeads</h1>
-      <p>Create your account</p>
+<div class="auth-shell">
+  <!-- Left brand panel -->
+  <div class="auth-brand-panel">
+    <div class="brand-content">
+      <div class="brand-logo">
+        <span class="logo-icon"><i class="pi pi-bolt"></i></span>
+        <span class="logo-text">EliteLeads</span>
+      </div>
+      <h2>Join 500+ agencies growing their pipeline with EliteLeads.</h2>
+      <p>Get started free. No credit card required. Up and running in minutes.</p>
+      <ul class="brand-features">
+        <li><i class="pi pi-check-circle"></i> Pre-qualified, verified leads</li>
+        <li><i class="pi pi-check-circle"></i> Full pipeline & team management</li>
+        <li><i class="pi pi-check-circle"></i> CSV import, API & webhook support</li>
+        <li><i class="pi pi-check-circle"></i> Cancel anytime</li>
+      </ul>
     </div>
+    <div class="brand-bg-circles">
+      <div class="circle c1"></div>
+      <div class="circle c2"></div>
+      <div class="circle c3"></div>
+    </div>
+  </div>
 
-    @if (errorMessage) {
-      <p-message severity="error" [text]="errorMessage" styleClass="w-full mb-3" />
-    }
+  <!-- Right form panel -->
+  <div class="auth-form-panel">
+    <div class="auth-form-inner">
+      <a routerLink="/" class="back-link">
+        <i class="pi pi-arrow-left"></i> Back to site
+      </a>
 
-    @for (err of errors; track err) {
-      <p-message severity="warn" [text]="err" styleClass="w-full mb-2" />
-    }
-
-    <div class="auth-form">
-      <div class="field">
-        <label for="fullName">Full Name</label>
-        <input
-          id="fullName"
-          type="text"
-          pInputText
-          [(ngModel)]="fullName"
-          placeholder="Enter your full name"
-          class="w-full"
-        />
+      <div class="auth-heading">
+        <h1>Create your account</h1>
+        <p>Start your free EliteLeads account today</p>
       </div>
 
-      <div class="field">
-        <label for="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          pInputText
-          [(ngModel)]="email"
-          placeholder="Enter your email"
-          class="w-full"
+      @if (errorMessage) {
+        <p-message severity="error" [text]="errorMessage" styleClass="w-full" />
+      }
+
+      @for (err of errors; track err) {
+        <p-message severity="warn" [text]="err" styleClass="w-full" />
+      }
+
+      <div class="auth-fields">
+        <div class="field">
+          <label for="fullName">Full Name</label>
+          <input
+            id="fullName"
+            type="text"
+            pInputText
+            [(ngModel)]="fullName"
+            placeholder="Jane Smith"
+            class="w-full"
+          />
+        </div>
+
+        <div class="field">
+          <label for="email">Email address</label>
+          <input
+            id="email"
+            type="email"
+            pInputText
+            [(ngModel)]="email"
+            placeholder="jane@company.com"
+            class="w-full"
+          />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <p-password
+            id="password"
+            [(ngModel)]="password"
+            placeholder="Min. 8 characters"
+            [toggleMask]="true"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </div>
+
+        <div class="field">
+          <label for="confirmPassword">Confirm Password</label>
+          <p-password
+            id="confirmPassword"
+            [(ngModel)]="confirmPassword"
+            placeholder="Repeat your password"
+            [toggleMask]="true"
+            [feedback]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            (keyup.enter)="onRegister()"
+          />
+        </div>
+
+        <p-button
+          label="Create Free Account"
+          icon="pi pi-user-plus"
+          (onClick)="onRegister()"
+          [loading]="loading"
+          styleClass="w-full auth-btn"
+          severity="primary"
         />
-      </div>
 
-      <div class="field">
-        <label for="password">Password</label>
-        <p-password
-          id="password"
-          [(ngModel)]="password"
-          placeholder="Min. 8 characters"
-          [toggleMask]="true"
-          styleClass="w-full"
-          inputStyleClass="w-full"
-        />
-      </div>
-
-      <div class="field">
-        <label for="confirmPassword">Confirm Password</label>
-        <p-password
-          id="confirmPassword"
-          [(ngModel)]="confirmPassword"
-          placeholder="Confirm your password"
-          [toggleMask]="true"
-          [feedback]="false"
-          styleClass="w-full"
-          inputStyleClass="w-full"
-          (keyup.enter)="onRegister()"
-        />
-      </div>
-
-      <p-button
-        label="Create Account"
-        (onClick)="onRegister()"
-        [loading]="loading"
-        styleClass="w-full"
-        severity="primary"
-      />
-
-      <div class="auth-footer">
-        <span>Already have an account?</span>
-        <a routerLink="/auth/login">Sign In</a>
+        <div class="auth-footer-link">
+          <span>Already have an account?</span>
+          <a routerLink="/auth/login">Sign in</a>
+        </div>
       </div>
     </div>
   </div>
