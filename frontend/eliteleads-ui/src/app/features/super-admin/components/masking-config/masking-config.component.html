@@ -1,15 +1,13 @@
-<p-card class="masking-config-card">
-  <ng-template pTemplate="header">
-    <div class="card-header">
-      <h2>Field Masking Configuration</h2>
-      <button pButton type="button" label="Add Rule" icon="pi pi-plus" (click)="addNew()" class="new-rule-btn"></button>
-    </div>
-  </ng-template>
+<div class="sa-page">
+  <div class="page-header">
+    <h2>Field Masking Configuration</h2>
+    <p-button label="Add Rule" icon="pi pi-plus" (onClick)="addNew()" severity="primary" size="small" />
+  </div>
 
-  @if (globalMsg) { <p-message severity="success" [text]="globalMsg" styleClass="mb-3" /> }
-  @if (globalError) { <p-message severity="error" [text]="globalError" styleClass="mb-3" /> }
-  @if (error) { <p-message severity="error" [text]="error" /> }
-  @if (loading) { <p-skeleton width="100%" height="300px" borderRadius="12px" /> }
+  @if (globalMsg)   { <p-message severity="success" [text]="globalMsg"   styleClass="mb-3" /> }
+  @if (globalError) { <p-message severity="error"   [text]="globalError" styleClass="mb-3" /> }
+  @if (error)       { <p-message severity="error"   [text]="error"       styleClass="mb-3" /> }
+  @if (loading)     { <p-skeleton width="100%" height="300px" borderRadius="14px" /> }
 
   @if (!loading && !error) {
     <p-table [value]="rows" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-striped">
@@ -21,7 +19,7 @@
           <th>Pattern</th>
           <th pSortableColumn="appliesToPlans">Applies To <p-sortIcon field="appliesToPlans"></p-sortIcon></th>
           <th pSortableColumn="isActive">Active <p-sortIcon field="isActive"></p-sortIcon></th>
-          <th>Actions</th>
+          <th></th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-row>
@@ -33,21 +31,20 @@
           <td>{{ row.appliesToPlans }}</td>
           <td>
             <span class="status-badge" [class.active]="row.isActive" [class.inactive]="!row.isActive">
-              {{ row.isActive ? 'Yes' : 'No' }}
+              {{ row.isActive ? 'Active' : 'Inactive' }}
             </span>
           </td>
           <td>
-            <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editRow(row)" title="Edit rule"></button>
-            <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deleteRow(row)" title="Delete rule"></button>
+            <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editRow(row)"></button>
+            <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deleteRow(row)"></button>
           </td>
         </tr>
       </ng-template>
     </p-table>
   }
-</p-card>
+</div>
 
-<!-- Edit Dialog -->
-<p-dialog [(visible)]="displayDialog" [header]="isNew ? 'Add Masking Rule' : 'Edit Masking Rule'" [modal]="true" [style]="{ width: '60vw' }">
+<p-dialog [(visible)]="displayDialog" [header]="isNew ? 'Add Masking Rule' : 'Edit Masking Rule'" [modal]="true" [style]="{ width: '560px' }">
   @if (selectedRow) {
     <div class="form-group">
       <label>Entity Name</label>
@@ -61,11 +58,7 @@
 
     <div class="form-group">
       <label>Masking Format</label>
-      <p-select
-        [options]="maskingFormats"
-        [(ngModel)]="selectedRow.maskingFormat"
-        placeholder="Select format"
-      ></p-select>
+      <p-select [options]="maskingFormats" [(ngModel)]="selectedRow.maskingFormat" placeholder="Select format" styleClass="w-full"></p-select>
     </div>
 
     <div class="form-group">
@@ -75,13 +68,7 @@
 
     <div class="form-group">
       <label>Applies To Plans</label>
-      <p-select
-        [options]="appliesToPlansOptions"
-        [(ngModel)]="selectedRow.appliesToPlans"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Select plan"
-      ></p-select>
+      <p-select [options]="appliesToPlansOptions" [(ngModel)]="selectedRow.appliesToPlans" optionLabel="label" optionValue="value" placeholder="Select plan" styleClass="w-full"></p-select>
     </div>
 
     <div class="form-group checkbox-group">
@@ -89,9 +76,8 @@
       <label>Active</label>
     </div>
   }
-
   <ng-template pTemplate="footer">
-    <button pButton type="button" label="Cancel" (click)="displayDialog = false" class="p-button-text"></button>
-    <button pButton type="button" label="Save" (click)="saveRow()" icon="pi pi-check"></button>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="displayDialog = false" />
+    <p-button label="Save" icon="pi pi-check" (onClick)="saveRow()" />
   </ng-template>
 </p-dialog>

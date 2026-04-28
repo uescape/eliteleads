@@ -1,82 +1,155 @@
+$sidebar-bg:          #0d2137;
+$sidebar-border:      rgba(255, 255, 255, 0.08);
+$sidebar-text:        rgba(255, 255, 255, 0.78);
+$sidebar-hover-bg:    rgba(255, 255, 255, 0.07);
+$sidebar-active-bg:   rgba(255, 255, 255, 0.12);
+$sidebar-active-text: #93c5fd;
+
 .sa-shell {
   display: flex;
   min-height: 100vh;
-  background: var(--p-surface-ground, #f8f9fa);
+  background: var(--bg-secondary);
 }
 
+// ── Sidebar ───────────────────────────────────────────────────────────────
 .sa-sidebar {
-  width: 220px;
+  width: 240px;
   flex-shrink: 0;
-  background: var(--p-surface-card, #ffffff);
-  border-right: 1px solid var(--p-surface-border, #e2e8f0);
+  background: $sidebar-bg;
+  border-right: 1px solid $sidebar-border;
   display: flex;
   flex-direction: column;
-  padding: 1.5rem 0;
+  overflow: hidden;
+}
+
+.sa-sidebar-header {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  border-bottom: 1px solid $sidebar-border;
+  flex-shrink: 0;
 }
 
 .sa-logo {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0 1.25rem 1.5rem;
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--p-text-color);
-  border-bottom: 1px solid var(--p-surface-border, #e2e8f0);
-  margin-bottom: 1rem;
+  overflow: hidden;
 
-  i { color: #7c3aed; font-size: 1.125rem; }
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    i { color: #fff; font-size: 1rem; }
+  }
+
+  .logo-labels {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .logo-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .logo-badge {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: $sidebar-active-text;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    line-height: 1.2;
+  }
 }
 
+// ── Nav ───────────────────────────────────────────────────────────────────
 .sa-nav {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   flex: 1;
+  padding: 0.5rem;
+  overflow-y: auto;
+}
 
-  li a {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    padding: 0.625rem 1.25rem;
-    font-size: 0.875rem;
-    color: var(--p-text-muted-color);
-    text-decoration: none;
-    border-radius: 0;
-    transition: background 0.15s, color 0.15s;
+.sa-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  margin: 2px 0;
+  border-radius: 8px;
+  color: $sidebar-text;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
 
-    i { font-size: 0.875rem; width: 1rem; }
+  i {
+    font-size: 0.9rem;
+    width: 1.1rem;
+    text-align: center;
+    flex-shrink: 0;
+    opacity: 0.75;
+  }
 
-    &:hover, &.active {
-      background: var(--p-surface-ground, #f1f5f9);
-      color: var(--p-text-color);
-    }
+  &:hover {
+    background: $sidebar-hover-bg;
+    color: rgba(255,255,255,0.95);
+    i { opacity: 1; }
+  }
 
-    &.active {
-      font-weight: 600;
-      border-right: 2px solid #7c3aed;
-    }
+  &.active {
+    background: $sidebar-active-bg;
+    color: $sidebar-active-text;
+    font-weight: 600;
+    i { opacity: 1; color: $sidebar-active-text; }
   }
 }
 
-.sa-back {
-  padding: 1rem 1.25rem 0;
-  border-top: 1px solid var(--p-surface-border, #e2e8f0);
+// ── Footer ────────────────────────────────────────────────────────────────
+.sa-sidebar-footer {
+  padding: 0.875rem;
+  border-top: 1px solid $sidebar-border;
+  flex-shrink: 0;
+}
 
-  a {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: var(--p-text-muted-color);
-    text-decoration: none;
+.sa-back-link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  color: $sidebar-text;
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
 
-    &:hover { color: var(--p-text-color); }
+  i { font-size: 0.8rem; }
+
+  &:hover {
+    background: $sidebar-hover-bg;
+    color: rgba(255,255,255,0.9);
   }
 }
 
-.sa-content {
+// ── Main content ──────────────────────────────────────────────────────────
+.sa-main {
   flex: 1;
-  padding: 2rem;
   overflow: auto;
+  padding: 2rem;
+
+  @media (max-width: 768px) { padding: 1.25rem; }
 }

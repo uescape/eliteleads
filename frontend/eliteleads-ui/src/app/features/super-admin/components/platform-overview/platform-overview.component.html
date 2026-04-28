@@ -1,10 +1,13 @@
 <div class="sa-page">
-  <h2 class="sa-page-title">Platform Overview</h2>
+  <div class="sa-page-header">
+    <h2>Platform Overview</h2>
+    <p>Live stats across all agencies and users on the platform.</p>
+  </div>
 
   @if (loading) {
     <div class="stat-cards">
-      @for (i of [1,2,3,4,5,6]; track i) {
-        <p-skeleton width="100%" height="6rem" borderRadius="12px" />
+      @for (i of [1,2,3,4,5]; track i) {
+        <p-skeleton width="100%" height="88px" borderRadius="14px" />
       }
     </div>
   }
@@ -15,57 +18,47 @@
 
   @if (overview) {
     <div class="stat-cards">
-      <p-card styleClass="stat-card">
-        <div class="stat-inner">
-          <div class="stat-icon agencies-icon"><i class="pi pi-building"></i></div>
-          <div>
-            <div class="stat-value">{{ overview.totalAgencies }}</div>
-            <div class="stat-label">Total Agencies</div>
-            <div class="stat-sub">{{ overview.activeAgencies }} active</div>
-          </div>
+      <div class="stat-card">
+        <div class="stat-icon agencies-icon"><i class="pi pi-building"></i></div>
+        <div class="stat-body">
+          <div class="stat-value">{{ overview.totalAgencies }}</div>
+          <div class="stat-label">Total Agencies</div>
+          <div class="stat-sub">{{ overview.activeAgencies }} active</div>
         </div>
-      </p-card>
+      </div>
 
-      <p-card styleClass="stat-card">
-        <div class="stat-inner">
-          <div class="stat-icon users-icon"><i class="pi pi-users"></i></div>
-          <div>
-            <div class="stat-value">{{ overview.totalUsers }}</div>
-            <div class="stat-label">Total Users</div>
-          </div>
+      <div class="stat-card">
+        <div class="stat-icon users-icon"><i class="pi pi-users"></i></div>
+        <div class="stat-body">
+          <div class="stat-value">{{ overview.totalUsers }}</div>
+          <div class="stat-label">Total Users</div>
         </div>
-      </p-card>
+      </div>
 
-      <p-card styleClass="stat-card">
-        <div class="stat-inner">
-          <div class="stat-icon mau-icon"><i class="pi pi-calendar"></i></div>
-          <div>
-            <div class="stat-value">{{ overview.monthlyActiveUsers }}</div>
-            <div class="stat-label">Monthly Active Users</div>
-            <div class="stat-sub">last 30 days</div>
-          </div>
+      <div class="stat-card">
+        <div class="stat-icon mau-icon"><i class="pi pi-calendar"></i></div>
+        <div class="stat-body">
+          <div class="stat-value">{{ overview.monthlyActiveUsers }}</div>
+          <div class="stat-label">Monthly Active Users</div>
+          <div class="stat-sub">last 30 days</div>
         </div>
-      </p-card>
+      </div>
 
-      <p-card styleClass="stat-card">
-        <div class="stat-inner">
-          <div class="stat-icon leads-icon"><i class="pi pi-globe"></i></div>
-          <div>
-            <div class="stat-value">{{ overview.publicLeadPoolSize }}</div>
-            <div class="stat-label">Public Lead Pool</div>
-          </div>
+      <div class="stat-card">
+        <div class="stat-icon leads-icon"><i class="pi pi-globe"></i></div>
+        <div class="stat-body">
+          <div class="stat-value">{{ overview.publicLeadPoolSize }}</div>
+          <div class="stat-label">Public Lead Pool</div>
         </div>
-      </p-card>
+      </div>
 
-      <p-card styleClass="stat-card">
-        <div class="stat-inner">
-          <div class="stat-icon credits-icon"><i class="pi pi-star"></i></div>
-          <div>
-            <div class="stat-value">{{ overview.totalCreditsInCirculation | number }}</div>
-            <div class="stat-label">Credits in Circulation</div>
-          </div>
+      <div class="stat-card">
+        <div class="stat-icon credits-icon"><i class="pi pi-star"></i></div>
+        <div class="stat-body">
+          <div class="stat-value">{{ overview.totalCreditsInCirculation | number }}</div>
+          <div class="stat-label">Credits in Circulation</div>
         </div>
-      </p-card>
+      </div>
     </div>
   }
 </div>
