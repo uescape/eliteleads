@@ -2,6 +2,7 @@ using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Models;
 using EliteLeads.Domain.Entities;
+using EliteLeads.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,24 +12,43 @@ public class UserService : IUserService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<ApplicationRole> _roleManager;
+    private readonly EliteLeadsDbContext _context;
 
     public UserService(
         UserManager<ApplicationUser> userManager,
-        RoleManager<ApplicationRole> roleManager)
+        RoleManager<ApplicationRole> roleManager,
+        EliteLeadsDbContext context)
     {
         _userManager = userManager;
         _roleManager = roleManager;
+        _context = context;
     }
 
-    public async Task<ApiResponse<List<UserResponseDto>>> GetAllUsersAsync()
+    public async Task<ApiResponse<List<UserResponseDto>>> GetAllUsersAsync(long? agencyId = null)
     {
-        var users = await _userManager.Users.ToListAsync();
+        var query = _userManager.Users.AsQueryable();
+
+        if (agencyId.HasValue && agencyId > 0)
+            query = query.Where(u => u.AgencyId == agencyId);
+
+        // Pre-load agency names for the filtered set
+        var agencyIds = await query.Where(u => u.AgencyId.HasValue)
+            .Select(u => u.AgencyId!.Value).Distinct().ToListAsync();
+
+        var agencyNames = await _context.Agencies
+            .Where(a => agencyIds.Contains(a.AgencyId))
+            .ToDictionaryAsync(a => a.AgencyId, a => a.AgencyName);
+
+        var users = await query.ToListAsync();
         var result = new List<UserResponseDto>();
 
         foreach (var user in users)
         {
             var roles = await _userManager.GetRolesAsync(user);
-            result.Add(MapToDto(user, roles));
+            var dto = MapToDto(user, roles);
+            if (user.AgencyId.HasValue && agencyNames.TryGetValue(user.AgencyId.Value, out var name))
+                dto.AgencyName = name;
+            result.Add(dto);
         }
 
         return ApiResponse<List<UserResponseDto>>.Ok(result);
@@ -57,7 +77,8 @@ public class UserService : IUserService
             FullName = dto.FullName,
             IsActive = true,
             EmailConfirmed = true,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            AgencyId = dto.AgencyId
         };
 
         var result = await _userManager.CreateAsync(user, dto.Password);
@@ -185,7 +206,8 @@ public class UserService : IUserService
             IsActive = user.IsActive ?? true,
             LastLogin = user.LastLogin,
             CreatedAt = user.CreatedAt,
-            Roles = roles.ToList()
+            Roles = roles.ToList(),
+            AgencyId = user.AgencyId
         };
     }
 }

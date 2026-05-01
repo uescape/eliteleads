@@ -11,8 +11,9 @@ export class UserService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(): Observable<ApiResponse<User[]>> {
-    return this.http.get<ApiResponse<User[]>>(this.apiUrl);
+  getAll(agencyId?: number): Observable<ApiResponse<User[]>> {
+    const url = agencyId ? `${this.apiUrl}?agencyId=${agencyId}` : this.apiUrl;
+    return this.http.get<ApiResponse<User[]>>(url);
   }
 
   getById(id: number): Observable<ApiResponse<User>> {

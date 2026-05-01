@@ -5,7 +5,7 @@ namespace EliteLeads.Application.Interfaces;
 
 public interface IUserService
 {
-    Task<ApiResponse<List<UserResponseDto>>> GetAllUsersAsync();
+    Task<ApiResponse<List<UserResponseDto>>> GetAllUsersAsync(long? agencyId = null);
     Task<ApiResponse<UserResponseDto>> GetUserByIdAsync(long id);
     Task<ApiResponse<UserResponseDto>> CreateUserAsync(CreateUserDto dto);
     Task<ApiResponse<UserResponseDto>> UpdateUserAsync(long id, UpdateUserDto dto);

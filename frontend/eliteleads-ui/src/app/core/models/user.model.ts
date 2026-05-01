@@ -7,6 +7,8 @@ export interface User {
   lastLogin?: string;
   createdAt?: string;
   roles: string[];
+  agencyId?: number;
+  agencyName?: string;
 }
 
 export interface CreateUserRequest {
@@ -14,6 +16,7 @@ export interface CreateUserRequest {
   email: string;
   password: string;
   role: string;
+  agencyId?: number;
 }
 
 export interface UpdateUserRequest {

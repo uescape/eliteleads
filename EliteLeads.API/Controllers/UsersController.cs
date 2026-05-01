@@ -18,11 +18,27 @@ public class UsersController : ControllerBase
         _userService = userService;
     }
 
+    /// <summary>
+    /// Get users. SuperAdmin sees all or filters by agencyId. Admin sees only their agency.
+    /// </summary>
     [HttpGet]
-    [Authorize(Roles = "Admin,Sales Manager")]
-    public async Task<IActionResult> GetAll()
+    [Authorize(Roles = "Admin,Sales Manager,SuperAdmin")]
+    public async Task<IActionResult> GetAll([FromQuery] long? agencyId = null)
     {
-        var result = await _userService.GetAllUsersAsync();
+        long? filterAgency;
+
+        if (User.IsInRole("SuperAdmin"))
+        {
+            // Super admin: optional agency filter via query param
+            filterAgency = agencyId;
+        }
+        else
+        {
+            // Regular admin/manager: always scoped to their own agency
+            filterAgency = GetCurrentUserAgencyId();
+        }
+
+        var result = await _userService.GetAllUsersAsync(filterAgency);
         return Ok(result);
     }
 
@@ -48,9 +64,16 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> Create([FromBody] CreateUserDto dto)
     {
+        // For regular admins: force AgencyId to their own agency
+        if (!User.IsInRole("SuperAdmin"))
+        {
+            dto.AgencyId = GetCurrentUserAgencyId();
+        }
+        // For SuperAdmin: dto.AgencyId comes from the request body (they pick the agency)
+
         var result = await _userService.CreateUserAsync(dto);
         if (!result.Success)
             return BadRequest(result);
@@ -59,7 +82,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id:long}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateUserDto dto)
     {
         var result = await _userService.UpdateUserAsync(id, dto);
@@ -70,7 +93,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> Delete(long id)
     {
         var result = await _userService.DeleteUserAsync(id);
@@ -81,7 +104,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost("{id:long}/roles")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> AssignRole(long id, [FromBody] AssignRoleDto dto)
     {
         var result = await _userService.AssignRoleAsync(id, dto);
@@ -92,7 +115,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpDelete("{id:long}/roles/{role}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> RemoveRole(long id, string role)
     {
         var result = await _userService.RemoveRoleAsync(id, role);
@@ -114,7 +137,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("roles")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> GetRoles()
     {
         var result = await _userService.GetAvailableRolesAsync();
@@ -125,5 +148,13 @@ public class UsersController : ControllerBase
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return long.Parse(claim!);
+    }
+
+    private long? GetCurrentUserAgencyId()
+    {
+        var claim = User.FindFirstValue("AgencyId");
+        if (long.TryParse(claim, out var id) && id > 0)
+            return id;
+        return null;
     }
 }

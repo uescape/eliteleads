@@ -50,7 +50,9 @@ export class LoginComponent {
         next: (response) => {
           this.loading = false;
           if (response.success) {
-            this.router.navigate(['/dashboard']);
+            const user = this.authService.getCurrentUser();
+            const dest = user?.roles.includes('SuperAdmin') ? '/super-admin' : '/dashboard';
+            this.router.navigate([dest]);
           } else {
             this.errorMessage = response.message;
           }

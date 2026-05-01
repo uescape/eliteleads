@@ -12,6 +12,8 @@ public class UserResponseDto
     public DateTime? LastLogin { get; set; }
     public DateTime? CreatedAt { get; set; }
     public List<string> Roles { get; set; } = new();
+    public long? AgencyId { get; set; }
+    public string? AgencyName { get; set; }
 }
 
 public class CreateUserDto
@@ -30,6 +32,8 @@ public class CreateUserDto
 
     [Required]
     public string Role { get; set; } = "Viewer";
+
+    public long? AgencyId { get; set; }
 }
 
 public class UpdateUserDto
