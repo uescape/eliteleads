@@ -1,75 +1,128 @@
-import { Injectable, signal, Signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
-export interface Theme {
-  key: string;
-  name: string;
-  icon?: string;
-  label?: string;
-  swatchColor?: string;
+export type AccentKey = 'blue' | 'purple' | 'green' | 'orange' | 'rose' | 'teal';
+export type ModeKey   = 'light' | 'dark';
+
+export interface AccentOption {
+  key:   AccentKey;
+  color: string;
+  name:  string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private themeSubject = new BehaviorSubject<'light' | 'dark'>(this.getInitialTheme());
-  public theme$: Observable<'light' | 'dark'> = this.themeSubject.asObservable();
 
-  private modeSignal = signal<'light' | 'dark'>(this.getInitialTheme());
-  private activeThemeSignal = signal<Theme>({ key: 'light', name: 'Light' });
+  /** Kept for backward compat — PublicHeaderComponent subscribes to this */
+  private modeSubject = new BehaviorSubject<ModeKey>(this.resolveInitialMode());
+  public  theme$: Observable<ModeKey> = this.modeSubject.asObservable();
 
-  public themes: Theme[] = [
-    { key: 'light', name: 'Light', icon: 'pi pi-sun', label: 'Light', swatchColor: '#ffffff' },
-    { key: 'dark', name: 'Dark', icon: 'pi pi-moon', label: 'Dark', swatchColor: '#111827' },
+  private modeSignal   = signal<ModeKey>(this.resolveInitialMode());
+  private accentSignal = signal<AccentKey>(this.resolveInitialAccent());
+
+  readonly accents: AccentOption[] = [
+    { key: 'blue',   color: '#2563eb', name: 'Blue'   },
+    { key: 'purple', color: '#7c3aed', name: 'Purple' },
+    { key: 'green',  color: '#059669', name: 'Green'  },
+    { key: 'orange', color: '#ea580c', name: 'Orange' },
+    { key: 'rose',   color: '#e11d48', name: 'Rose'   },
+    { key: 'teal',   color: '#0891b2', name: 'Teal'   },
   ];
 
-  constructor() {
-    this.initTheme();
+  constructor(private http: HttpClient) {
+    this.applyToDOM(this.modeSignal(), this.accentSignal());
   }
 
+  // ── Getters ────────────────────────────────────────────────────────────
+
+  activeMode():   ModeKey   { return this.modeSignal();   }
+  activeAccent(): AccentKey { return this.accentSignal(); }
+
+  // ── Setters ────────────────────────────────────────────────────────────
+
+  setMode(mode: ModeKey): void {
+    this.modeSignal.set(mode);
+    this.modeSubject.next(mode);
+    this.applyToDOM(mode, this.accentSignal());
+    this.persist(mode, this.accentSignal());
+  }
+
+  setAccent(accent: AccentKey): void {
+    this.accentSignal.set(accent);
+    this.applyToDOM(this.modeSignal(), accent);
+    this.persist(this.modeSignal(), accent);
+  }
+
+  toggleMode(): void {
+    this.setMode(this.modeSignal() === 'dark' ? 'light' : 'dark');
+  }
+
+  /** Backward-compat alias used by PublicHeaderComponent */
+  toggleTheme(): void { this.toggleMode(); }
+
+  /** Called by AuthService after successful login */
+  loadFromServer(pref: string | null): void {
+    if (!pref) return;
+    const parts  = pref.split('-');
+    const accent = parts[0] as AccentKey;
+    const mode   = parts[1] as ModeKey;
+    if (!accent || !mode) return;
+    this.modeSignal.set(mode);
+    this.accentSignal.set(accent);
+    this.modeSubject.next(mode);
+    this.applyToDOM(mode, accent);
+    localStorage.setItem('el-theme', pref);
+  }
+
+  /** Called by LayoutComponent.ngOnInit (keeps existing call working) */
   initTheme(): void {
-    const initialTheme = this.getInitialTheme();
-    this.applyTheme(initialTheme);
-    this.themeSubject.next(initialTheme);
-    this.modeSignal.set(initialTheme);
-    this.activeThemeSignal.set(
-      this.themes.find(t => t.key === initialTheme) || this.themes[0]
-    );
+    this.applyToDOM(this.modeSignal(), this.accentSignal());
   }
 
-  private getInitialTheme(): 'light' | 'dark' {
-    const stored = localStorage.getItem('theme');
-    if (stored === 'light' || stored === 'dark') {
-      return stored;
+  // ── Private ────────────────────────────────────────────────────────────
+
+  private resolveInitialMode(): ModeKey {
+    const stored = this.readStored();
+    if (stored) return stored.mode;
+    if (typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
     }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return 'light';
   }
 
-  toggleTheme(): void {
-    const newTheme = this.modeSignal() === 'dark' ? 'light' : 'dark';
-    this.setTheme(newTheme);
+  private resolveInitialAccent(): AccentKey {
+    return this.readStored()?.accent ?? 'blue';
   }
 
-  setTheme(theme: 'light' | 'dark'): void {
-    this.themeSubject.next(theme);
-    this.modeSignal.set(theme);
-    this.activeThemeSignal.set(
-      this.themes.find(t => t.key === theme) || this.themes[0]
-    );
-    localStorage.setItem('theme', theme);
-    this.applyTheme(theme);
+  private readStored(): { accent: AccentKey; mode: ModeKey } | null {
+    try {
+      const raw = localStorage.getItem('el-theme');
+      if (!raw) return null;
+      const [accent, mode] = raw.split('-') as [AccentKey, ModeKey];
+      return accent && mode ? { accent, mode } : null;
+    } catch { return null; }
   }
 
-  activeTheme(): Theme {
-    return this.activeThemeSignal();
+  private applyToDOM(mode: ModeKey, accent: AccentKey): void {
+    document.documentElement.setAttribute('data-theme',  mode);
+    document.documentElement.setAttribute('data-accent', accent);
   }
 
-  activeMode(): 'light' | 'dark' {
-    return this.modeSignal();
+  private persist(mode: ModeKey, accent: AccentKey): void {
+    const pref = `${accent}-${mode}`;
+    localStorage.setItem('el-theme', pref);
+    this.syncToServer(pref);
   }
 
-  private applyTheme(theme: 'light' | 'dark'): void {
-    document.documentElement.setAttribute('data-theme', theme);
+  private syncToServer(pref: string): void {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    this.http.put(
+      `${environment.apiUrl}/users/me/preferences`,
+      { themePreferences: pref }
+    ).subscribe({ error: () => {} }); // silent — localStorage is source of truth
   }
 }
