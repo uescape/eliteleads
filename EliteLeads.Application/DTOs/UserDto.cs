@@ -14,6 +14,7 @@ public class UserResponseDto
     public List<string> Roles { get; set; } = new();
     public long? AgencyId { get; set; }
     public string? AgencyName { get; set; }
+    public string? ThemePreferences { get; set; }
 }
 
 public class CreateUserDto
@@ -65,4 +66,9 @@ public class ChangePasswordDto
     [Required]
     [Compare("NewPassword")]
     public string ConfirmNewPassword { get; set; } = string.Empty;
+}
+
+public class UpdateUserPreferencesDto
+{
+    public string? ThemePreferences { get; set; }
 }

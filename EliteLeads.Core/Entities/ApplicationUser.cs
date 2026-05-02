@@ -16,6 +16,7 @@ public partial class ApplicationUser : IdentityUser<long>
     public DateTime? UpdatedAt { get; set; }
 
     public long? AgencyId { get; set; }
+    public string? ThemePreferences { get; set; }
     public long? SubscriptionPlanId { get; set; }
     public string? SubscriptionStatus { get; set; }    // Active / Expired / Trial
     public DateTime? SubscriptionStart { get; set; }

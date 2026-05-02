@@ -14,4 +14,5 @@ public interface IUserService
     Task<ApiResponse> RemoveRoleAsync(long userId, string role);
     Task<ApiResponse> ChangePasswordAsync(long userId, ChangePasswordDto dto);
     Task<ApiResponse<List<string>>> GetAvailableRolesAsync();
+    Task<ApiResponse> UpdateThemePreferencesAsync(long userId, string? themePreferences);
 }

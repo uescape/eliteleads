@@ -300,6 +300,9 @@ namespace EliteLeads.API.Migrations
                     b.Property<string>("SubscriptionStatus")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ThemePreferences")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 

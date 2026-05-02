@@ -136,6 +136,16 @@ public class UsersController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("me/preferences")]
+    public async Task<IActionResult> UpdatePreferences([FromBody] UpdateUserPreferencesDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _userService.UpdateThemePreferencesAsync(userId, dto.ThemePreferences);
+        if (!result.Success)
+            return BadRequest(result);
+        return Ok(result);
+    }
+
     [HttpGet("roles")]
     [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> GetRoles()

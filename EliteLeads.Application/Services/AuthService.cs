@@ -128,7 +128,8 @@ public class AuthService : IAuthService
                 Email = user.Email!,
                 FullName = user.FullName ?? string.Empty,
                 Roles = roles.ToList(),
-                Permissions = permissions.ToList()
+                Permissions = permissions.ToList(),
+                ThemePreferences = user.ThemePreferences
             }
         };
     }

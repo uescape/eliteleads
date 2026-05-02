@@ -195,6 +195,18 @@ public class UserService : IUserService
         return ApiResponse<List<string>>.Ok(roles);
     }
 
+    public async Task<ApiResponse> UpdateThemePreferencesAsync(long userId, string? themePreferences)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null)
+            return ApiResponse.Fail("User not found.");
+
+        user.ThemePreferences = themePreferences;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+        return ApiResponse.Ok("Preferences updated.");
+    }
+
     private static UserResponseDto MapToDto(ApplicationUser user, IList<string> roles)
     {
         return new UserResponseDto
@@ -207,7 +219,8 @@ public class UserService : IUserService
             LastLogin = user.LastLogin,
             CreatedAt = user.CreatedAt,
             Roles = roles.ToList(),
-            AgencyId = user.AgencyId
+            AgencyId = user.AgencyId,
+            ThemePreferences = user.ThemePreferences
         };
     }
 }
