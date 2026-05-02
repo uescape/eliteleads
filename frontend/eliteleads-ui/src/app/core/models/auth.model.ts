@@ -23,4 +23,5 @@ export interface UserInfo {
   fullName: string;
   roles: string[];
   permissions: string[];
+  themePreferences?: string;
 }

@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import { AuthResponse, LoginRequest, RegisterRequest, UserInfo } from '../models/auth.model';
 import { PermissionService } from './permission.service';
+import { ThemeService } from './theme.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -13,10 +14,15 @@ export class AuthService {
 
   currentUser$ = this.currentUserSubject.asObservable();
 
-  constructor(private http: HttpClient, private permissionService: PermissionService) {
+  constructor(
+    private http: HttpClient,
+    private permissionService: PermissionService,
+    private themeService: ThemeService
+  ) {
     const storedUser = this.getStoredUser();
     if (storedUser) {
       this.permissionService.load(storedUser.permissions ?? []);
+      this.themeService.loadFromServer(storedUser.themePreferences ?? null);
     }
   }
 
@@ -78,6 +84,7 @@ export class AuthService {
     localStorage.setItem('user', JSON.stringify(auth.user));
     this.currentUserSubject.next(auth.user);
     this.permissionService.load(auth.user.permissions ?? []);
+    this.themeService.loadFromServer(auth.user.themePreferences ?? null);
   }
 
   private getStoredUser(): UserInfo | null {
