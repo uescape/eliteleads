@@ -54,6 +54,21 @@
   --hover-opacity: 0.9;
   --active-opacity: 0.8;
   --disabled-opacity: 0.5;
+
+  /* ── Layout shell tokens (were orphaned, now defined) ── */
+  --el-sidebar:             #0d2137;
+  --el-sidebar-border:      rgba(255, 255, 255, 0.08);
+  --el-sidebar-text:        rgba(255, 255, 255, 0.78);
+  --el-sidebar-hover:       rgba(255, 255, 255, 0.07);
+  --el-sidebar-active-bg:   rgba(255, 255, 255, 0.14);
+  --el-sidebar-active-text: #93c5fd;
+  --el-topbar:              #ffffff;
+  --el-topbar-border:       #e5e7eb;
+  --el-topbar-text:         #1e293b;
+  --el-content-bg:          #f0f4f8;
+  --el-content-text:        #1e293b;
+  --el-content-border:      #e2e8f0;
+  --el-input-bg:            #ffffff;
 }
 
 :root[data-theme="dark"] {
@@ -112,4 +127,104 @@
   --hover-opacity: 0.9;
   --active-opacity: 0.8;
   --disabled-opacity: 0.5;
+
+  /* ── Layout shell tokens ── */
+  --el-sidebar:             #080f1a;
+  --el-sidebar-border:      rgba(255, 255, 255, 0.06);
+  --el-sidebar-text:        rgba(255, 255, 255, 0.70);
+  --el-sidebar-hover:       rgba(255, 255, 255, 0.06);
+  --el-sidebar-active-bg:   rgba(255, 255, 255, 0.12);
+  --el-sidebar-active-text: #93c5fd;
+  --el-topbar:              #1e293b;
+  --el-topbar-border:       #334155;
+  --el-topbar-text:         #f1f5f9;
+  --el-content-bg:          #0f172a;
+  --el-content-text:        #f1f5f9;
+  --el-content-border:      #334155;
+  --el-input-bg:            #1e293b;
+}
+
+/* ══════════════════════════════════════════════════════════
+   ACCENT TOKENS  –  override primary/secondary per accent
+   Order matters: [data-accent] comes after [data-theme] so
+   it wins at equal specificity. Dark overrides use compound
+   selector for higher specificity.
+   ══════════════════════════════════════════════════════════ */
+
+:root[data-accent="blue"] {
+  --primary-color:          #2563eb;
+  --primary-dark:           #1e40af;
+  --primary-light:          #60a5fa;
+  --secondary-color:        #7c3aed;
+  --secondary-dark:         #5b21b6;
+  --el-sidebar-active-text: #93c5fd;
+}
+:root[data-theme="dark"][data-accent="blue"] {
+  --primary-color:          #3b82f6;
+  --primary-light:          #93c5fd;
+}
+
+:root[data-accent="purple"] {
+  --primary-color:          #7c3aed;
+  --primary-dark:           #5b21b6;
+  --primary-light:          #a78bfa;
+  --secondary-color:        #ec4899;
+  --secondary-dark:         #be185d;
+  --el-sidebar-active-text: #c4b5fd;
+}
+:root[data-theme="dark"][data-accent="purple"] {
+  --primary-color:          #8b5cf6;
+  --primary-light:          #c4b5fd;
+}
+
+:root[data-accent="green"] {
+  --primary-color:          #059669;
+  --primary-dark:           #047857;
+  --primary-light:          #34d399;
+  --secondary-color:        #0891b2;
+  --secondary-dark:         #0e7490;
+  --el-sidebar-active-text: #6ee7b7;
+}
+:root[data-theme="dark"][data-accent="green"] {
+  --primary-color:          #10b981;
+  --primary-light:          #6ee7b7;
+}
+
+:root[data-accent="orange"] {
+  --primary-color:          #ea580c;
+  --primary-dark:           #c2410c;
+  --primary-light:          #fb923c;
+  --secondary-color:        #7c3aed;
+  --secondary-dark:         #5b21b6;
+  --el-sidebar-active-text: #fdba74;
+}
+:root[data-theme="dark"][data-accent="orange"] {
+  --primary-color:          #f97316;
+  --primary-light:          #fdba74;
+}
+
+:root[data-accent="rose"] {
+  --primary-color:          #e11d48;
+  --primary-dark:           #be123c;
+  --primary-light:          #fb7185;
+  --secondary-color:        #7c3aed;
+  --secondary-dark:         #5b21b6;
+  --el-sidebar-active-text: #fda4af;
+}
+:root[data-theme="dark"][data-accent="rose"] {
+  --primary-color:          #f43f5e;
+  --primary-light:          #fda4af;
+}
+
+:root[data-accent="teal"] {
+  --primary-color:          #0891b2;
+  --primary-dark:           #0e7490;
+  --primary-light:          #22d3ee;
+  --secondary-color:        #059669;
+  --secondary-dark:         #047857;
+  --el-sidebar-active-text: #67e8f9;
+}
+:root[data-theme="dark"][data-accent="teal"] {
+  --primary-color:          #06b6d4;
+  --primary-light:          #67e8f9;
 }
