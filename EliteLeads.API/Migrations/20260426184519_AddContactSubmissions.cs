@@ -11,8 +11,7 @@ namespace EliteLeads.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "TokenUsageLogs");
+            migrationBuilder.Sql("IF OBJECT_ID('TokenUsageLogs', 'U') IS NOT NULL DROP TABLE TokenUsageLogs");
 
             migrationBuilder.DropIndex(
                 name: "IX_Leads_AgencyId",
