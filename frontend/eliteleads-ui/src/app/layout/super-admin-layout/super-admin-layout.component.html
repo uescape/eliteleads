@@ -1,49 +1,120 @@
 <div class="sa-shell">
-  <!-- Sidebar -->
-  <aside class="sa-sidebar">
-    <div class="sa-sidebar-header">
-      <div class="sa-logo">
-        <span class="logo-icon"><i class="pi pi-bolt"></i></span>
-        <div class="logo-labels">
-          <span class="logo-name">EliteLeads</span>
-          <span class="logo-badge">Super Admin</span>
+
+  <!-- Desktop Sidebar -->
+  @if (!isMobile) {
+    <aside class="sa-sidebar">
+      <div class="sa-sidebar-header">
+        <div class="sa-logo">
+          <span class="logo-icon"><i class="pi pi-bolt"></i></span>
+          <div class="logo-labels">
+            <span class="logo-name">EliteLeads</span>
+            <span class="logo-badge">Super Admin</span>
+          </div>
         </div>
       </div>
-    </div>
 
+      <nav class="sa-nav">
+        <a routerLink="/super-admin/overview" routerLinkActive="active" class="sa-nav-item">
+          <i class="pi pi-chart-bar"></i><span>Platform Overview</span>
+        </a>
+        <a routerLink="/super-admin/agencies" routerLinkActive="active" class="sa-nav-item">
+          <i class="pi pi-building"></i><span>Agencies</span>
+        </a>
+        <a routerLink="/super-admin/plans" routerLinkActive="active" class="sa-nav-item">
+          <i class="pi pi-tag"></i><span>Subscription Plans</span>
+        </a>
+        <a routerLink="/super-admin/masking" routerLinkActive="active" class="sa-nav-item">
+          <i class="pi pi-eye-slash"></i><span>Masking Config</span>
+        </a>
+        <a routerLink="/super-admin/marketplace" routerLinkActive="active" class="sa-nav-item">
+          <i class="pi pi-shopping-cart"></i><span>Marketplace Config</span>
+        </a>
+      </nav>
+
+      <div class="sa-sidebar-footer">
+        <span class="theme-label">Accent</span>
+        <div class="accent-swatches">
+          @for (accent of themeService.accents; track accent.key) {
+            <button
+              class="accent-swatch"
+              [class.active]="themeService.activeAccent() === accent.key"
+              [style.background]="accent.color"
+              [title]="accent.name"
+              (click)="themeService.setAccent(accent.key)"
+            ></button>
+          }
+        </div>
+        <a routerLink="/insights/dashboard" class="sa-back-link">
+          <i class="pi pi-arrow-left"></i><span>Back to App</span>
+        </a>
+      </div>
+    </aside>
+  }
+
+  <!-- Mobile Header -->
+  @if (isMobile) {
+    <div class="sa-mobile-topbar">
+      <button class="sa-hamburger" (click)="mobileDrawerOpen = true" aria-label="Open menu">
+        <i class="pi pi-bars"></i>
+      </button>
+      <span class="sa-mobile-title">Super Admin</span>
+      <button class="sa-mode-btn" (click)="toggleMode()" [title]="themeService.activeMode() === 'dark' ? 'Light mode' : 'Dark mode'">
+        <i [class]="themeService.activeMode() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"></i>
+      </button>
+    </div>
+  }
+
+  <!-- Mobile Drawer -->
+  <p-drawer [(visible)]="mobileDrawerOpen" position="left" [style]="{width:'260px'}">
+    <ng-template pTemplate="header">
+      <div class="sa-logo">
+        <span class="logo-icon"><i class="pi pi-bolt"></i></span>
+        <span class="logo-name">EliteLeads</span>
+      </div>
+    </ng-template>
     <nav class="sa-nav">
-      <a routerLink="/super-admin/overview" routerLinkActive="active" class="sa-nav-item">
-        <i class="pi pi-chart-bar"></i>
-        <span>Platform Overview</span>
+      <a routerLink="/super-admin/overview" routerLinkActive="active" class="sa-nav-item" (click)="mobileDrawerOpen=false">
+        <i class="pi pi-chart-bar"></i><span>Platform Overview</span>
       </a>
-      <a routerLink="/super-admin/agencies" routerLinkActive="active" class="sa-nav-item">
-        <i class="pi pi-building"></i>
-        <span>Agencies</span>
+      <a routerLink="/super-admin/agencies" routerLinkActive="active" class="sa-nav-item" (click)="mobileDrawerOpen=false">
+        <i class="pi pi-building"></i><span>Agencies</span>
       </a>
-      <a routerLink="/super-admin/plans" routerLinkActive="active" class="sa-nav-item">
-        <i class="pi pi-tag"></i>
-        <span>Subscription Plans</span>
+      <a routerLink="/super-admin/plans" routerLinkActive="active" class="sa-nav-item" (click)="mobileDrawerOpen=false">
+        <i class="pi pi-tag"></i><span>Subscription Plans</span>
       </a>
-      <a routerLink="/super-admin/masking" routerLinkActive="active" class="sa-nav-item">
-        <i class="pi pi-eye-slash"></i>
-        <span>Masking Config</span>
+      <a routerLink="/super-admin/masking" routerLinkActive="active" class="sa-nav-item" (click)="mobileDrawerOpen=false">
+        <i class="pi pi-eye-slash"></i><span>Masking Config</span>
       </a>
-      <a routerLink="/super-admin/marketplace" routerLinkActive="active" class="sa-nav-item">
-        <i class="pi pi-shopping-cart"></i>
-        <span>Marketplace Config</span>
+      <a routerLink="/super-admin/marketplace" routerLinkActive="active" class="sa-nav-item" (click)="mobileDrawerOpen=false">
+        <i class="pi pi-shopping-cart"></i><span>Marketplace Config</span>
       </a>
     </nav>
-
-    <div class="sa-sidebar-footer">
-      <a routerLink="/insights/dashboard" class="sa-back-link">
-        <i class="pi pi-arrow-left"></i>
-        <span>Back to App</span>
-      </a>
+    <div class="sa-drawer-footer">
+      <span class="theme-label">Accent</span>
+      <div class="accent-swatches">
+        @for (accent of themeService.accents; track accent.key) {
+          <button
+            class="accent-swatch"
+            [class.active]="themeService.activeAccent() === accent.key"
+            [style.background]="accent.color"
+            [title]="accent.name"
+            (click)="themeService.setAccent(accent.key)"
+          ></button>
+        }
+      </div>
     </div>
-  </aside>
+  </p-drawer>
 
-  <!-- Main -->
+  <!-- Main content -->
   <div class="sa-main">
+    @if (!isMobile) {
+      <div class="sa-topbar">
+        <div></div>
+        <button class="sa-mode-btn" (click)="toggleMode()" [title]="themeService.activeMode() === 'dark' ? 'Light mode' : 'Dark mode'">
+          <i [class]="themeService.activeMode() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"></i>
+        </button>
+      </div>
+    }
     <router-outlet />
   </div>
 </div>
