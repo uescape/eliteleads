@@ -70,5 +70,6 @@ public class ChangePasswordDto
 
 public class UpdateUserPreferencesDto
 {
+    [MaxLength(100)]
     public string? ThemePreferences { get; set; }
 }
