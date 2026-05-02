@@ -83,3 +83,17 @@ body .p-component {
     padding: 1rem;
   }
 }
+
+// ── Responsive table wrapper ─────────────────────────────────────────────
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+
+// ── Mobile page padding ──────────────────────────────────────────────────
+@media (max-width: 576px) {
+  .page-content {
+    padding: 0.75rem;
+  }
+}
