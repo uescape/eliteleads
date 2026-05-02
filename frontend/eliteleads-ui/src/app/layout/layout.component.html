@@ -1,5 +1,5 @@
 <div
-  [class]="'app-layout el-theme-' + themeService.activeTheme().key + (sidebarCollapsed ? ' sidebar-collapsed' : '') + (isMobile ? ' mobile' : '')"
+  [class]="'app-layout el-theme-' + themeService.activeMode() + (sidebarCollapsed ? ' sidebar-collapsed' : '') + (isMobile ? ' mobile' : '')"
 >
   <!-- Desktop Sidebar -->
   @if (!isMobile) {
@@ -75,15 +75,15 @@
 
       @if (!sidebarCollapsed) {
         <div class="sidebar-footer">
-          <span class="theme-label">Theme</span>
+          <span class="theme-label">Accent</span>
           <div class="theme-swatches">
-            @for (theme of themeService.themes; track theme.key) {
+            @for (accent of themeService.accents; track accent.key) {
               <button
                 class="theme-swatch"
-                [class.active]="themeService.activeTheme().key === theme.key"
-                [style.background]="theme.swatchColor"
-                [title]="theme.label"
-                (click)="onThemeChange(theme)"
+                [class.active]="themeService.activeAccent() === accent.key"
+                [style.background]="accent.color"
+                [title]="accent.name"
+                (click)="themeService.setAccent(accent.key)"
               ></button>
             }
           </div>
@@ -144,15 +144,15 @@
       }
     </nav>
     <div class="sidebar-footer">
-      <span class="theme-label">Theme</span>
+      <span class="theme-label">Accent</span>
       <div class="theme-swatches" style="margin-top:0.5rem">
-        @for (theme of themeService.themes; track theme.key) {
+        @for (accent of themeService.accents; track accent.key) {
           <button
             class="theme-swatch"
-            [class.active]="themeService.activeTheme().key === theme.key"
-            [style.background]="theme.swatchColor"
-            [title]="theme.label"
-            (click)="onThemeChange(theme)"
+            [class.active]="themeService.activeAccent() === accent.key"
+            [style.background]="accent.color"
+            [title]="accent.name"
+            (click)="themeService.setAccent(accent.key)"
           ></button>
         }
       </div>

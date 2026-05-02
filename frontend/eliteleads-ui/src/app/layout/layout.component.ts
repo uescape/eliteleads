@@ -114,12 +114,8 @@ export class LayoutComponent implements OnInit {
     }
   }
 
-  onThemeChange(theme: any): void {
-    this.themeService.setTheme(theme);
-  }
-
   toggleMode(): void {
-    this.themeService.toggleTheme();
+    this.themeService.toggleMode();
   }
 
   getUserInitials(): string {
