@@ -84,7 +84,11 @@ export class AuthService {
     localStorage.setItem('user', JSON.stringify(auth.user));
     this.currentUserSubject.next(auth.user);
     this.permissionService.load(auth.user.permissions ?? []);
-    this.themeService.loadFromServer(auth.user.themePreferences ?? null);
+    if (auth.user.themePreferences) {
+      this.themeService.loadFromServer(auth.user.themePreferences);
+    } else {
+      this.themeService.setAccent('blue'); // persist device-preferred mode + blue accent to server
+    }
   }
 
   private getStoredUser(): UserInfo | null {
