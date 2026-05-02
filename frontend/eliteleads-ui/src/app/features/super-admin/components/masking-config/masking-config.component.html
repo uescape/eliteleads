@@ -10,37 +10,39 @@
   @if (loading)     { <p-skeleton width="100%" height="300px" borderRadius="14px" /> }
 
   @if (!loading && !error) {
-    <p-table [value]="rows" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-striped">
-      <ng-template pTemplate="header">
-        <tr>
-          <th pSortableColumn="entityName">Entity <p-sortIcon field="entityName"></p-sortIcon></th>
-          <th pSortableColumn="fieldName">Field <p-sortIcon field="fieldName"></p-sortIcon></th>
-          <th pSortableColumn="maskingFormat">Format <p-sortIcon field="maskingFormat"></p-sortIcon></th>
-          <th>Pattern</th>
-          <th pSortableColumn="appliesToPlans">Applies To <p-sortIcon field="appliesToPlans"></p-sortIcon></th>
-          <th pSortableColumn="isActive">Active <p-sortIcon field="isActive"></p-sortIcon></th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-row>
-        <tr>
-          <td>{{ row.entityName }}</td>
-          <td>{{ row.fieldName }}</td>
-          <td>{{ row.maskingFormat }}</td>
-          <td>{{ row.maskPattern ?? '—' }}</td>
-          <td>{{ row.appliesToPlans }}</td>
-          <td>
-            <span class="status-badge" [class.active]="row.isActive" [class.inactive]="!row.isActive">
-              {{ row.isActive ? 'Active' : 'Inactive' }}
-            </span>
-          </td>
-          <td>
-            <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editRow(row)"></button>
-            <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deleteRow(row)"></button>
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+    <div class="table-responsive">
+      <p-table [value]="rows" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-striped">
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="entityName">Entity <p-sortIcon field="entityName"></p-sortIcon></th>
+            <th pSortableColumn="fieldName">Field <p-sortIcon field="fieldName"></p-sortIcon></th>
+            <th pSortableColumn="maskingFormat">Format <p-sortIcon field="maskingFormat"></p-sortIcon></th>
+            <th>Pattern</th>
+            <th pSortableColumn="appliesToPlans">Applies To <p-sortIcon field="appliesToPlans"></p-sortIcon></th>
+            <th pSortableColumn="isActive">Active <p-sortIcon field="isActive"></p-sortIcon></th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.entityName }}</td>
+            <td>{{ row.fieldName }}</td>
+            <td>{{ row.maskingFormat }}</td>
+            <td>{{ row.maskPattern ?? '—' }}</td>
+            <td>{{ row.appliesToPlans }}</td>
+            <td>
+              <span class="status-badge" [class.active]="row.isActive" [class.inactive]="!row.isActive">
+                {{ row.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td>
+              <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editRow(row)"></button>
+              <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deleteRow(row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   }
 </div>
 
