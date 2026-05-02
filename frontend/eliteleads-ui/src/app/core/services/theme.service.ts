@@ -15,12 +15,24 @@ export interface AccentOption {
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
 
+  // ── Validators ─────────────────────────────────────────────────────────
+  private readonly VALID_ACCENTS: AccentKey[] = ['blue', 'purple', 'green', 'orange', 'rose', 'teal'];
+  private readonly VALID_MODES:   ModeKey[]   = ['light', 'dark'];
+
+  private isValidAccent(v: string): v is AccentKey { return (this.VALID_ACCENTS as string[]).includes(v); }
+  private isValidMode(v: string):   v is ModeKey   { return (this.VALID_MODES as string[]).includes(v); }
+
+  // ── Initial state ──────────────────────────────────────────────────────
+  private readonly _initialStored = this.readStored();
+  private readonly _initialMode   = this._initialStored?.mode ?? this.detectDeviceMode();
+  private readonly _initialAccent = this._initialStored?.accent ?? ('blue' as AccentKey);
+
   /** Kept for backward compat — PublicHeaderComponent subscribes to this */
-  private modeSubject = new BehaviorSubject<ModeKey>(this.resolveInitialMode());
+  private modeSubject = new BehaviorSubject<ModeKey>(this._initialMode);
   public  theme$: Observable<ModeKey> = this.modeSubject.asObservable();
 
-  private modeSignal   = signal<ModeKey>(this.resolveInitialMode());
-  private accentSignal = signal<AccentKey>(this.resolveInitialAccent());
+  private modeSignal   = signal<ModeKey>(this._initialMode);
+  private accentSignal = signal<AccentKey>(this._initialAccent);
 
   readonly accents: AccentOption[] = [
     { key: 'blue',   color: '#2563eb', name: 'Blue'   },
@@ -65,10 +77,8 @@ export class ThemeService {
   /** Called by AuthService after successful login */
   loadFromServer(pref: string | null): void {
     if (!pref) return;
-    const parts  = pref.split('-');
-    const accent = parts[0] as AccentKey;
-    const mode   = parts[1] as ModeKey;
-    if (!accent || !mode) return;
+    const [accent, mode] = pref.split('-');
+    if (!this.isValidAccent(accent) || !this.isValidMode(mode)) return;
     this.modeSignal.set(mode);
     this.accentSignal.set(accent);
     this.modeSubject.next(mode);
@@ -83,9 +93,7 @@ export class ThemeService {
 
   // ── Private ────────────────────────────────────────────────────────────
 
-  private resolveInitialMode(): ModeKey {
-    const stored = this.readStored();
-    if (stored) return stored.mode;
+  private detectDeviceMode(): ModeKey {
     if (typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
       return 'dark';
@@ -93,16 +101,21 @@ export class ThemeService {
     return 'light';
   }
 
+  private resolveInitialMode(): ModeKey {
+    return this._initialMode;
+  }
+
   private resolveInitialAccent(): AccentKey {
-    return this.readStored()?.accent ?? 'blue';
+    return this._initialAccent;
   }
 
   private readStored(): { accent: AccentKey; mode: ModeKey } | null {
     try {
       const raw = localStorage.getItem('el-theme');
       if (!raw) return null;
-      const [accent, mode] = raw.split('-') as [AccentKey, ModeKey];
-      return accent && mode ? { accent, mode } : null;
+      const [accent, mode] = raw.split('-');
+      if (!this.isValidAccent(accent) || !this.isValidMode(mode)) return null;
+      return { accent, mode };
     } catch { return null; }
   }
 
@@ -123,6 +136,6 @@ export class ThemeService {
     this.http.put(
       `${environment.apiUrl}/users/me/preferences`,
       { themePreferences: pref }
-    ).subscribe({ error: () => {} }); // silent — localStorage is source of truth
+    ).subscribe({ error: (err) => console.warn('[ThemeService] Preference sync failed:', err) });
   }
 }
