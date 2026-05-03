@@ -1,76 +1,86 @@
 <p-toast />
 <p-confirmDialog />
 
-<div class="card">
-  <div class="flex justify-between items-center mb-4">
-    <h2 class="text-xl font-semibold m-0">Campaigns</h2>
-    <p-button label="New Campaign" icon="pi pi-plus" (onClick)="openCreate()" />
-  </div>
+<div class="page-wrapper">
+  <div class="card app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Campaigns</span>
+      </div>
+      <div class="app-card-actions">
+        <p-button label="New Campaign" icon="pi pi-plus" (onClick)="openCreate()" />
+      </div>
+    </div>
 
-  @if (loading) {
-    @for (_ of [1, 2, 3, 4, 5]; track _) {
-      <p-skeleton height="2.5rem" styleClass="mb-2" />
+    @if (loading) {
+      @for (_ of [1, 2, 3, 4, 5]; track _) {
+        <p-skeleton height="2.5rem" styleClass="mb-2" />
+      }
+    } @else {
+      <div class="app-card-body--flush">
+        <div class="table-responsive">
+          <p-table
+            [value]="campaigns"
+            [paginator]="true"
+            [rows]="pageSize"
+            [totalRecords]="totalRecords"
+            [lazy]="true"
+            (onLazyLoad)="onPageChange($event)"
+            [rowHover]="true"
+            styleClass="p-datatable-sm p-datatable-striped"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Name</th>
+                <th style="width:10rem">Status</th>
+                <th style="width:12rem">Start Date</th>
+                <th style="width:12rem">End Date</th>
+                <th style="width:8rem">Actions</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-campaign>
+              <tr class="cursor-pointer" (click)="viewCampaign(campaign.campaignId)">
+                <td class="font-medium">{{ campaign.name }}</td>
+                <td>
+                  <p-tag
+                    [value]="campaign.status"
+                    [severity]="getStatusSeverity(campaign.status)"
+                  />
+                </td>
+                <td>{{ campaign.startDate | date:'mediumDate' }}</td>
+                <td>{{ campaign.endDate | date:'mediumDate' }}</td>
+                <td>
+                  <p-button
+                    icon="pi pi-pencil"
+                    [rounded]="true"
+                    [text]="true"
+                    severity="info"
+                    pTooltip="Edit"
+                    (onClick)="openEdit(campaign, $event)"
+                  />
+                  <p-button
+                    icon="pi pi-trash"
+                    [rounded]="true"
+                    [text]="true"
+                    severity="danger"
+                    pTooltip="Delete"
+                    (onClick)="confirmDelete(campaign, $event)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="5" class="text-center py-8 text-color-secondary">
+                  No campaigns found. Create one to get started.
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
     }
-  } @else {
-    <p-table
-      [value]="campaigns"
-      [paginator]="true"
-      [rows]="pageSize"
-      [totalRecords]="totalRecords"
-      [lazy]="true"
-      (onLazyLoad)="onPageChange($event)"
-      [rowHover]="true"
-      styleClass="p-datatable-sm"
-    >
-      <ng-template #header>
-        <tr>
-          <th>Name</th>
-          <th style="width:10rem">Status</th>
-          <th style="width:12rem">Start Date</th>
-          <th style="width:12rem">End Date</th>
-          <th style="width:8rem">Actions</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-campaign>
-        <tr class="cursor-pointer" (click)="viewCampaign(campaign.campaignId)">
-          <td class="font-medium">{{ campaign.name }}</td>
-          <td>
-            <p-tag
-              [value]="campaign.status"
-              [severity]="getStatusSeverity(campaign.status)"
-            />
-          </td>
-          <td>{{ campaign.startDate | date:'mediumDate' }}</td>
-          <td>{{ campaign.endDate | date:'mediumDate' }}</td>
-          <td>
-            <p-button
-              icon="pi pi-pencil"
-              [rounded]="true"
-              [text]="true"
-              severity="info"
-              pTooltip="Edit"
-              (onClick)="openEdit(campaign, $event)"
-            />
-            <p-button
-              icon="pi pi-trash"
-              [rounded]="true"
-              [text]="true"
-              severity="danger"
-              pTooltip="Delete"
-              (onClick)="confirmDelete(campaign, $event)"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="5" class="text-center py-8 text-color-secondary">
-            No campaigns found. Create one to get started.
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  }
+  </div>
 </div>
 
 <p-dialog

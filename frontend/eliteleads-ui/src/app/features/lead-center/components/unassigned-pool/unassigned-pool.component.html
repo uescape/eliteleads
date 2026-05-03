@@ -1,64 +1,72 @@
 <p-toast />
 
-<div class="unassigned-page">
-  <div class="page-header">
-    <h2>Unassigned Pool</h2>
-    <span class="subtitle">Acquired leads not yet placed in a pipeline stage</span>
-  </div>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Unassigned Pool</span>
+        <span class="subtitle">Acquired leads not yet placed in a pipeline stage</span>
+      </div>
+    </div>
 
-  @if (loading) {
-    <p-skeleton width="100%" height="12rem" />
-  } @else {
-    <p-table [value]="leads" styleClass="p-datatable-striped">
-      <ng-template #header>
-        <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Owner</th>
-          <th>Acquired</th>
-          <th>Assign Stage</th>
-          <th>Actions</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-lead>
-        <tr>
-          <td>{{ lead.firstName }} {{ lead.lastName }}</td>
-          <td>{{ lead.email || '—' }}</td>
-          <td>{{ lead.ownerName || '—' }}</td>
-          <td>{{ lead.acquiredAt | date:'shortDate' }}</td>
-          <td>
-            <div class="stage-assign-row">
-              <p-select
-                [(ngModel)]="selectedStages[lead.acquisitionId]"
-                [options]="stageOptions"
-                placeholder="Pick stage"
-                styleClass="stage-select"
-              />
-              <p-button
-                icon="pi pi-check"
-                severity="success"
-                size="small"
-                [disabled]="!selectedStages[lead.acquisitionId]"
-                (onClick)="assignStage(lead)"
-              />
-            </div>
-          </td>
-          <td>
-            <p-button
-              icon="pi pi-eye"
-              [text]="true"
-              severity="info"
-              pTooltip="View Lead"
-              (onClick)="viewLead(lead)"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="6" class="text-center">No unassigned leads. All leads are placed in pipeline stages.</td>
-        </tr>
-      </ng-template>
-    </p-table>
-  }
+    @if (loading) {
+      <p-skeleton width="100%" height="12rem" />
+    } @else {
+      <div class="app-card-body--flush">
+        <div class="table-responsive">
+          <p-table [value]="leads" styleClass="p-datatable-sm p-datatable-striped">
+            <ng-template #header>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Owner</th>
+                <th>Acquired</th>
+                <th>Assign Stage</th>
+                <th>Actions</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-lead>
+              <tr>
+                <td>{{ lead.firstName }} {{ lead.lastName }}</td>
+                <td>{{ lead.email || '—' }}</td>
+                <td>{{ lead.ownerName || '—' }}</td>
+                <td>{{ lead.acquiredAt | date:'shortDate' }}</td>
+                <td>
+                  <div class="stage-assign-row">
+                    <p-select
+                      [(ngModel)]="selectedStages[lead.acquisitionId]"
+                      [options]="stageOptions"
+                      placeholder="Pick stage"
+                      styleClass="stage-select"
+                    />
+                    <p-button
+                      icon="pi pi-check"
+                      severity="success"
+                      size="small"
+                      [disabled]="!selectedStages[lead.acquisitionId]"
+                      (onClick)="assignStage(lead)"
+                    />
+                  </div>
+                </td>
+                <td>
+                  <p-button
+                    icon="pi pi-eye"
+                    [text]="true"
+                    severity="info"
+                    pTooltip="View Lead"
+                    (onClick)="viewLead(lead)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="6" class="text-center">No unassigned leads. All leads are placed in pipeline stages.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    }
+  </div>
 </div>
