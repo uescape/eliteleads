@@ -1,71 +1,81 @@
 <p-toast />
 <p-confirmDialog />
 
-<div class="lookup-page">
-  <div class="page-header">
-    <h2>Lookup Management</h2>
-    <p-button label="New Lookup" icon="pi pi-plus" (onClick)="openCreateDialog()" />
-  </div>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Lookup Management</span>
+      </div>
+      <div class="app-card-actions">
+        <p-button label="New Lookup" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+      </div>
+    </div>
 
-  <!-- Type Code Filter -->
-  <div class="filters">
-    <p-select
-      [(ngModel)]="selectedTypeCode"
-      [options]="typeCodeOptions"
-      placeholder="Select Type"
-      (onChange)="onTypeCodeChange()"
-      styleClass="type-filter"
-    />
-  </div>
+    <!-- Type Code Filter -->
+    <div class="card-toolbar">
+      <p-select
+        [(ngModel)]="selectedTypeCode"
+        [options]="typeCodeOptions"
+        placeholder="Select Type"
+        (onChange)="onTypeCodeChange()"
+        styleClass="type-filter"
+      />
+    </div>
 
-  <!-- Data Table -->
-  <p-table
-    [value]="lookups"
-    [loading]="loading"
-    styleClass="p-datatable-striped p-datatable-sm"
-    [paginator]="true"
-    [rows]="20"
-    [rowsPerPageOptions]="[10, 20, 50]"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Display Text</th>
-        <th>Value</th>
-        <th class="hide-mobile">Sub Type</th>
-        <th class="hide-mobile">Description</th>
-        <th>Active</th>
-        <th>Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-item>
-      <tr>
-        <td>{{ item.displayText }}</td>
-        <td>{{ item.valueText || '-' }}</td>
-        <td class="hide-mobile">{{ item.subTypeCode || '-' }}</td>
-        <td class="hide-mobile">{{ item.description || '-' }}</td>
-        <td>
-          <p-tag [value]="item.isActive ? 'Active' : 'Inactive'" [severity]="item.isActive ? 'success' : 'danger'" />
-        </td>
-        <td>
-          <div class="action-btns">
-            <p-button icon="pi pi-pencil" severity="info" [rounded]="true" [text]="true" (onClick)="openEditDialog(item)" />
-            <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(item)" />
-          </div>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="6" class="text-center">
-          @if (selectedTypeCode) {
-            No lookups found for this type.
-          } @else {
-            Select a type code to view lookups.
-          }
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+    <!-- Data Table -->
+    <div class="app-card-body--flush">
+      <div class="table-responsive">
+        <p-table
+          [value]="lookups"
+          [loading]="loading"
+          styleClass="p-datatable-sm p-datatable-striped"
+          [paginator]="true"
+          [rows]="20"
+          [rowsPerPageOptions]="[10, 20, 50]"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Display Text</th>
+              <th>Value</th>
+              <th class="hide-mobile">Sub Type</th>
+              <th class="hide-mobile">Description</th>
+              <th>Active</th>
+              <th>Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-item>
+            <tr>
+              <td>{{ item.displayText }}</td>
+              <td>{{ item.valueText || '-' }}</td>
+              <td class="hide-mobile">{{ item.subTypeCode || '-' }}</td>
+              <td class="hide-mobile">{{ item.description || '-' }}</td>
+              <td>
+                <p-tag [value]="item.isActive ? 'Active' : 'Inactive'" [severity]="item.isActive ? 'success' : 'danger'" />
+              </td>
+              <td>
+                <div class="action-btns">
+                  <p-button icon="pi pi-pencil" severity="info" [rounded]="true" [text]="true" (onClick)="openEditDialog(item)" />
+                  <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(item)" />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="6" class="text-center">
+                @if (selectedTypeCode) {
+                  No lookups found for this type.
+                } @else {
+                  Select a type code to view lookups.
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Create/Edit Dialog -->
@@ -73,8 +83,7 @@
   [header]="isEditMode ? 'Edit Lookup' : 'Create Lookup'"
   [(visible)]="showDialog"
   [modal]="true"
-  [style]="{ width: '500px' }"
-  [breakpoints]="{ '576px': '95vw' }"
+  [style]="{ width: 'min(560px, 95vw)' }"
 >
   @if (dialogError) {
     <p-message severity="error" [text]="dialogError" styleClass="w-full mb-3" />
