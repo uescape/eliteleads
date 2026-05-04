@@ -113,7 +113,7 @@ body .p-component {
   border-radius: 12px;
   background: var(--surface-card);
   border: 1px solid var(--el-content-border);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
@@ -286,6 +286,7 @@ body .p-component {
   }
 
   @media (max-width: 768px) {
+    min-height: unset;
     flex-direction: column;
 
     &__list {
