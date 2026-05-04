@@ -1,12 +1,14 @@
 <p-toast />
 
-<div class="card">
-  <div class="flex justify-between items-center mb-4">
-    <h2 class="text-xl font-semibold m-0">Task Scheduler</h2>
+<div class="card app-card">
+  <div class="app-card-header">
+    <div class="app-card-title">
+      <span class="title">Task Scheduler</span>
+    </div>
   </div>
 
   <!-- Filters -->
-  <div class="flex gap-3 items-center mb-4 flex-wrap">
+  <div class="card-toolbar">
     <p-select
       [(ngModel)]="filterStatus"
       [options]="statusFilterOptions"
@@ -37,88 +39,92 @@
     }
   </div>
 
-  @if (loading) {
-    @for (_ of [1, 2, 3, 4, 5]; track _) {
-      <p-skeleton height="2.5rem" styleClass="mb-2" />
+  <div class="app-card-body--flush">
+    @if (loading) {
+      @for (_ of [1, 2, 3, 4, 5]; track _) {
+        <p-skeleton height="2.5rem" styleClass="mb-2" />
+      }
+    } @else {
+      <div class="table-responsive">
+        <p-table
+          [value]="tasks"
+          [paginator]="true"
+          [rows]="pageSize"
+          [totalRecords]="totalRecords"
+          [lazy]="true"
+          (onLazyLoad)="onPageChange($event)"
+          [rowHover]="true"
+          styleClass="p-datatable-sm p-datatable-striped"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Title</th>
+              <th>Lead</th>
+              <th style="width:9rem">Priority</th>
+              <th style="width:11rem">Due Date</th>
+              <th style="width:9rem">Status</th>
+              <th>Assigned To</th>
+              <th style="width:8rem">Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-task>
+            <tr>
+              <td class="font-medium">{{ task.title }}</td>
+              <td>
+                <span
+                  class="text-primary cursor-pointer hover:underline"
+                  (click)="viewLead(task.acquiredLeadId)"
+                >
+                  {{ getLeadName(task) }}
+                </span>
+              </td>
+              <td>
+                <p-tag
+                  [value]="task.priority"
+                  [severity]="getPrioritySeverity(task.priority)"
+                />
+              </td>
+              <td>{{ task.dueDate | date:'mediumDate' }}</td>
+              <td>
+                <p-tag
+                  [value]="task.status"
+                  [severity]="getStatusSeverity(task.status)"
+                />
+              </td>
+              <td>{{ task.assignedToName || '—' }}</td>
+              <td>
+                @if (task.status !== 'Done') {
+                  <p-button
+                    icon="pi pi-check"
+                    [rounded]="true"
+                    [text]="true"
+                    severity="success"
+                    pTooltip="Mark Complete"
+                    (onClick)="completeTask(task)"
+                  />
+                }
+                <p-button
+                  icon="pi pi-pencil"
+                  [rounded]="true"
+                  [text]="true"
+                  severity="info"
+                  pTooltip="Edit"
+                  (onClick)="openEdit(task)"
+                />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="7" class="text-center py-8 text-color-secondary">
+                No tasks found.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
     }
-  } @else {
-    <p-table
-      [value]="tasks"
-      [paginator]="true"
-      [rows]="pageSize"
-      [totalRecords]="totalRecords"
-      [lazy]="true"
-      (onLazyLoad)="onPageChange($event)"
-      [rowHover]="true"
-      styleClass="p-datatable-sm"
-    >
-      <ng-template #header>
-        <tr>
-          <th>Title</th>
-          <th>Lead</th>
-          <th style="width:9rem">Priority</th>
-          <th style="width:11rem">Due Date</th>
-          <th style="width:9rem">Status</th>
-          <th>Assigned To</th>
-          <th style="width:8rem">Actions</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-task>
-        <tr>
-          <td class="font-medium">{{ task.title }}</td>
-          <td>
-            <span
-              class="text-primary cursor-pointer hover:underline"
-              (click)="viewLead(task.acquiredLeadId)"
-            >
-              {{ getLeadName(task) }}
-            </span>
-          </td>
-          <td>
-            <p-tag
-              [value]="task.priority"
-              [severity]="getPrioritySeverity(task.priority)"
-            />
-          </td>
-          <td>{{ task.dueDate | date:'mediumDate' }}</td>
-          <td>
-            <p-tag
-              [value]="task.status"
-              [severity]="getStatusSeverity(task.status)"
-            />
-          </td>
-          <td>{{ task.assignedToName || '—' }}</td>
-          <td>
-            @if (task.status !== 'Done') {
-              <p-button
-                icon="pi pi-check"
-                [rounded]="true"
-                [text]="true"
-                severity="success"
-                pTooltip="Mark Complete"
-                (onClick)="completeTask(task)"
-              />
-            }
-            <p-button
-              icon="pi pi-pencil"
-              [rounded]="true"
-              [text]="true"
-              severity="info"
-              pTooltip="Edit"
-              (onClick)="openEdit(task)"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="7" class="text-center py-8 text-color-secondary">
-            No tasks found.
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  }
+  </div>
 </div>
 
 <!-- Edit Task Dialog -->
