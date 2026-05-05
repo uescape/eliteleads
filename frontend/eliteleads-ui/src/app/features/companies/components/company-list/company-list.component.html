@@ -1,83 +1,93 @@
 <p-toast />
 <p-confirmDialog />
 
-<div class="companies-page">
-  <div class="page-header">
-    <h2>Companies</h2>
-    <p-button label="New Company" icon="pi pi-plus-circle" (onClick)="openCreateDialog()" />
-  </div>
-
-  <!-- Filters -->
-  <div class="filters">
-    <div class="search-box">
-      <input
-        type="text"
-        pInputText
-        [(ngModel)]="searchTerm"
-        placeholder="Search companies..."
-        (keyup.enter)="onSearch()"
-        class="w-full"
-      />
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Companies</span>
+      </div>
+      <div class="app-card-actions">
+        <p-button label="New Company" icon="pi pi-plus-circle" (onClick)="openCreateDialog()" />
+      </div>
     </div>
-    <p-button label="Search" icon="pi pi-search" (onClick)="onSearch()" severity="secondary" />
-  </div>
 
-  <!-- Data Table -->
-  <p-table
-    [value]="companies"
-    [loading]="loading"
-    [paginator]="true"
-    [rows]="rows"
-    [totalRecords]="totalRecords"
-    [lazy]="true"
-    [rowsPerPageOptions]="[10, 20, 50]"
-    (onLazyLoad)="onPageChange($event)"
-    styleClass="p-datatable-striped"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Company Name</th>
-        <th>Industry</th>
-        <th>City</th>
-        <th>Phone</th>
-        <th>Website</th>
-        <th>Employees</th>
-        <th>Revenue</th>
-        <th>Leads</th>
-        <th>Owner</th>
-        <th>Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-company>
-      <tr>
-        <td>{{ company.companyName }}</td>
-        <td>{{ company.industry || '-' }}</td>
-        <td>{{ company.city || '-' }}</td>
-        <td>{{ company.phone || '-' }}</td>
-        <td>
-          @if (company.website) {
-            <a [href]="company.website" target="_blank" rel="noopener">{{ company.website }}</a>
-          } @else {
-            -
-          }
-        </td>
-        <td>{{ company.employeeCount || '-' }}</td>
-        <td>{{ formatRevenue(company.annualRevenue) }}</td>
-        <td>
-          <p-tag [value]="company.leadCount.toString()" severity="info" />
-        </td>
-        <td>{{ company.ownerName || '-' }}</td>
-        <td>
-          <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(company)" />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="10" class="text-center">No companies found.</td>
-      </tr>
-    </ng-template>
-  </p-table>
+    <!-- Filters -->
+    <div class="card-toolbar">
+      <div class="search-box">
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="searchTerm"
+          placeholder="Search companies..."
+          (keyup.enter)="onSearch()"
+          class="w-full"
+        />
+      </div>
+      <p-button label="Search" icon="pi pi-search" (onClick)="onSearch()" severity="secondary" />
+    </div>
+
+    <!-- Data Table -->
+    <div class="app-card-body--flush">
+      <div class="table-responsive">
+        <p-table
+          [value]="companies"
+          [loading]="loading"
+          [paginator]="true"
+          [rows]="rows"
+          [totalRecords]="totalRecords"
+          [lazy]="true"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          (onLazyLoad)="onPageChange($event)"
+          styleClass="p-datatable-sm p-datatable-striped"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Company Name</th>
+              <th>Industry</th>
+              <th>City</th>
+              <th>Phone</th>
+              <th>Website</th>
+              <th>Employees</th>
+              <th>Revenue</th>
+              <th>Leads</th>
+              <th>Owner</th>
+              <th>Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-company>
+            <tr>
+              <td>{{ company.companyName }}</td>
+              <td>{{ company.industry || '-' }}</td>
+              <td>{{ company.city || '-' }}</td>
+              <td>{{ company.phone || '-' }}</td>
+              <td>
+                @if (company.website) {
+                  <a [href]="company.website" target="_blank" rel="noopener">{{ company.website }}</a>
+                } @else {
+                  -
+                }
+              </td>
+              <td>{{ company.employeeCount || '-' }}</td>
+              <td>{{ formatRevenue(company.annualRevenue) }}</td>
+              <td>
+                <p-tag [value]="company.leadCount.toString()" severity="info" />
+              </td>
+              <td>{{ company.ownerName || '-' }}</td>
+              <td>
+                <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(company)" />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="10" class="text-center">No companies found.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Create Company Dialog -->
