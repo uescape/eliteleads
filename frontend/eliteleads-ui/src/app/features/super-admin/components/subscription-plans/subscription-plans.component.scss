@@ -23,21 +23,6 @@
   }
 }
 
-.form-select {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  font-size: 0.875rem;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.2s;
-
-  &:focus { border-color: var(--primary-color); }
-}
-
 .form-section {
   margin-top: 1.5rem;
   padding-top: 1rem;
