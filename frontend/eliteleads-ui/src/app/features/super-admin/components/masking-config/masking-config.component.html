@@ -1,49 +1,56 @@
-<div class="sa-page">
-  <div class="page-header">
-    <h2>Field Masking Configuration</h2>
-    <p-button label="Add Rule" icon="pi pi-plus" (onClick)="addNew()" severity="primary" size="small" />
-  </div>
-
-  @if (globalMsg)   { <p-message severity="success" [text]="globalMsg"   styleClass="mb-3" /> }
-  @if (globalError) { <p-message severity="error"   [text]="globalError" styleClass="mb-3" /> }
-  @if (error)       { <p-message severity="error"   [text]="error"       styleClass="mb-3" /> }
-  @if (loading)     { <p-skeleton width="100%" height="300px" borderRadius="14px" /> }
-
-  @if (!loading && !error) {
-    <div class="table-responsive">
-      <p-table [value]="rows" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th pSortableColumn="entityName">Entity <p-sortIcon field="entityName"></p-sortIcon></th>
-            <th pSortableColumn="fieldName">Field <p-sortIcon field="fieldName"></p-sortIcon></th>
-            <th pSortableColumn="maskingFormat">Format <p-sortIcon field="maskingFormat"></p-sortIcon></th>
-            <th>Pattern</th>
-            <th pSortableColumn="appliesToPlans">Applies To <p-sortIcon field="appliesToPlans"></p-sortIcon></th>
-            <th pSortableColumn="isActive">Active <p-sortIcon field="isActive"></p-sortIcon></th>
-            <th></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td>{{ row.entityName }}</td>
-            <td>{{ row.fieldName }}</td>
-            <td>{{ row.maskingFormat }}</td>
-            <td>{{ row.maskPattern ?? '—' }}</td>
-            <td>{{ row.appliesToPlans }}</td>
-            <td>
-              <span class="status-badge" [class.active]="row.isActive" [class.inactive]="!row.isActive">
-                {{ row.isActive ? 'Active' : 'Inactive' }}
-              </span>
-            </td>
-            <td>
-              <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editRow(row)"></button>
-              <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deleteRow(row)"></button>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Field Masking Configuration</span>
+      </div>
+      <div class="app-card-actions">
+        <p-button label="Add Rule" icon="pi pi-plus" (onClick)="addNew()" severity="primary" size="small" />
+      </div>
     </div>
-  }
+    <div class="app-card-body--flush">
+      @if (globalMsg)   { <p-message severity="success" [text]="globalMsg"   styleClass="mb-3" /> }
+      @if (globalError) { <p-message severity="error"   [text]="globalError" styleClass="mb-3" /> }
+      @if (error)       { <p-message severity="error"   [text]="error"       styleClass="mb-3" /> }
+      @if (loading)     { <p-skeleton width="100%" height="300px" borderRadius="14px" /> }
+
+      @if (!loading && !error) {
+        <div class="table-responsive">
+          <p-table [value]="rows" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-sm p-datatable-striped">
+            <ng-template pTemplate="header">
+              <tr>
+                <th pSortableColumn="entityName">Entity <p-sortIcon field="entityName"></p-sortIcon></th>
+                <th pSortableColumn="fieldName">Field <p-sortIcon field="fieldName"></p-sortIcon></th>
+                <th pSortableColumn="maskingFormat">Format <p-sortIcon field="maskingFormat"></p-sortIcon></th>
+                <th>Pattern</th>
+                <th pSortableColumn="appliesToPlans">Applies To <p-sortIcon field="appliesToPlans"></p-sortIcon></th>
+                <th pSortableColumn="isActive">Active <p-sortIcon field="isActive"></p-sortIcon></th>
+                <th></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row>
+              <tr>
+                <td>{{ row.entityName }}</td>
+                <td>{{ row.fieldName }}</td>
+                <td>{{ row.maskingFormat }}</td>
+                <td>{{ row.maskPattern ?? '—' }}</td>
+                <td>{{ row.appliesToPlans }}</td>
+                <td>
+                  <span class="status-badge" [class.active]="row.isActive" [class.inactive]="!row.isActive">
+                    {{ row.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>
+                  <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editRow(row)"></button>
+                  <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deleteRow(row)"></button>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    </div>
+  </div>
 </div>
 
 <p-dialog [(visible)]="displayDialog" [header]="isNew ? 'Add Masking Rule' : 'Edit Masking Rule'" [modal]="true" [style]="{ width: '560px' }">

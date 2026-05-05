@@ -1,42 +1,47 @@
-<div class="sa-page">
-  <div class="page-header">
-    <h2>Subscription Plans</h2>
-  </div>
-
-  @if (error) { <p-message severity="error" [text]="error" styleClass="mb-3" /> }
-  @if (loading) { <p-skeleton width="100%" height="300px" borderRadius="14px" /> }
-
-  @if (!loading) {
-    <div class="table-responsive">
-      <p-table [value]="plans" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th pSortableColumn="planName">Name <p-sortIcon field="planName"></p-sortIcon></th>
-            <th pSortableColumn="priceMonthly">Price <p-sortIcon field="priceMonthly"></p-sortIcon></th>
-            <th pSortableColumn="maxLeads">Max Leads <p-sortIcon field="maxLeads"></p-sortIcon></th>
-            <th pSortableColumn="isActive">Status <p-sortIcon field="isActive"></p-sortIcon></th>
-            <th></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-plan>
-          <tr>
-            <td>{{ plan.planName }}</td>
-            <td>${{ plan.priceMonthly }}</td>
-            <td>{{ plan.maxLeads === -1 ? 'Unlimited' : plan.maxLeads }}</td>
-            <td>
-              <span class="status-badge" [class.active]="plan.isActive" [class.inactive]="!plan.isActive">
-                {{ plan.isActive ? 'Active' : 'Inactive' }}
-              </span>
-            </td>
-            <td>
-              <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editPlan(plan)"></button>
-              <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deletePlan(plan)"></button>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Subscription Plans</span>
+      </div>
     </div>
-  }
+    <div class="app-card-body--flush">
+      @if (error) { <p-message severity="error" [text]="error" styleClass="mb-3" /> }
+      @if (loading) { <p-skeleton width="100%" height="300px" borderRadius="14px" /> }
+
+      @if (!loading) {
+        <div class="table-responsive">
+          <p-table [value]="plans" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-sm p-datatable-striped">
+            <ng-template pTemplate="header">
+              <tr>
+                <th pSortableColumn="planName">Name <p-sortIcon field="planName"></p-sortIcon></th>
+                <th pSortableColumn="priceMonthly">Price <p-sortIcon field="priceMonthly"></p-sortIcon></th>
+                <th pSortableColumn="maxLeads">Max Leads <p-sortIcon field="maxLeads"></p-sortIcon></th>
+                <th pSortableColumn="isActive">Status <p-sortIcon field="isActive"></p-sortIcon></th>
+                <th></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-plan>
+              <tr>
+                <td>{{ plan.planName }}</td>
+                <td>${{ plan.priceMonthly }}</td>
+                <td>{{ plan.maxLeads === -1 ? 'Unlimited' : plan.maxLeads }}</td>
+                <td>
+                  <span class="status-badge" [class.active]="plan.isActive" [class.inactive]="!plan.isActive">
+                    {{ plan.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>
+                  <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editPlan(plan)"></button>
+                  <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deletePlan(plan)"></button>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    </div>
+  </div>
 </div>
 
 <p-dialog [(visible)]="displayDialog" header="Edit Plan" [modal]="true" [style]="{ width: '520px' }">
@@ -63,10 +68,7 @@
 
     <div class="form-group">
       <label>Quota Reset Type</label>
-      <select [(ngModel)]="selectedPlan.quotaResetType" class="form-select">
-        <option value="Lifetime">Lifetime</option>
-        <option value="Monthly">Monthly</option>
-      </select>
+      <p-select [(ngModel)]="selectedPlan.quotaResetType" [options]="['Lifetime', 'Monthly']" placeholder="Select type" styleClass="w-full"></p-select>
     </div>
 
     <div class="form-section">

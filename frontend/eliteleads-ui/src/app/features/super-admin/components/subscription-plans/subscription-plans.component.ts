@@ -10,6 +10,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { SelectModule } from 'primeng/select';
 import { SubscriptionPlanService } from '../../services/subscription-plan.service';
 import { SubscriptionPlanDto } from '../../models/super-admin.model';
 
@@ -27,7 +28,8 @@ import { SubscriptionPlanDto } from '../../models/super-admin.model';
     InputNumberModule,
     InputTextModule,
     MessageModule,
-    SkeletonModule
+    SkeletonModule,
+    SelectModule
   ],
   templateUrl: './subscription-plans.component.html',
   styleUrl: './subscription-plans.component.scss'
