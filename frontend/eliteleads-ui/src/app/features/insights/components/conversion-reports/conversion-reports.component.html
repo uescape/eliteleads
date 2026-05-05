@@ -48,7 +48,7 @@
       </div>
 
       <!-- Win/Loss Trend: full-width -->
-      <div class="chart-panel chart-panel--full">
+      <div class="chart-panel">
         <div class="chart-label">Win / Loss Trend</div>
         @if (loading) { <p-skeleton height="260px"></p-skeleton> }
         @else if (data && data.winLoss.trend.length > 0) {
