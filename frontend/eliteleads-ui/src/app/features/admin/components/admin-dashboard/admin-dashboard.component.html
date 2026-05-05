@@ -1,105 +1,110 @@
-<div class="admin-dashboard">
-  <div class="page-header">
-    <h2>Admin Dashboard</h2>
-    <p>Overview of users and access control in {{ isSuperAdmin ? 'the platform' : 'your agency' }}.</p>
-  </div>
-
-  <!-- KPI Cards -->
-  <div class="stat-grid" *ngIf="!loading; else skelGrid">
-    <div class="stat-card">
-      <div class="stat-icon icon-users"><i class="pi pi-users"></i></div>
-      <div class="stat-body">
-        <div class="stat-value">{{ totalUsers }}</div>
-        <div class="stat-label">Total Users</div>
-      </div>
+<div class="page-wrapper">
+  <!-- Card 1: KPI stats -->
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Admin Dashboard</span></div>
     </div>
-    <div class="stat-card">
-      <div class="stat-icon icon-active"><i class="pi pi-check-circle"></i></div>
-      <div class="stat-body">
-        <div class="stat-value">{{ activeUsers }}</div>
-        <div class="stat-label">Active Users</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon icon-inactive"><i class="pi pi-ban"></i></div>
-      <div class="stat-body">
-        <div class="stat-value">{{ inactiveUsers }}</div>
-        <div class="stat-label">Inactive Users</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon icon-roles"><i class="pi pi-shield"></i></div>
-      <div class="stat-body">
-        <div class="stat-value">{{ roleCounts.length }}</div>
-        <div class="stat-label">Roles in Use</div>
-      </div>
-    </div>
-  </div>
-
-  <ng-template #skelGrid>
-    <div class="stat-grid">
-      <p-skeleton *ngFor="let i of [1,2,3,4]" width="100%" height="88px" borderRadius="14px" />
-    </div>
-  </ng-template>
-
-  <div class="dashboard-grid" *ngIf="!loading">
-    <!-- Role breakdown -->
-    <div class="dash-card">
-      <div class="dash-card-header">
-        <h3>Role Breakdown</h3>
-        <a routerLink="/admin/rbac" class="view-link">Manage Permissions <i class="pi pi-arrow-right"></i></a>
-      </div>
-      <div class="role-list">
-        <div class="role-row" *ngFor="let r of roleCounts">
-          <span class="role-name">{{ r.role }}</span>
-          <div class="role-bar-wrap">
-            <div class="role-bar" [style.width.%]="(r.count / totalUsers) * 100"></div>
-          </div>
-          <span class="role-count">{{ r.count }}</span>
+    <div class="app-card-body">
+      <div class="stats-grid" *ngIf="!loading; else skelGrid">
+        <div class="stat-tile">
+          <div class="stat-label">TOTAL USERS</div>
+          <div class="stat-value">{{ totalUsers }}</div>
         </div>
-        <div class="empty-state" *ngIf="roleCounts.length === 0">No role data available.</div>
-      </div>
-    </div>
-
-    <!-- Recent users -->
-    <div class="dash-card">
-      <div class="dash-card-header">
-        <h3>Recently Added</h3>
-        <a routerLink="/admin/staff" class="view-link">View All <i class="pi pi-arrow-right"></i></a>
-      </div>
-      <div class="recent-user-list">
-        <div class="recent-user" *ngFor="let u of recentUsers">
-          <div class="user-avatar">{{ u.fullName.charAt(0).toUpperCase() }}</div>
-          <div class="user-info">
-            <strong>{{ u.fullName }}</strong>
-            <span>{{ u.email }}</span>
-          </div>
-          <span class="user-status" [class.active]="u.isActive" [class.inactive]="!u.isActive">
-            {{ u.isActive ? 'Active' : 'Inactive' }}
-          </span>
+        <div class="stat-tile">
+          <div class="stat-label">ACTIVE USERS</div>
+          <div class="stat-value">{{ activeUsers }}</div>
         </div>
-        <div class="empty-state" *ngIf="recentUsers.length === 0">No users yet.</div>
+        <div class="stat-tile">
+          <div class="stat-label">INACTIVE USERS</div>
+          <div class="stat-value">{{ inactiveUsers }}</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">ROLES IN USE</div>
+          <div class="stat-value">{{ roleCounts.length }}</div>
+        </div>
+      </div>
+
+      <ng-template #skelGrid>
+        <div class="stats-grid">
+          <p-skeleton *ngFor="let i of [1,2,3,4]" width="100%" height="88px" borderRadius="14px" />
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <!-- Card 2: role breakdown + recently added users -->
+  <div class="app-card mt-card" *ngIf="!loading">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Overview</span></div>
+    </div>
+    <div class="app-card-body">
+      <div class="charts-grid">
+        <!-- Role Breakdown panel -->
+        <div class="chart-panel">
+          <div class="chart-label">
+            Role Breakdown
+            <a routerLink="/admin/rbac" class="view-link">Manage Permissions <i class="pi pi-arrow-right"></i></a>
+          </div>
+          <div class="role-list">
+            <div class="role-row" *ngFor="let r of roleCounts">
+              <span class="role-name">{{ r.role }}</span>
+              <div class="role-bar-wrap">
+                <div class="role-bar" [style.width.%]="(r.count / totalUsers) * 100"></div>
+              </div>
+              <span class="role-count">{{ r.count }}</span>
+            </div>
+            <div class="empty-state" *ngIf="roleCounts.length === 0">No role data available.</div>
+          </div>
+        </div>
+
+        <!-- Recently Added panel -->
+        <div class="chart-panel">
+          <div class="chart-label">
+            Recently Added
+            <a routerLink="/admin/staff" class="view-link">View All <i class="pi pi-arrow-right"></i></a>
+          </div>
+          <div class="recent-user-list">
+            <div class="recent-user" *ngFor="let u of recentUsers">
+              <div class="user-avatar">{{ u.fullName.charAt(0).toUpperCase() }}</div>
+              <div class="user-info">
+                <strong>{{ u.fullName }}</strong>
+                <span>{{ u.email }}</span>
+              </div>
+              <span class="user-status" [class.active]="u.isActive" [class.inactive]="!u.isActive">
+                {{ u.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+            <div class="empty-state" *ngIf="recentUsers.length === 0">No users yet.</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Quick actions -->
-  <div class="quick-actions" *ngIf="!loading">
-    <a routerLink="/admin/staff" class="action-card">
-      <i class="pi pi-user-plus"></i>
-      <span>Manage Users</span>
-    </a>
-    <a routerLink="/admin/rbac" class="action-card">
-      <i class="pi pi-sitemap"></i>
-      <span>Role Permissions</span>
-    </a>
-    <a routerLink="/admin/user-permissions" class="action-card">
-      <i class="pi pi-key"></i>
-      <span>User Overrides</span>
-    </a>
-    <a routerLink="/admin/config" class="action-card">
-      <i class="pi pi-cog"></i>
-      <span>Configuration</span>
-    </a>
+  <!-- Card 3: quick actions -->
+  <div class="app-card mt-card" *ngIf="!loading">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Quick Actions</span></div>
+    </div>
+    <div class="app-card-body">
+      <div class="quick-actions-grid">
+        <a routerLink="/admin/staff" class="action-card">
+          <i class="pi pi-user-plus"></i>
+          <span>Manage Users</span>
+        </a>
+        <a routerLink="/admin/rbac" class="action-card">
+          <i class="pi pi-sitemap"></i>
+          <span>Role Permissions</span>
+        </a>
+        <a routerLink="/admin/user-permissions" class="action-card">
+          <i class="pi pi-key"></i>
+          <span>User Overrides</span>
+        </a>
+        <a routerLink="/admin/config" class="action-card">
+          <i class="pi pi-cog"></i>
+          <span>Configuration</span>
+        </a>
+      </div>
+    </div>
   </div>
 </div>
