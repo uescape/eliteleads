@@ -1,13 +1,3 @@
-.stat-icon {
-  width: 48px; height: 48px; border-radius: 12px;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  i { font-size: 1.25rem; color: #fff; }
-  &.icon-users   { background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); }
-  &.icon-active  { background: linear-gradient(135deg, var(--success-color), #047857); }
-  &.icon-inactive{ background: linear-gradient(135deg, var(--text-tertiary), #6b7280); }
-  &.icon-roles   { background: linear-gradient(135deg, var(--warning-color), var(--warning-dark)); }
-}
-
 // ── chart-panel header with link ─────────────────────────────────────────
 .chart-label {
   display: flex;
