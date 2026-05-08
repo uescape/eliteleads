@@ -1,28 +1,8 @@
 .card {
-  code {
-    background-color: #f5f5f5;
-    padding: 0.25rem 0.5rem;
-    border-radius: 0.25rem;
-    font-family: 'Monaco', 'Courier New', monospace;
-    font-size: 0.875rem;
-    max-width: 100%;
-    word-break: break-all;
-  }
-
   .action-buttons {
     button {
       margin-right: 0.25rem;
     }
-  }
-
-  .badge {
-    display: inline-block;
-    padding: 0.375rem 0.75rem;
-    background-color: #e3f2fd;
-    color: #1976d2;
-    border-radius: 0.25rem;
-    font-size: 0.875rem;
-    font-weight: 500;
   }
 
   .mb-2 {
@@ -60,20 +40,20 @@
 }
 
 .test-panel {
-  background: var(--bg-secondary);
+  background: var(--surface-ground);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 1.25rem;
 }
 
 .test-result {
-  background: var(--bg-tertiary);
+  background: var(--surface-card);
   border: 1px solid var(--border-color);
   border-radius: 6px;
 }
 
 code {
-  background: var(--bg-tertiary);
+  background: var(--surface-ground);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: 'Monaco', 'Courier New', monospace;
@@ -82,7 +62,7 @@ code {
 }
 
 .empty-state {
-  background: var(--bg-secondary);
+  background: var(--surface-ground);
   border: 1px dashed var(--border-color);
   border-radius: 8px;
   color: var(--text-color-secondary, #6c757d);
