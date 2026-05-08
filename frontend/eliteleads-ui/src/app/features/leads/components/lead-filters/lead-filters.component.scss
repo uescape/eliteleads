@@ -141,22 +141,6 @@
   }
 }
 
-// Force PrimeNG datepicker and select to fill their grid cell
-::ng-deep .filter-dialog-body {
-  p-datepicker,
-  p-select,
-  p-multiselect {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .p-datepicker-input-icon-container,
-  .p-datepicker-input {
-    width: 100%;
-    min-width: 0;
-  }
-}
 
 // ── Dialog footer ──────────────────────────────────────────────────────────
 .dialog-footer {
