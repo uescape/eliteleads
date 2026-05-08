@@ -125,7 +125,7 @@
         <p-table *ngIf="!loadingRules && detectionRules.length > 0"
                  [value]="detectionRules"
                  responsiveLayout="scroll"
-                 styleClass="p-datatable-sm"
+                 styleClass="p-datatable-sm p-datatable-striped"
                  dataKey="sourceDetectionRuleId">
           <ng-template pTemplate="header">
             <tr>
@@ -170,7 +170,6 @@
 
       <!-- Test Panel -->
       <div *ngIf="showTestPanel" class="test-panel mt-4">
-        <p-divider></p-divider>
         <h6 class="mb-3">
           <i class="pi pi-flask mr-2 text-info"></i>Test Detection Rules
         </h6>
