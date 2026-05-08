@@ -1,125 +1,135 @@
 <p-toast />
 
-<div class="flex gap-4 h-full" style="min-height: 600px;">
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">User Permissions</span></div>
+    </div>
+    <div class="app-card-body--flush">
+      <div class="split-panel">
 
-  <!-- Left panel: user list -->
-  <div class="card w-80 flex-shrink-0 flex flex-col gap-3">
-    <h3 class="text-lg font-semibold m-0">Users</h3>
-    <p-inputtext
-      [(ngModel)]="searchText"
-      placeholder="Search..."
-      class="w-full"
-    />
-
-    @if (usersLoading) {
-      @for (_ of [1,2,3,4,5]; track _) {
-        <p-skeleton height="3rem" styleClass="mb-1" />
-      }
-    } @else {
-      <div class="flex flex-col gap-1 overflow-y-auto" style="max-height: 520px;">
-        @for (user of filteredUsers; track user.id) {
-          <div
-            class="flex items-center gap-3 p-3 rounded-lg cursor-pointer"
-            [class.bg-primary-50]="selectedUser?.id === user.id"
-            (click)="selectUser(user)"
-          >
-            <div class="flex-1 min-w-0">
-              <div class="font-medium text-sm truncate">{{ user.fullName }}</div>
-              <div class="text-xs text-color-secondary truncate">{{ user.email }}</div>
-            </div>
-            <p-tag
-              [value]="user.roles.length ? user.roles[0] : 'No role'"
-              [severity]="getRoleBadgeSeverity(user.roles)"
-            />
-          </div>
-        }
-      </div>
-    }
-  </div>
-
-  <!-- Right panel: permission editor -->
-  <div class="card flex-1 flex flex-col gap-4">
-    @if (!selectedUser) {
-      <div class="flex items-center justify-center h-full text-color-secondary">
-        <span>Select a user to manage their permissions</span>
-      </div>
-    } @else {
-      <!-- Header -->
-      <div class="flex justify-between items-start">
-        <div>
-          <h3 class="text-lg font-semibold m-0">{{ selectedUser.fullName }}</h3>
-          <p class="text-sm text-color-secondary mt-1">
-            {{ inheritedCount }} inherited from role &middot;
-            <span class="text-green-600">{{ grantedCount }} granted</span> &middot;
-            <span class="text-red-500">{{ revokedCount }} revoked</span>
-          </p>
-        </div>
-        <div class="flex gap-2">
-          <p-button
-            label="Reset All"
-            icon="pi pi-refresh"
-            severity="secondary"
-            [outlined]="true"
-            size="small"
-            (onClick)="resetAll()"
-            [loading]="saving"
-            pTooltip="Clear all overrides, revert to role defaults"
+        <!-- Left panel: user list -->
+        <div class="split-panel__list">
+          <h3 class="text-lg font-semibold m-0">Users</h3>
+          <p-inputtext
+            [(ngModel)]="searchText"
+            placeholder="Search..."
+            class="w-full"
           />
-          <p-button
-            label="Save"
-            icon="pi pi-save"
-            size="small"
-            (onClick)="save()"
-            [loading]="saving"
-          />
-        </div>
-      </div>
 
-      <!-- Legend -->
-      <div class="flex gap-4 text-sm">
-        <span class="flex items-center gap-1"><span class="inline-block w-4 h-4 rounded bg-surface-200"></span> Default (role)</span>
-        <span class="flex items-center gap-1"><span class="inline-block w-4 h-4 rounded bg-green-100"></span> Granted (+)</span>
-        <span class="flex items-center gap-1"><span class="inline-block w-4 h-4 rounded bg-red-100"></span> Revoked (−)</span>
-      </div>
-
-      @if (loading) {
-        @for (_ of [1,2,3]; track _) {
-          <p-skeleton height="6rem" styleClass="mb-2" />
-        }
-      } @else {
-        @for (section of sections; track section.parentId) {
-          <div class="border border-surface rounded-lg overflow-hidden mb-2">
-            <div class="px-4 py-2 bg-surface-50 font-semibold text-sm">{{ section.parentName }}</div>
-            <div class="grid grid-cols-2 gap-0">
-              @for (item of section.items; track item.menuId) {
+          @if (usersLoading) {
+            @for (_ of [1,2,3,4,5]; track _) {
+              <p-skeleton height="3rem" styleClass="mb-1" />
+            }
+          } @else {
+            <div class="flex flex-col gap-1 overflow-y-auto" style="max-height: 520px;">
+              @for (user of filteredUsers; track user.id) {
                 <div
-                  class="flex items-center justify-between px-4 py-2 border-b border-surface-100 cursor-pointer"
-                  [class.bg-green-50]="getOverrideState(item.menuId) === 'granted'"
-                  [class.bg-red-50]="getOverrideState(item.menuId) === 'revoked'"
-                  (click)="cycleOverride(item)"
-                  [pTooltip]="item.roleGranted ? 'Role grants this' : 'Role does not grant this'"
+                  class="flex items-center gap-3 p-3 rounded-lg cursor-pointer"
+                  [class.bg-primary-50]="selectedUser?.id === user.id"
+                  (click)="selectUser(user)"
                 >
-                  <div class="flex items-center gap-2">
-                    @if (item.roleGranted && getOverrideState(item.menuId) === 'default') {
-                      <i class="pi pi-check text-color-secondary text-xs"></i>
-                    }
-                    <span class="text-sm">{{ item.menuName }}</span>
+                  <div class="flex-1 min-w-0">
+                    <div class="font-medium text-sm truncate">{{ user.fullName }}</div>
+                    <div class="text-xs text-color-secondary truncate">{{ user.email }}</div>
                   </div>
-                  <span class="text-xs font-medium">
-                    @if (getOverrideState(item.menuId) === 'granted') {
-                      <span class="text-green-600">+ Granted</span>
-                    } @else if (getOverrideState(item.menuId) === 'revoked') {
-                      <span class="text-red-500">− Revoked</span>
-                    } @else {
-                      <span class="text-color-secondary">Default</span>
-                    }
-                  </span>
+                  <p-tag
+                    [value]="user.roles.length ? user.roles[0] : 'No role'"
+                    [severity]="getRoleBadgeSeverity(user.roles)"
+                  />
                 </div>
               }
             </div>
-          </div>
-        }
-      }
-    }
+          }
+        </div>
+
+        <!-- Right panel: permission editor -->
+        <div class="split-panel__detail">
+          @if (!selectedUser) {
+            <div class="flex items-center justify-center h-full text-color-secondary">
+              <span>Select a user to manage their permissions</span>
+            </div>
+          } @else {
+            <!-- Header -->
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="text-lg font-semibold m-0">{{ selectedUser.fullName }}</h3>
+                <p class="text-sm text-color-secondary mt-1">
+                  {{ inheritedCount }} inherited from role &middot;
+                  <span class="text-green-600">{{ grantedCount }} granted</span> &middot;
+                  <span class="text-red-500">{{ revokedCount }} revoked</span>
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <p-button
+                  label="Reset All"
+                  icon="pi pi-refresh"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (onClick)="resetAll()"
+                  [loading]="saving"
+                  pTooltip="Clear all overrides, revert to role defaults"
+                />
+                <p-button
+                  label="Save"
+                  icon="pi pi-save"
+                  size="small"
+                  (onClick)="save()"
+                  [loading]="saving"
+                />
+              </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex gap-4 text-sm">
+              <span class="flex items-center gap-1"><span class="inline-block w-4 h-4 rounded bg-surface-200"></span> Default (role)</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-4 h-4 rounded bg-green-100"></span> Granted (+)</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-4 h-4 rounded bg-red-100"></span> Revoked (−)</span>
+            </div>
+
+            @if (loading) {
+              @for (_ of [1,2,3]; track _) {
+                <p-skeleton height="6rem" styleClass="mb-2" />
+              }
+            } @else {
+              @for (section of sections; track section.parentId) {
+                <div class="border border-surface rounded-lg overflow-hidden mb-2">
+                  <div class="px-4 py-2 bg-surface-50 font-semibold text-sm">{{ section.parentName }}</div>
+                  <div class="grid grid-cols-2 gap-0">
+                    @for (item of section.items; track item.menuId) {
+                      <div
+                        class="flex items-center justify-between px-4 py-2 border-b border-surface-100 cursor-pointer"
+                        [class.bg-green-50]="getOverrideState(item.menuId) === 'granted'"
+                        [class.bg-red-50]="getOverrideState(item.menuId) === 'revoked'"
+                        (click)="cycleOverride(item)"
+                        [pTooltip]="item.roleGranted ? 'Role grants this' : 'Role does not grant this'"
+                      >
+                        <div class="flex items-center gap-2">
+                          @if (item.roleGranted && getOverrideState(item.menuId) === 'default') {
+                            <i class="pi pi-check text-color-secondary text-xs"></i>
+                          }
+                          <span class="text-sm">{{ item.menuName }}</span>
+                        </div>
+                        <span class="text-xs font-medium">
+                          @if (getOverrideState(item.menuId) === 'granted') {
+                            <span class="text-green-600">+ Granted</span>
+                          } @else if (getOverrideState(item.menuId) === 'revoked') {
+                            <span class="text-red-500">− Revoked</span>
+                          } @else {
+                            <span class="text-color-secondary">Default</span>
+                          }
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          }
+        </div>
+
+      </div>
+    </div>
   </div>
 </div>
