@@ -9,24 +9,25 @@
 }
 
 @if (!loadingLead && lead) {
-  <div class="lead-detail">
+  <div class="page-wrapper">
+    <div class="app-card">
 
-    <!-- Header -->
-    <div class="page-header">
-      <p-button icon="pi pi-arrow-left" [text]="true" severity="secondary" (onClick)="goBack()" />
-      <div class="header-info">
-        <h2>{{ lead.firstName }} {{ lead.lastName }}</h2>
-        @if (lead.title) {
-          <span class="lead-title">{{ lead.title }}</span>
-        }
+      <!-- Header -->
+      <div class="app-card-header">
+        <div class="app-card-title">
+          <span class="title">{{ lead.firstName }} {{ lead.lastName }}</span>
+          @if (lead.pipelineStageName) {
+            <p-tag [value]="lead.pipelineStageName" [severity]="getStageSeverity(lead)" />
+          }
+        </div>
+        <div class="app-card-actions">
+          <p-button icon="pi pi-arrow-left" label="Back" [text]="true" severity="secondary" (onClick)="goBack()" />
+        </div>
       </div>
-      @if (lead.pipelineStageName) {
-        <p-tag [value]="lead.pipelineStageName" [severity]="getStageSeverity(lead)" />
-      }
-    </div>
 
-    <!-- Tabs -->
-    <p-tabs [value]="0" (valueChange)="onTabChange($event)">
+      <!-- Tabs -->
+      <div class="app-card-body--flush">
+      <p-tabs [value]="0" (valueChange)="onTabChange($event)">
 
       <!-- Tab 0: Overview -->
       <p-tabpanel header="Overview" [value]="0">
@@ -183,6 +184,8 @@
       </p-tabpanel>
 
     </p-tabs>
+      </div>
+    </div>
   </div>
 }
 
