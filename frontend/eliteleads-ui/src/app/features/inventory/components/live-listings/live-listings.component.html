@@ -1,124 +1,137 @@
 <p-toast />
 <p-confirmDialog />
 
-<div class="live-listings">
-
-  <!-- Toolbar -->
-  <div class="listings-toolbar">
-    <div class="search-wrap">
-      <i class="pi pi-search"></i>
-      <input
-        pInputText
-        type="text"
-        placeholder="Search leads…"
-        [(ngModel)]="searchText"
-        (ngModelChange)="onSearchChange()"
-        class="search-input"
-      />
-    </div>
-
-    <p-button
-      label="Advanced Filter"
-      icon="pi pi-sliders-h"
-      severity="secondary"
-      (onClick)="openFilterDialog()"
-    />
-
-    <div class="credit-badge" *ngIf="creditBalance !== null">
-      <i class="pi pi-wallet"></i>
-      Balance: <strong>{{ creditBalance }} credits</strong>
-    </div>
-  </div>
-
-  <!-- Active filter chips -->
-  <div class="filter-chips" *ngIf="activeFilters.length > 0">
-    <span
-      class="filter-chip"
-      *ngFor="let chip of activeFilters"
-      [attr.data-key]="chip.key"
-    >
-      {{ chip.label }}: {{ chip.value }}
-      <i class="pi pi-times chip-remove" (click)="removeFilter(chip.key)"></i>
-    </span>
-    <span class="clear-all" (click)="resetFilters()">Clear all</span>
-  </div>
-
-  <!-- Lead list -->
-  <div class="listings-list">
-
-    <!-- Skeleton loading -->
-    <ng-container *ngIf="loading">
-      <div class="lead-row skeleton-row" *ngFor="let i of [1,2,3,4,5]">
-        <p-skeleton shape="circle" size="36px" />
-        <div class="lead-info">
-          <p-skeleton width="140px" height="14px" />
-          <p-skeleton width="200px" height="11px" styleClass="mt-1" />
-        </div>
-        <p-skeleton width="60px" height="11px" />
-        <p-skeleton width="110px" height="32px" borderRadius="6px" />
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Live Listings</span>
       </div>
-    </ng-container>
+      <div class="app-card-actions">
+        <div class="credit-badge" *ngIf="creditBalance !== null">
+          <i class="pi pi-wallet"></i>
+          Balance: <strong>{{ creditBalance }} credits</strong>
+        </div>
+      </div>
+    </div>
 
-    <!-- Rows -->
-    <ng-container *ngIf="!loading">
-      <div
-        class="lead-row"
-        *ngFor="let listing of listings"
-        [class.acquired]="listing.isAcquired"
-      >
-        <div
-          class="avatar"
-          [style.background]="getAvatarColor(listing.maskedName)"
-        >
-          {{ getAvatarLetter(listing.maskedName) }}
+    <div class="card-toolbar">
+      <!-- Search + Advanced Filter -->
+      <div class="toolbar-row">
+        <div class="search-wrap">
+          <i class="pi pi-search"></i>
+          <input
+            pInputText
+            type="text"
+            placeholder="Search leads…"
+            [(ngModel)]="searchText"
+            (ngModelChange)="onSearchChange()"
+            class="search-input"
+          />
         </div>
 
-        <div class="lead-info">
-          <div class="lead-name">{{ listing.maskedName }}</div>
-          <div class="lead-meta">
-            {{ listing.title }}
-            <span *ngIf="listing.title && listing.companyName"> · </span>
-            {{ listing.companyName }}
-          </div>
-        </div>
-
-        <div class="published-age">{{ timeAgo(listing.publishedAt) }}</div>
-
         <p-button
-          *ngIf="!listing.isAcquired"
-          [label]="'Acquire — ' + listing.costInCredits + ' cr'"
-          icon="pi pi-shopping-cart"
-          severity="success"
-          size="small"
-          [loading]="acquiringId === listing.leadId"
-          (onClick)="confirmAcquire(listing)"
-        />
-
-        <p-button
-          *ngIf="listing.isAcquired"
-          label="✓ Acquired"
+          label="Advanced Filter"
+          icon="pi pi-sliders-h"
           severity="secondary"
-          size="small"
-          [disabled]="true"
+          (onClick)="openFilterDialog()"
         />
       </div>
 
-      <!-- Empty state -->
-      <div class="empty-state" *ngIf="listings.length === 0">
-        <i class="pi pi-inbox"></i>
-        <p>No public leads match your filters.</p>
+      <!-- Active filter chips -->
+      <div class="filter-chips" *ngIf="activeFilters.length > 0">
+        <span
+          class="filter-chip"
+          *ngFor="let chip of activeFilters"
+          [attr.data-key]="chip.key"
+        >
+          {{ chip.label }}: {{ chip.value }}
+          <i class="pi pi-times chip-remove" (click)="removeFilter(chip.key)"></i>
+        </span>
+        <span class="clear-all" (click)="resetFilters()">Clear all</span>
       </div>
-    </ng-container>
+    </div>
+
+    <div class="app-card-body--flush">
+
+      <!-- Lead list -->
+      <div class="listings-list">
+
+        <!-- Skeleton loading -->
+        <ng-container *ngIf="loading">
+          <div class="lead-row skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+            <p-skeleton shape="circle" size="36px" />
+            <div class="lead-info">
+              <p-skeleton width="140px" height="14px" />
+              <p-skeleton width="200px" height="11px" styleClass="mt-1" />
+            </div>
+            <p-skeleton width="60px" height="11px" />
+            <p-skeleton width="110px" height="32px" borderRadius="6px" />
+          </div>
+        </ng-container>
+
+        <!-- Rows -->
+        <ng-container *ngIf="!loading">
+          <div
+            class="lead-row"
+            *ngFor="let listing of listings"
+            [class.acquired]="listing.isAcquired"
+          >
+            <div
+              class="avatar"
+              [style.background]="getAvatarColor(listing.maskedName)"
+            >
+              {{ getAvatarLetter(listing.maskedName) }}
+            </div>
+
+            <div class="lead-info">
+              <div class="lead-name">{{ listing.maskedName }}</div>
+              <div class="lead-meta">
+                {{ listing.title }}
+                <span *ngIf="listing.title && listing.companyName"> · </span>
+                {{ listing.companyName }}
+              </div>
+            </div>
+
+            <div class="published-age">{{ timeAgo(listing.publishedAt) }}</div>
+
+            <p-button
+              *ngIf="!listing.isAcquired"
+              [label]="'Acquire — ' + listing.costInCredits + ' cr'"
+              icon="pi pi-shopping-cart"
+              severity="success"
+              size="small"
+              [loading]="acquiringId === listing.leadId"
+              (onClick)="confirmAcquire(listing)"
+            />
+
+            <p-button
+              *ngIf="listing.isAcquired"
+              label="✓ Acquired"
+              severity="secondary"
+              size="small"
+              [disabled]="true"
+            />
+          </div>
+
+          <!-- Empty state -->
+          <div class="empty-state" *ngIf="listings.length === 0">
+            <i class="pi pi-inbox"></i>
+            <p>No public leads match your filters.</p>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Paginator -->
+      <p-paginator
+        *ngIf="totalRecords > pageSize"
+        [rows]="pageSize"
+        [totalRecords]="totalRecords"
+        (onPageChange)="onPageChange($event)"
+      />
+
+    </div>
   </div>
-
-  <!-- Paginator -->
-  <p-paginator
-    *ngIf="totalRecords > pageSize"
-    [rows]="pageSize"
-    [totalRecords]="totalRecords"
-    (onPageChange)="onPageChange($event)"
-  />
-
 </div>
 
 <!-- Advanced Filter Dialog -->
