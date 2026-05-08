@@ -44,68 +44,118 @@
 
 <!-- Advanced Filters Dialog -->
 <p-dialog
-  header="Advanced Filters"
   [(visible)]="showFiltersDialog"
   [modal]="true"
-  [style]="{ width: 'min(480px, 95vw)' }"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: 'min(520px, 95vw)' }"
 >
-  <div class="dialog-filters">
-    <div class="field">
-      <label>Pipeline Stages</label>
-      <p-multiSelect
-        [options]="pipelineStages"
-        [(ngModel)]="dialogStages"
-        [maxSelectedLabels]="2"
-        selectedItemsLabel="{0} stages selected"
-        placeholder="Select stages..."
-        styleClass="w-full"
-      />
+  <ng-template #header>
+    <div class="dialog-header">
+      <div class="dialog-header-icon">
+        <i class="pi pi-sliders-h"></i>
+      </div>
+      <div>
+        <div class="dialog-header-title">Advanced Filters</div>
+        <div class="dialog-header-sub">Narrow down leads by attributes and date</div>
+      </div>
     </div>
-    <div class="field">
-      <label>Lead Owner</label>
-      <p-select
-        [options]="owners"
-        [(ngModel)]="dialogOwner"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Any owner"
-        styleClass="w-full"
-      />
-    </div>
-    <div class="field">
-      <label>Source</label>
-      <p-select
-        [options]="sources"
-        [(ngModel)]="dialogSource"
-        placeholder="Any source"
-        styleClass="w-full"
-      />
-    </div>
-    <div class="field-row">
+  </ng-template>
+
+  <div class="filter-dialog-body">
+
+    <!-- Lead Attributes -->
+    <div class="filter-section">
+      <div class="filter-section-title">
+        <i class="pi pi-user"></i>
+        Lead Attributes
+      </div>
+
       <div class="field">
-        <label>From Date</label>
-        <p-datepicker
-          [(ngModel)]="dialogStartDate"
-          [showIcon]="true"
-          placeholder="Start date"
-          dateFormat="mm/dd/yy"
+        <label><i class="pi pi-flag"></i> Pipeline Stage</label>
+        <p-multiSelect
+          [options]="pipelineStages"
+          [(ngModel)]="dialogStages"
+          [maxSelectedLabels]="2"
+          selectedItemsLabel="{0} stages selected"
+          placeholder="Any stage"
           styleClass="w-full"
         />
       </div>
-      <div class="field">
-        <label>To Date</label>
-        <p-datepicker
-          [(ngModel)]="dialogEndDate"
-          [showIcon]="true"
-          placeholder="End date"
-          dateFormat="mm/dd/yy"
-          styleClass="w-full"
-        />
+
+      <div class="two-col">
+        <div class="field">
+          <label><i class="pi pi-users"></i> Lead Owner</label>
+          <p-select
+            [options]="owners"
+            [(ngModel)]="dialogOwner"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Any owner"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="field">
+          <label><i class="pi pi-tag"></i> Source</label>
+          <p-select
+            [options]="sources"
+            [(ngModel)]="dialogSource"
+            placeholder="Any source"
+            styleClass="w-full"
+          />
+        </div>
       </div>
     </div>
+
+    <div class="filter-divider"></div>
+
+    <!-- Date Range -->
+    <div class="filter-section">
+      <div class="filter-section-title">
+        <i class="pi pi-calendar"></i>
+        Date Range
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label><i class="pi pi-calendar-plus"></i> From</label>
+          <p-datepicker
+            [(ngModel)]="dialogStartDate"
+            [showIcon]="true"
+            placeholder="Start date"
+            dateFormat="mm/dd/yy"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="field">
+          <label><i class="pi pi-calendar-minus"></i> To</label>
+          <p-datepicker
+            [(ngModel)]="dialogEndDate"
+            [showIcon]="true"
+            placeholder="End date"
+            dateFormat="mm/dd/yy"
+            styleClass="w-full"
+          />
+        </div>
+      </div>
+    </div>
+
   </div>
+
   <ng-template #footer>
-    <p-button label="Clear" severity="secondary" [outlined]="true" (onClick)="clearFiltersInDialog()" />
-    <p-button label="Apply Filters" icon="pi pi-check" (onClick)="applyAndClose()" />
+    <div class="dialog-footer">
+      <p-button
+        label="Reset"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [text]="true"
+        (onClick)="clearFiltersInDialog()"
+      />
+      <p-button
+        label="Apply Filters"
+        icon="pi pi-check"
+        (onClick)="applyAndClose()"
+      />
+    </div>
   </ng-template>
 </p-dialog>
