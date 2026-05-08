@@ -100,7 +100,6 @@ body .p-component {
 
 // ── Page wrapper ──────────────────────────────────────────────────────────
 .page-wrapper {
-  max-width: 1400px;
   margin: 0 auto;
   padding: 1.5rem;
 
@@ -111,7 +110,7 @@ body .p-component {
 // ── App card shell ────────────────────────────────────────────────────────
 .app-card {
   border-radius: 12px;
-  background: var(--surface-card);
+  background: var(--card-bg);
   border: 1px solid var(--el-content-border);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -128,7 +127,7 @@ body .p-component {
   padding: 1.125rem 1.5rem;
   border-bottom: 1px solid var(--el-content-border);
   flex-wrap: wrap;
-  background: var(--surface-card);
+  background: var(--card-bg);
 }
 
 .app-card-title {
@@ -174,7 +173,7 @@ body .p-component {
   gap: 0.75rem;
   flex-wrap: wrap;
   padding: 0.875rem 1.5rem;
-  background: var(--surface-ground);
+  background: var(--bg-secondary);
   border-bottom: 1px solid var(--el-content-border);
 }
 
@@ -209,7 +208,7 @@ body .p-component {
 }
 
 .stat-tile {
-  background: var(--surface-ground);
+  background: var(--bg-secondary);
   border: 1px solid var(--el-content-border);
   border-radius: 8px;
   padding: 1rem 1.25rem;
