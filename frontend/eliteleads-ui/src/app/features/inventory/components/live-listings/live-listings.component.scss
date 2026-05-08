@@ -42,7 +42,6 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--border-color);
   background: var(--bg-secondary);
 
   .filter-chip {
@@ -110,7 +109,7 @@
     justify-content: center;
     font-weight: 700;
     font-size: 14px;
-    color: #1e1e2e;
+    color: white;
     flex-shrink: 0;
   }
 
