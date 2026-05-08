@@ -1,107 +1,111 @@
-<div class="lead-filters-container">
-  <!-- Search Box -->
-  <div class="search-box">
-    <span class="p-input-icon-left">
-      <i class="pi pi-search"></i>
-      <input
-        pInputText
-        type="text"
-        placeholder="Search by name, email, phone..."
-        [(ngModel)]="searchText"
-        (keyup.enter)="applyFilters()"
-        class="search-input"
-      />
-    </span>
-    <button
-      pButton
-      type="button"
-      [label]="showFilters ? 'Hide Filters' : 'Show Filters'"
-      icon="pi pi-sliders-h"
-      (click)="toggleFilters()"
-      class="filter-toggle-btn"
-    ></button>
+<!-- Search + Advanced Filters button -->
+<div class="filter-bar">
+  <p-iconfield class="search-field">
+    <p-inputicon styleClass="pi pi-search" />
+    <input
+      pInputText
+      type="text"
+      placeholder="Search by name, email, phone..."
+      [(ngModel)]="searchText"
+      (input)="onSearchChange()"
+      (keyup.enter)="onSearchChange()"
+    />
+  </p-iconfield>
+  <p-button
+    label="Advanced Filters"
+    icon="pi pi-sliders-h"
+    severity="secondary"
+    [outlined]="true"
+    [badge]="activeFilterCount > 0 ? activeFilterCount.toString() : ''"
+    badgeSeverity="info"
+    (onClick)="openFiltersDialog()"
+  />
+</div>
+
+<!-- Active filter pills row -->
+@if (hasActiveFilters()) {
+  <div class="filter-pills">
+    <span class="pills-label">Filters applied:</span>
+    @if (selectedStages.length > 0) {
+      <p-chip [label]="'Stage: ' + selectedStages.join(', ')" [removable]="true" (onRemove)="clearFilter('stages')" />
+    }
+    @if (selectedOwner) {
+      <p-chip [label]="'Owner: ' + getOwnerLabel(selectedOwner)" [removable]="true" (onRemove)="clearFilter('owner')" />
+    }
+    @if (selectedSource) {
+      <p-chip [label]="'Source: ' + selectedSource" [removable]="true" (onRemove)="clearFilter('source')" />
+    }
+    @if (startDate || endDate) {
+      <p-chip [label]="'Date: ' + getDateRangeLabel()" [removable]="true" (onRemove)="clearFilter('dates')" />
+    }
+    <p-button label="Clear all" severity="secondary" [text]="true" size="small" (onClick)="clearFilters()" />
   </div>
+}
 
-  <!-- Advanced Filters (Collapsible) -->
-  <div class="filters-panel" *ngIf="showFilters">
-    <div class="filter-row">
-      <!-- Pipeline Stages -->
-      <div class="filter-group">
-        <label>Pipeline Stages</label>
-        <p-multiSelect
-          [options]="pipelineStages"
-          [(ngModel)]="selectedStages"
-          [maxSelectedLabels]="2"
-          selectedItemsLabel="{0} stages selected"
-          placeholder="Select stages..."
-        ></p-multiSelect>
-      </div>
-
-      <!-- Owner -->
-      <div class="filter-group">
-        <label>Lead Owner</label>
-        <p-select
-          [options]="owners"
-          [(ngModel)]="selectedOwner"
-          placeholder="Select owner..."
-          optionLabel="label"
-          optionValue="value"
-        ></p-select>
-      </div>
-
-      <!-- Source -->
-      <div class="filter-group">
-        <label>Source</label>
-        <p-select
-          [options]="sources"
-          [(ngModel)]="selectedSource"
-          placeholder="Select source..."
-        ></p-select>
-      </div>
+<!-- Advanced Filters Dialog -->
+<p-dialog
+  header="Advanced Filters"
+  [(visible)]="showFiltersDialog"
+  [modal]="true"
+  [style]="{ width: 'min(480px, 95vw)' }"
+>
+  <div class="dialog-filters">
+    <div class="field">
+      <label>Pipeline Stages</label>
+      <p-multiSelect
+        [options]="pipelineStages"
+        [(ngModel)]="dialogStages"
+        [maxSelectedLabels]="2"
+        selectedItemsLabel="{0} stages selected"
+        placeholder="Select stages..."
+        styleClass="w-full"
+      />
     </div>
-
-    <!-- Date Range -->
-    <div class="filter-row">
-      <div class="filter-group">
+    <div class="field">
+      <label>Lead Owner</label>
+      <p-select
+        [options]="owners"
+        [(ngModel)]="dialogOwner"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Any owner"
+        styleClass="w-full"
+      />
+    </div>
+    <div class="field">
+      <label>Source</label>
+      <p-select
+        [options]="sources"
+        [(ngModel)]="dialogSource"
+        placeholder="Any source"
+        styleClass="w-full"
+      />
+    </div>
+    <div class="field-row">
+      <div class="field">
         <label>From Date</label>
         <p-datepicker
-          [(ngModel)]="startDate"
+          [(ngModel)]="dialogStartDate"
           [showIcon]="true"
-          placeholder="Select start date"
+          placeholder="Start date"
           dateFormat="mm/dd/yy"
-        ></p-datepicker>
+          styleClass="w-full"
+        />
       </div>
-
-      <div class="filter-group">
+      <div class="field">
         <label>To Date</label>
         <p-datepicker
-          [(ngModel)]="endDate"
+          [(ngModel)]="dialogEndDate"
           [showIcon]="true"
-          placeholder="Select end date"
+          placeholder="End date"
           dateFormat="mm/dd/yy"
-        ></p-datepicker>
+          styleClass="w-full"
+        />
       </div>
     </div>
-
-    <!-- Action Buttons -->
-    <div class="filter-actions">
-      <button
-        pButton
-        type="button"
-        label="Apply Filters"
-        icon="pi pi-check"
-        (click)="applyFilters()"
-        class="apply-btn"
-      ></button>
-      <button
-        pButton
-        type="button"
-        label="Clear Filters"
-        icon="pi pi-times"
-        (click)="clearFilters()"
-        [disabled]="!hasActiveFilters()"
-        class="clear-btn"
-      ></button>
-    </div>
   </div>
-</div>
+  <ng-template #footer>
+    <p-button label="Clear" severity="secondary" [outlined]="true" (onClick)="clearFiltersInDialog()" />
+    <p-button label="Apply Filters" icon="pi pi-check" (onClick)="applyAndClose()" />
+  </ng-template>
+</p-dialog>
