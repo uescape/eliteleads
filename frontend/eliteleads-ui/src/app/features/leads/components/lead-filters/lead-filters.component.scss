@@ -77,6 +77,7 @@
 // ── Dialog body ────────────────────────────────────────────────────────────
 .filter-dialog-body {
   padding: 0.25rem 0;
+  overflow: hidden;
 }
 
 .filter-section {
@@ -131,9 +132,29 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+  min-width: 0;
+
+  > * { min-width: 0; }
 
   @media (max-width: 480px) {
     grid-template-columns: 1fr;
+  }
+}
+
+// Force PrimeNG datepicker and select to fill their grid cell
+::ng-deep .filter-dialog-body {
+  p-datepicker,
+  p-select,
+  p-multiselect {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .p-datepicker-input-icon-container,
+  .p-datepicker-input {
+    width: 100%;
+    min-width: 0;
   }
 }
 
