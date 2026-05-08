@@ -29,6 +29,7 @@ public class LookupService : ILookupService
         if (activeOnly)
             query = query.Where(l => l.IsActive);
 
+
         var items = await query
             .OrderBy(l => l.DisplayText)
             .Select(l => MapToDto(l))
