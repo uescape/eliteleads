@@ -1,230 +1,236 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
 
-<!-- ═══════════════════════════════════════════════════════
-     SOURCE MAPPINGS
-═══════════════════════════════════════════════════════ -->
-<div class="card">
-  <div class="flex align-items-center justify-content-between mb-3">
-    <div>
-      <h5 class="m-0">Source Mapping</h5>
-      <small class="text-muted">Configure source mappings and auto-detection rules for incoming leads.</small>
+<div class="page-wrapper">
+  <div class="card app-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Source Mapping</span></div>
     </div>
-    <button pButton type="button" label="Add Mapping" icon="pi pi-plus"
-            class="p-button-sm" (click)="openMappingDialog()"></button>
-  </div>
 
-  <!-- Loading -->
-  <div *ngIf="loadingMappings">
-    <p-skeleton height="2.5rem" class="mb-2" *ngFor="let i of [1,2,3]"></p-skeleton>
-  </div>
+    <!-- ═══ SOURCE MAPPINGS SECTION ═══ -->
+    <div class="card-section">
+      <div class="card-section-header">
+        <span class="section-title">SOURCE MAPPINGS</span>
+        <div>
+          <button pButton type="button" label="Add Mapping" icon="pi pi-plus"
+                  class="p-button-sm" (click)="openMappingDialog()"></button>
+        </div>
+      </div>
 
-  <!-- Empty -->
-  <div *ngIf="!loadingMappings && sourceMappings.length === 0" class="empty-state text-center p-4">
-    <i class="pi pi-sitemap text-4xl text-300 mb-3"></i>
-    <p class="text-muted">No mappings configured yet.</p>
-    <button pButton type="button" label="Create Mapping" icon="pi pi-plus"
-            class="p-button-outlined p-button-sm" (click)="openMappingDialog()"></button>
-  </div>
+      <small class="text-muted">Configure source mappings and auto-detection rules for incoming leads.</small>
 
-  <!-- Mappings Table -->
-  <p-table *ngIf="!loadingMappings && sourceMappings.length > 0"
-           [value]="sourceMappings"
-           responsiveLayout="scroll"
-           styleClass="p-datatable-striped p-datatable-sm"
-           dataKey="mappingId">
-    <ng-template pTemplate="header">
-      <tr>
-        <th>Name</th>
-        <th>Type</th>
-        <th>Target ID</th>
-        <th>Rules</th>
-        <th pSortableColumn="createdAt">Created <p-sortIcon field="createdAt"></p-sortIcon></th>
-        <th style="width: 12rem">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-mapping>
-      <tr [class.selected-row]="selectedMappingForRules?.mappingId === mapping.mappingId">
-        <td>
-          <strong>{{ mapping.name }}</strong>
-          <span *ngIf="selectedMappingForRules?.mappingId === mapping.mappingId"
-                class="ml-2 text-xs text-primary">(selected)</span>
-        </td>
-        <td>
-          <p-tag [value]="getMappingTypeLabel(mapping.mappingType)" severity="info"></p-tag>
-        </td>
-        <td>
-          <span *ngIf="mapping.targetId">{{ mapping.targetId }}</span>
-          <span *ngIf="!mapping.targetId" class="text-muted">—</span>
-        </td>
-        <td>
-          <button pButton type="button" icon="pi pi-list-check"
-                  class="p-button-text p-button-sm p-button-info"
-                  label="Rules"
-                  pTooltip="Manage detection rules" tooltipPosition="top"
-                  (click)="selectMappingForRules(mapping)"></button>
-        </td>
-        <td>{{ mapping.createdAt | date: 'short' }}</td>
-        <td>
-          <button pButton type="button" icon="pi pi-pencil"
-                  class="p-button-rounded p-button-info p-button-text p-button-sm"
-                  (click)="openMappingDialog(mapping)" pTooltip="Edit" tooltipPosition="top"></button>
-          <button pButton type="button" icon="pi pi-trash"
-                  class="p-button-rounded p-button-danger p-button-text p-button-sm"
-                  (click)="deleteMapping(mapping.mappingId)" pTooltip="Delete" tooltipPosition="top"></button>
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
-</div>
+      <!-- Loading -->
+      <div *ngIf="loadingMappings" class="mt-2">
+        <p-skeleton height="2.5rem" class="mb-2" *ngFor="let i of [1,2,3]"></p-skeleton>
+      </div>
 
-<!-- ═══════════════════════════════════════════════════════
-     DETECTION RULES (shown when a mapping is selected)
-═══════════════════════════════════════════════════════ -->
-<div *ngIf="selectedMappingForRules" class="card mt-3">
+      <!-- Empty -->
+      <div *ngIf="!loadingMappings && sourceMappings.length === 0" class="empty-state text-center p-4 mt-2">
+        <i class="pi pi-sitemap text-4xl text-300 mb-3"></i>
+        <p class="text-muted">No mappings configured yet.</p>
+        <button pButton type="button" label="Create Mapping" icon="pi pi-plus"
+                class="p-button-outlined p-button-sm" (click)="openMappingDialog()"></button>
+      </div>
 
-  <!-- Header -->
-  <div class="flex align-items-center justify-content-between mb-3">
-    <div>
-      <h6 class="m-0">
-        <i class="pi pi-filter-fill mr-2 text-primary"></i>
-        Detection Rules
-        <p-tag [value]="selectedMappingForRules.name" severity="secondary" class="ml-2"></p-tag>
-      </h6>
+      <!-- Mappings Table -->
+      <div class="table-responsive mt-2">
+        <p-table *ngIf="!loadingMappings && sourceMappings.length > 0"
+                 [value]="sourceMappings"
+                 responsiveLayout="scroll"
+                 styleClass="p-datatable-striped p-datatable-sm"
+                 dataKey="mappingId">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Target ID</th>
+              <th>Rules</th>
+              <th pSortableColumn="createdAt">Created <p-sortIcon field="createdAt"></p-sortIcon></th>
+              <th style="width: 12rem">Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-mapping>
+            <tr [class.selected-row]="selectedMappingForRules?.mappingId === mapping.mappingId">
+              <td>
+                <strong>{{ mapping.name }}</strong>
+                <span *ngIf="selectedMappingForRules?.mappingId === mapping.mappingId"
+                      class="ml-2 text-xs text-primary">(selected)</span>
+              </td>
+              <td>
+                <p-tag [value]="getMappingTypeLabel(mapping.mappingType)" severity="info"></p-tag>
+              </td>
+              <td>
+                <span *ngIf="mapping.targetId">{{ mapping.targetId }}</span>
+                <span *ngIf="!mapping.targetId" class="text-muted">—</span>
+              </td>
+              <td>
+                <button pButton type="button" icon="pi pi-list-check"
+                        class="p-button-text p-button-sm p-button-info"
+                        label="Rules"
+                        pTooltip="Manage detection rules" tooltipPosition="top"
+                        (click)="selectMappingForRules(mapping)"></button>
+              </td>
+              <td>{{ mapping.createdAt | date: 'short' }}</td>
+              <td>
+                <button pButton type="button" icon="pi pi-pencil"
+                        class="p-button-rounded p-button-info p-button-text p-button-sm"
+                        (click)="openMappingDialog(mapping)" pTooltip="Edit" tooltipPosition="top"></button>
+                <button pButton type="button" icon="pi pi-trash"
+                        class="p-button-rounded p-button-danger p-button-text p-button-sm"
+                        (click)="deleteMapping(mapping.mappingId)" pTooltip="Delete" tooltipPosition="top"></button>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <!-- ═══ DETECTION RULES SECTION (shown when a mapping is selected) ═══ -->
+    <div *ngIf="selectedMappingForRules" class="card-section">
+      <div class="card-section-header">
+        <span class="section-title">
+          <i class="pi pi-filter-fill mr-2 text-primary"></i>
+          DETECTION RULES
+          <p-tag [value]="selectedMappingForRules.name" severity="secondary" class="ml-2"></p-tag>
+        </span>
+        <div class="flex gap-2">
+          <button pButton type="button" icon="pi pi-flask"
+                  label="Test Rules" class="p-button-outlined p-button-sm p-button-info"
+                  (click)="toggleTestPanel()"></button>
+          <button pButton type="button" icon="pi pi-plus"
+                  label="Add Rule" class="p-button-sm"
+                  (click)="openRuleDialog()"></button>
+        </div>
+      </div>
+
       <small class="text-muted">
         Rules are evaluated in ascending priority order. Lower number = higher priority.
       </small>
-    </div>
-    <div class="flex gap-2">
-      <button pButton type="button" icon="pi pi-flask"
-              label="Test Rules" class="p-button-outlined p-button-sm p-button-info"
-              (click)="toggleTestPanel()"></button>
-      <button pButton type="button" icon="pi pi-plus"
-              label="Add Rule" class="p-button-sm"
-              (click)="openRuleDialog()"></button>
-    </div>
-  </div>
 
-  <!-- Loading -->
-  <div *ngIf="loadingRules">
-    <p-skeleton height="2.5rem" class="mb-2" *ngFor="let i of [1,2,3]"></p-skeleton>
-  </div>
-
-  <!-- Empty Rules -->
-  <div *ngIf="!loadingRules && detectionRules.length === 0" class="empty-state text-center p-3">
-    <i class="pi pi-filter text-3xl text-300 mb-2"></i>
-    <p class="text-muted text-sm">No detection rules yet. Add a rule to enable auto-detection.</p>
-    <button pButton type="button" label="Add First Rule" icon="pi pi-plus"
-            class="p-button-outlined p-button-sm" (click)="openRuleDialog()"></button>
-  </div>
-
-  <!-- Rules Table -->
-  <p-table *ngIf="!loadingRules && detectionRules.length > 0"
-           [value]="detectionRules"
-           responsiveLayout="scroll"
-           styleClass="p-datatable-sm"
-           dataKey="sourceDetectionRuleId">
-    <ng-template pTemplate="header">
-      <tr>
-        <th style="width: 5rem">Priority</th>
-        <th>Rule Type</th>
-        <th>Field</th>
-        <th>Operator</th>
-        <th>Value</th>
-        <th style="width: 6rem">Status</th>
-        <th style="width: 8rem">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-rule>
-      <tr>
-        <td>
-          <p-tag [value]="rule.priority.toString()" severity="secondary"></p-tag>
-        </td>
-        <td>
-          <p-tag [value]="rule.ruleType" [severity]="getRuleTypeSeverity(rule.operator)"></p-tag>
-        </td>
-        <td><strong>{{ rule.fieldName }}</strong></td>
-        <td>{{ getOperatorLabel(rule.operator) }}</td>
-        <td>
-          <code class="text-sm">{{ rule.value }}</code>
-        </td>
-        <td>
-          <p-tag [value]="rule.isActive ? 'Active' : 'Inactive'"
-                 [severity]="rule.isActive ? 'success' : 'secondary'"></p-tag>
-        </td>
-        <td>
-          <button pButton type="button" icon="pi pi-pencil"
-                  class="p-button-rounded p-button-info p-button-text p-button-sm"
-                  (click)="openRuleDialog(rule)" pTooltip="Edit"></button>
-          <button pButton type="button" icon="pi pi-trash"
-                  class="p-button-rounded p-button-danger p-button-text p-button-sm"
-                  (click)="deleteRule(rule.sourceDetectionRuleId)" pTooltip="Delete"></button>
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
-
-  <!-- ═══ TEST PANEL ═══ -->
-  <div *ngIf="showTestPanel" class="test-panel mt-4">
-    <p-divider></p-divider>
-    <h6 class="mb-3">
-      <i class="pi pi-flask mr-2 text-info"></i>Test Detection Rules
-    </h6>
-    <p class="text-muted text-sm mb-3">
-      Enter sample lead data to see which source mapping would be detected.
-    </p>
-
-    <div class="grid">
-      <div class="col-12 md:col-6">
-        <div class="field">
-          <label>Email</label>
-          <input pInputText [(ngModel)]="testFields.email" class="w-full" placeholder="test@example.com" />
-        </div>
-        <div class="field">
-          <label>Phone</label>
-          <input pInputText [(ngModel)]="testFields.phone" class="w-full" placeholder="+1 555 000 0000" />
-        </div>
+      <!-- Loading -->
+      <div *ngIf="loadingRules" class="mt-2">
+        <p-skeleton height="2.5rem" class="mb-2" *ngFor="let i of [1,2,3]"></p-skeleton>
       </div>
-      <div class="col-12 md:col-6">
-        <div class="field">
-          <label>Company</label>
-          <input pInputText [(ngModel)]="testFields.company" class="w-full" placeholder="Acme Corp" />
-        </div>
-        <div class="field">
-          <label>Notes</label>
-          <input pInputText [(ngModel)]="testFields.notes" class="w-full" placeholder="Any notes..." />
-        </div>
+
+      <!-- Empty Rules -->
+      <div *ngIf="!loadingRules && detectionRules.length === 0" class="empty-state text-center p-3 mt-2">
+        <i class="pi pi-filter text-3xl text-300 mb-2"></i>
+        <p class="text-muted text-sm">No detection rules yet. Add a rule to enable auto-detection.</p>
+        <button pButton type="button" label="Add First Rule" icon="pi pi-plus"
+                class="p-button-outlined p-button-sm" (click)="openRuleDialog()"></button>
       </div>
-    </div>
 
-    <div class="flex gap-2 mb-3">
-      <button pButton type="button" label="Run Test" icon="pi pi-play"
-              class="p-button-sm" [loading]="testing" (click)="runTest()"></button>
-      <button pButton type="button" label="Clear" icon="pi pi-times"
-              class="p-button-text p-button-sm" (click)="clearTest()"></button>
-    </div>
+      <!-- Rules Table -->
+      <div class="table-responsive mt-2">
+        <p-table *ngIf="!loadingRules && detectionRules.length > 0"
+                 [value]="detectionRules"
+                 responsiveLayout="scroll"
+                 styleClass="p-datatable-sm p-datatable-striped"
+                 dataKey="sourceDetectionRuleId">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 5rem">Priority</th>
+              <th>Rule Type</th>
+              <th>Field</th>
+              <th>Operator</th>
+              <th>Value</th>
+              <th style="width: 6rem">Status</th>
+              <th style="width: 8rem">Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-rule>
+            <tr>
+              <td>
+                <p-tag [value]="rule.priority.toString()" severity="secondary"></p-tag>
+              </td>
+              <td>
+                <p-tag [value]="rule.ruleType" [severity]="getRuleTypeSeverity(rule.operator)"></p-tag>
+              </td>
+              <td><strong>{{ rule.fieldName }}</strong></td>
+              <td>{{ getOperatorLabel(rule.operator) }}</td>
+              <td>
+                <code class="text-sm">{{ rule.value }}</code>
+              </td>
+              <td>
+                <p-tag [value]="rule.isActive ? 'Active' : 'Inactive'"
+                       [severity]="rule.isActive ? 'success' : 'secondary'"></p-tag>
+              </td>
+              <td>
+                <button pButton type="button" icon="pi pi-pencil"
+                        class="p-button-rounded p-button-info p-button-text p-button-sm"
+                        (click)="openRuleDialog(rule)" pTooltip="Edit"></button>
+                <button pButton type="button" icon="pi pi-trash"
+                        class="p-button-rounded p-button-danger p-button-text p-button-sm"
+                        (click)="deleteRule(rule.sourceDetectionRuleId)" pTooltip="Delete"></button>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
 
-    <!-- Test Result -->
-    <div *ngIf="testResult && !testing" class="test-result p-3 border-round">
-      <div *ngIf="testResult.isMatch" class="flex align-items-center gap-3">
-        <i class="pi pi-check-circle text-2xl text-success"></i>
-        <div>
-          <div class="font-semibold">Match Found: {{ testResult.mappingName }}</div>
-          <div class="text-sm text-muted">Mapping ID: {{ testResult.mappingId }} | Rule ID: {{ testResult.matchedRuleId }}</div>
-          <div class="flex align-items-center gap-2 mt-2">
-            <span class="text-sm">Confidence:</span>
-            <p-progressBar [value]="testResult.confidence * 100"
-                           [style]="{'width': '160px', 'height': '8px'}"></p-progressBar>
-            <p-tag [value]="(testResult.confidence * 100).toFixed(0) + '%'"
-                   [severity]="getConfidenceSeverity(testResult.confidence)"></p-tag>
+      <!-- Test Panel -->
+      <div *ngIf="showTestPanel" class="test-panel mt-4">
+        <h6 class="mb-3">
+          <i class="pi pi-flask mr-2 text-info"></i>Test Detection Rules
+        </h6>
+        <p class="text-muted text-sm mb-3">
+          Enter sample lead data to see which source mapping would be detected.
+        </p>
+
+        <div class="grid">
+          <div class="col-12 md:col-6">
+            <div class="field">
+              <label>Email</label>
+              <input pInputText [(ngModel)]="testFields.email" class="w-full" placeholder="test@example.com" />
+            </div>
+            <div class="field">
+              <label>Phone</label>
+              <input pInputText [(ngModel)]="testFields.phone" class="w-full" placeholder="+1 555 000 0000" />
+            </div>
+          </div>
+          <div class="col-12 md:col-6">
+            <div class="field">
+              <label>Company</label>
+              <input pInputText [(ngModel)]="testFields.company" class="w-full" placeholder="Acme Corp" />
+            </div>
+            <div class="field">
+              <label>Notes</label>
+              <input pInputText [(ngModel)]="testFields.notes" class="w-full" placeholder="Any notes..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 mb-3">
+          <button pButton type="button" label="Run Test" icon="pi pi-play"
+                  class="p-button-sm" [loading]="testing" (click)="runTest()"></button>
+          <button pButton type="button" label="Clear" icon="pi pi-times"
+                  class="p-button-text p-button-sm" (click)="clearTest()"></button>
+        </div>
+
+        <!-- Test Result -->
+        <div *ngIf="testResult && !testing" class="test-result p-3 border-round">
+          <div *ngIf="testResult.isMatch" class="flex align-items-center gap-3">
+            <i class="pi pi-check-circle text-2xl text-success"></i>
+            <div>
+              <div class="font-semibold">Match Found: {{ testResult.mappingName }}</div>
+              <div class="text-sm text-muted">Mapping ID: {{ testResult.mappingId }} | Rule ID: {{ testResult.matchedRuleId }}</div>
+              <div class="flex align-items-center gap-2 mt-2">
+                <span class="text-sm">Confidence:</span>
+                <p-progressBar [value]="testResult.confidence * 100"
+                               [style]="{'width': '160px', 'height': '8px'}"></p-progressBar>
+                <p-tag [value]="(testResult.confidence * 100).toFixed(0) + '%'"
+                       [severity]="getConfidenceSeverity(testResult.confidence)"></p-tag>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="!testResult.isMatch" class="flex align-items-center gap-2 text-muted">
+            <i class="pi pi-times-circle text-xl"></i>
+            <span>No matching source detected for the provided data.</span>
           </div>
         </div>
       </div>
-      <div *ngIf="!testResult.isMatch" class="flex align-items-center gap-2 text-muted">
-        <i class="pi pi-times-circle text-xl"></i>
-        <span>No matching source detected for the provided data.</span>
-      </div>
     </div>
+
   </div>
 </div>
 
@@ -233,7 +239,7 @@
 ═══════════════════════════════════════════════════════ -->
 <p-dialog [(visible)]="showMappingDialog"
           [header]="editingMappingId ? 'Edit Mapping' : 'Add Mapping'"
-          [modal]="true" [style]="{width: '700px'}" (onHide)="closeMappingDialog()">
+          [modal]="true" [style]="{ width: 'min(680px, 95vw)' }" (onHide)="closeMappingDialog()">
   <form [formGroup]="mappingForm">
     <div class="field">
       <label>Mapping Type <span class="text-danger">*</span></label>
@@ -278,7 +284,7 @@
 ═══════════════════════════════════════════════════════ -->
 <p-dialog [(visible)]="showRuleDialog"
           [header]="editingRuleId ? 'Edit Detection Rule' : 'Add Detection Rule'"
-          [modal]="true" [style]="{width: '560px'}" (onHide)="closeRuleDialog()">
+          [modal]="true" [style]="{ width: 'min(680px, 95vw)' }" (onHide)="closeRuleDialog()">
   <form [formGroup]="ruleForm">
     <div class="grid">
       <div class="col-12 md:col-6">

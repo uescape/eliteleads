@@ -1,48 +1,39 @@
-.live-listings {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.listings-toolbar {
+.toolbar-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px;
-  background: var(--card-bg);
-  border-bottom: 1px solid var(--border-color);
   flex-wrap: wrap;
+}
 
-  .search-wrap {
-    flex: 1;
-    min-width: 200px;
-    position: relative;
-    display: flex;
-    align-items: center;
+.search-wrap {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+  display: flex;
+  align-items: center;
 
-    i {
-      position: absolute;
-      left: 10px;
-      color: var(--text-color-secondary);
-    }
-
-    .search-input {
-      width: 100%;
-      padding-left: 32px;
-    }
+  i {
+    position: absolute;
+    left: 10px;
+    color: var(--text-color-secondary);
   }
 
-  .credit-badge {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--text-color-secondary);
-    white-space: nowrap;
+  .search-input {
+    width: 100%;
+    padding-left: 32px;
+  }
+}
 
-    strong {
-      color: var(--green-400);
-    }
+.credit-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-color-secondary);
+  white-space: nowrap;
+
+  strong {
+    color: var(--green-400);
   }
 }
 
@@ -51,7 +42,6 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--border-color);
   background: var(--bg-secondary);
 
   .filter-chip {
@@ -119,7 +109,7 @@
     justify-content: center;
     font-weight: 700;
     font-size: 14px;
-    color: #1e1e2e;
+    color: white;
     flex-shrink: 0;
   }
 

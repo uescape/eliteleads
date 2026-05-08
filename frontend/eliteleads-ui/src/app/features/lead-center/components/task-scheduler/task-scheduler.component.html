@@ -1,134 +1,141 @@
 <p-toast />
 
-<div class="card">
-  <div class="flex justify-between items-center mb-4">
-    <h2 class="text-xl font-semibold m-0">Task Scheduler</h2>
-  </div>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Task Scheduler</span>
+      </div>
+    </div>
 
-  <!-- Filters -->
-  <div class="flex gap-3 items-center mb-4 flex-wrap">
-    <p-select
-      [(ngModel)]="filterStatus"
-      [options]="statusFilterOptions"
-      optionLabel="label"
-      optionValue="value"
-      placeholder="All Statuses"
-      (onChange)="onFilterChange()"
-      styleClass="w-48"
-    />
-    <p-select
-      [(ngModel)]="filterPriority"
-      [options]="priorityFilterOptions"
-      optionLabel="label"
-      optionValue="value"
-      placeholder="All Priorities"
-      (onChange)="onFilterChange()"
-      styleClass="w-48"
-    />
-    @if (filterStatus || filterPriority) {
-      <p-button
-        label="Clear"
-        icon="pi pi-times"
-        severity="secondary"
-        [outlined]="true"
-        size="small"
-        (onClick)="clearFilters()"
+    <!-- Filters -->
+    <div class="card-toolbar">
+      <p-select
+        [(ngModel)]="filterStatus"
+        [options]="statusFilterOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All Statuses"
+        (onChange)="onFilterChange()"
+        styleClass="w-48"
       />
-    }
+      <p-select
+        [(ngModel)]="filterPriority"
+        [options]="priorityFilterOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All Priorities"
+        (onChange)="onFilterChange()"
+        styleClass="w-48"
+      />
+      @if (filterStatus || filterPriority) {
+        <p-button
+          label="Clear"
+          icon="pi pi-times"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="clearFilters()"
+        />
+      }
+    </div>
+
+    <div class="app-card-body--flush">
+      @if (loading) {
+        @for (_ of [1, 2, 3, 4, 5]; track _) {
+          <p-skeleton height="2.5rem" styleClass="mb-2" />
+        }
+      } @else {
+        <div class="table-responsive">
+          <p-table
+            [value]="tasks"
+            [paginator]="true"
+            [rows]="pageSize"
+            [totalRecords]="totalRecords"
+            [lazy]="true"
+            (onLazyLoad)="onPageChange($event)"
+            [rowHover]="true"
+            styleClass="p-datatable-sm p-datatable-striped"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Title</th>
+                <th>Lead</th>
+                <th style="width:9rem">Priority</th>
+                <th style="width:11rem">Due Date</th>
+                <th style="width:9rem">Status</th>
+                <th>Assigned To</th>
+                <th style="width:8rem">Actions</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-task>
+              <tr>
+                <td class="font-medium">{{ task.title }}</td>
+                <td>
+                  <span
+                    class="text-primary cursor-pointer hover:underline"
+                    (click)="viewLead(task.acquiredLeadId)"
+                  >
+                    {{ getLeadName(task) }}
+                  </span>
+                </td>
+                <td>
+                  <p-tag
+                    [value]="task.priority"
+                    [severity]="getPrioritySeverity(task.priority)"
+                  />
+                </td>
+                <td>{{ task.dueDate | date:'mediumDate' }}</td>
+                <td>
+                  <p-tag
+                    [value]="task.status"
+                    [severity]="getStatusSeverity(task.status)"
+                  />
+                </td>
+                <td>{{ task.assignedToName || '—' }}</td>
+                <td>
+                  @if (task.status !== 'Done') {
+                    <p-button
+                      icon="pi pi-check"
+                      [rounded]="true"
+                      [text]="true"
+                      severity="success"
+                      pTooltip="Mark Complete"
+                      (onClick)="completeTask(task)"
+                    />
+                  }
+                  <p-button
+                    icon="pi pi-pencil"
+                    [rounded]="true"
+                    [text]="true"
+                    severity="info"
+                    pTooltip="Edit"
+                    (onClick)="openEdit(task)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="7" class="text-center py-8 text-color-secondary">
+                  No tasks found.
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    </div>
   </div>
 
-  @if (loading) {
-    @for (_ of [1, 2, 3, 4, 5]; track _) {
-      <p-skeleton height="2.5rem" styleClass="mb-2" />
-    }
-  } @else {
-    <p-table
-      [value]="tasks"
-      [paginator]="true"
-      [rows]="pageSize"
-      [totalRecords]="totalRecords"
-      [lazy]="true"
-      (onLazyLoad)="onPageChange($event)"
-      [rowHover]="true"
-      styleClass="p-datatable-sm"
-    >
-      <ng-template #header>
-        <tr>
-          <th>Title</th>
-          <th>Lead</th>
-          <th style="width:9rem">Priority</th>
-          <th style="width:11rem">Due Date</th>
-          <th style="width:9rem">Status</th>
-          <th>Assigned To</th>
-          <th style="width:8rem">Actions</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-task>
-        <tr>
-          <td class="font-medium">{{ task.title }}</td>
-          <td>
-            <span
-              class="text-primary cursor-pointer hover:underline"
-              (click)="viewLead(task.acquiredLeadId)"
-            >
-              {{ getLeadName(task) }}
-            </span>
-          </td>
-          <td>
-            <p-tag
-              [value]="task.priority"
-              [severity]="getPrioritySeverity(task.priority)"
-            />
-          </td>
-          <td>{{ task.dueDate | date:'mediumDate' }}</td>
-          <td>
-            <p-tag
-              [value]="task.status"
-              [severity]="getStatusSeverity(task.status)"
-            />
-          </td>
-          <td>{{ task.assignedToName || '—' }}</td>
-          <td>
-            @if (task.status !== 'Done') {
-              <p-button
-                icon="pi pi-check"
-                [rounded]="true"
-                [text]="true"
-                severity="success"
-                pTooltip="Mark Complete"
-                (onClick)="completeTask(task)"
-              />
-            }
-            <p-button
-              icon="pi pi-pencil"
-              [rounded]="true"
-              [text]="true"
-              severity="info"
-              pTooltip="Edit"
-              (onClick)="openEdit(task)"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="7" class="text-center py-8 text-color-secondary">
-            No tasks found.
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  }
-</div>
-
-<!-- Edit Task Dialog -->
-<p-dialog
-  [(visible)]="showEditDialog"
-  header="Edit Task"
-  [modal]="true"
-  [style]="{ width: '480px' }"
-  [draggable]="false"
->
+  <!-- Edit Task Dialog -->
+  <p-dialog
+    [(visible)]="showEditDialog"
+    header="Edit Task"
+    [modal]="true"
+    [style]="{ width: 'min(560px, 95vw)' }"
+    [draggable]="false"
+  >
   <div class="flex flex-col gap-4 pt-2">
     <div class="flex flex-col gap-1">
       <label class="font-medium">Title</label>
@@ -176,8 +183,9 @@
       />
     </div>
   </div>
-  <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showEditDialog = false" />
-    <p-button label="Save" icon="pi pi-check" (onClick)="saveEdit()" [loading]="saving" />
-  </ng-template>
-</p-dialog>
+    <ng-template #footer>
+      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showEditDialog = false" />
+      <p-button label="Save" icon="pi pi-check" (onClick)="saveEdit()" [loading]="saving" />
+    </ng-template>
+  </p-dialog>
+</div>

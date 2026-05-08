@@ -1,58 +1,65 @@
 <p-toast />
 
-<div class="kanban-page">
-  <div class="page-header">
-    <h2>Pipeline</h2>
-  </div>
-
-  @if (loading) {
-    <div class="kanban-loading">
-      @for (i of [1, 2, 3, 4]; track i) {
-        <p-skeleton width="260px" height="400px" borderRadius="12px" />
-      }
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Pipeline</span>
+      </div>
     </div>
-  } @else {
-    <div class="kanban-board" cdkDropListGroup>
-      @for (col of columns; track (col.stageId ?? -1); let i = $index) {
-        <div class="kanban-column">
-          <div class="column-header" [style.borderTopColor]="col.color">
-            <span class="column-name">{{ col.stageName }}</span>
-            <span class="column-count">{{ col.leads.length }}</span>
-          </div>
+    <div class="app-card-body--flush">
 
-          <div
-            class="column-drop-zone"
-            [id]="'column-' + i"
-            cdkDropList
-            [cdkDropListData]="col.leads"
-            [cdkDropListConnectedTo]="connectedLists"
-            [cdkDropListDisabled]="moving"
-            (cdkDropListDropped)="onDrop($event, col)"
-          >
-            @for (lead of col.leads; track lead.acquisitionId) {
-              <div class="lead-card" cdkDrag (click)="openLead(lead)">
-                <div class="card-drag-handle" cdkDragHandle>
-                  <i class="pi pi-bars"></i>
-                </div>
-                <div class="card-body">
-                  <div class="card-name">{{ lead.firstName }} {{ lead.lastName }}</div>
-                  @if (lead.title) {
-                    <div class="card-title">{{ lead.title }}</div>
-                  }
-                  <div class="card-meta">
-                    <span class="card-owner">{{ lead.ownerName }}</span>
-                    <span class="card-date">{{ lead.acquiredAt | date:'shortDate' }}</span>
-                  </div>
-                </div>
+      @if (loading) {
+        <div class="kanban-loading">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <p-skeleton width="260px" height="400px" borderRadius="12px" />
+          }
+        </div>
+      } @else {
+        <div class="kanban-board" cdkDropListGroup>
+          @for (col of columns; track (col.stageId ?? -1); let i = $index) {
+            <div class="kanban-column">
+              <div class="column-header" [style.borderTopColor]="col.color">
+                <span class="column-name">{{ col.stageName }}</span>
+                <span class="column-count">{{ col.leads.length }}</span>
               </div>
-            }
 
-            @if (col.leads.length === 0) {
-              <div class="empty-column">Drop leads here</div>
-            }
-          </div>
+              <div
+                class="column-drop-zone"
+                [id]="'column-' + i"
+                cdkDropList
+                [cdkDropListData]="col.leads"
+                [cdkDropListConnectedTo]="connectedLists"
+                [cdkDropListDisabled]="moving"
+                (cdkDropListDropped)="onDrop($event, col)"
+              >
+                @for (lead of col.leads; track lead.acquisitionId) {
+                  <div class="lead-card" cdkDrag (click)="openLead(lead)">
+                    <div class="card-drag-handle" cdkDragHandle>
+                      <i class="pi pi-bars"></i>
+                    </div>
+                    <div class="card-body">
+                      <div class="card-name">{{ lead.firstName }} {{ lead.lastName }}</div>
+                      @if (lead.title) {
+                        <div class="card-title">{{ lead.title }}</div>
+                      }
+                      <div class="card-meta">
+                        <span class="card-owner">{{ lead.ownerName }}</span>
+                        <span class="card-date">{{ lead.acquiredAt | date:'shortDate' }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                @if (col.leads.length === 0) {
+                  <div class="empty-column">Drop leads here</div>
+                }
+              </div>
+            </div>
+          }
         </div>
       }
+
     </div>
-  }
+  </div>
 </div>

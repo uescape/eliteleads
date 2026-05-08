@@ -1,92 +1,96 @@
-<div class="help-container">
-  <div class="help-header">
-    <h1>Help & Documentation</h1>
-    <p>Find answers and learn how to use EliteLeads</p>
-  </div>
-
-  <!-- Search Box -->
-  <div class="help-search">
-    <span class="p-input-icon-left">
-      <i class="pi pi-search"></i>
-      <input
-        pInputText
-        type="text"
-        placeholder="Search help topics..."
-        [(ngModel)]="searchTerm"
-        (keyup)="onSearch()"
-        class="search-input"
-      />
-    </span>
-  </div>
-
-  <!-- Main Content -->
-  <div class="help-content">
-    <!-- Categories Sidebar -->
-    <div class="help-sidebar">
-      <h3>Categories</h3>
-      <div class="category-list">
-        <button
-          *ngFor="let cat of categories"
-          (click)="filterByCategory(cat)"
-          [class.active]="selectedCategory === cat"
-          class="category-btn"
-        >
-          {{ cat }}
-        </button>
-        <button
-          *ngIf="selectedCategory"
-          (click)="filterByCategory('')"
-          class="category-btn clear-btn"
-        >
-          Clear Filter
-        </button>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Help & Documentation</span>
+        <span class="subtitle">Browse topics or search for answers</span>
       </div>
     </div>
+    <div class="card-toolbar">
+      <!-- Search Box -->
+      <span class="p-input-icon-left">
+        <i class="pi pi-search"></i>
+        <input
+          pInputText
+          type="text"
+          placeholder="Search help topics..."
+          [(ngModel)]="searchTerm"
+          (keyup)="onSearch()"
+        />
+      </span>
+    </div>
+    <div class="app-card-body--flush">
+      <div class="split-panel">
 
-    <!-- Main Panel -->
-    <div class="help-main">
-      <!-- Topic List or Detail View -->
-      <div *ngIf="!selectedTopic" class="topics-list">
-        <p-card *ngFor="let topic of filteredTopics" class="topic-card">
-          <ng-template pTemplate="header">
-            <div class="topic-header">
-              <i [class]="topic.icon" class="topic-icon"></i>
-              <h3>{{ topic.title }}</h3>
-            </div>
-          </ng-template>
-          <p>{{ topic.description }}</p>
-          <button
-            type="button"
-            pButton
-            label="Read More"
-            icon="pi pi-arrow-right"
-            (click)="selectTopic(topic)"
-            class="read-more-btn"
-          ></button>
-        </p-card>
-
-        <div *ngIf="filteredTopics.length === 0" class="no-results">
-          <p>No topics found. Try a different search or category.</p>
+        <!-- Categories Sidebar -->
+        <div class="split-panel__list">
+          <h3>Categories</h3>
+          <div class="category-list">
+            <button
+              *ngFor="let cat of categories"
+              (click)="filterByCategory(cat)"
+              [class.active]="selectedCategory === cat"
+              class="category-btn"
+            >
+              {{ cat }}
+            </button>
+            <button
+              *ngIf="selectedCategory"
+              (click)="filterByCategory('')"
+              class="category-btn clear-btn"
+            >
+              Clear Filter
+            </button>
+          </div>
         </div>
-      </div>
 
-      <!-- Topic Detail -->
-      <div *ngIf="selectedTopic" class="topic-detail">
-        <button pButton type="button" label="Back" icon="pi pi-arrow-left" (click)="closeTopic()" class="back-btn"></button>
+        <!-- Main Panel -->
+        <div class="split-panel__detail">
+          <!-- Topic List or Detail View -->
+          <div *ngIf="!selectedTopic" class="topics-list">
+            <p-card *ngFor="let topic of filteredTopics" class="topic-card">
+              <ng-template pTemplate="header">
+                <div class="topic-header">
+                  <i [class]="topic.icon" class="topic-icon"></i>
+                  <h3>{{ topic.title }}</h3>
+                </div>
+              </ng-template>
+              <p>{{ topic.description }}</p>
+              <button
+                type="button"
+                pButton
+                label="Read More"
+                icon="pi pi-arrow-right"
+                (click)="selectTopic(topic)"
+                class="read-more-btn"
+              ></button>
+            </p-card>
 
-        <p-card>
-          <ng-template pTemplate="header">
-            <div class="detail-header">
-              <i [class]="selectedTopic.icon" class="detail-icon"></i>
-              <div>
-                <h2>{{ selectedTopic.title }}</h2>
-                <p class="category-badge">{{ selectedTopic.category }}</p>
-              </div>
+            <div *ngIf="filteredTopics.length === 0" class="no-results">
+              <p>No topics found. Try a different search or category.</p>
             </div>
-          </ng-template>
+          </div>
 
-          <div class="topic-content" [innerHTML]="selectedTopic.content"></div>
-        </p-card>
+          <!-- Topic Detail -->
+          <div *ngIf="selectedTopic" class="topic-detail">
+            <button pButton type="button" label="Back" icon="pi pi-arrow-left" (click)="closeTopic()" class="back-btn"></button>
+
+            <p-card>
+              <ng-template pTemplate="header">
+                <div class="detail-header">
+                  <i [class]="selectedTopic.icon" class="detail-icon"></i>
+                  <div>
+                    <h2>{{ selectedTopic.title }}</h2>
+                    <p class="category-badge">{{ selectedTopic.category }}</p>
+                  </div>
+                </div>
+              </ng-template>
+
+              <div class="topic-content" [innerHTML]="selectedTopic.content"></div>
+            </p-card>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>

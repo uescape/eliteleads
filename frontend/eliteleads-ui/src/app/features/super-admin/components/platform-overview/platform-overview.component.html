@@ -1,64 +1,54 @@
-<div class="sa-page">
-  <div class="sa-page-header">
-    <h2>Platform Overview</h2>
-    <p>Live stats across all agencies and users on the platform.</p>
-  </div>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Platform Overview</span>
+        <span class="subtitle">System-wide platform metrics</span>
+      </div>
+    </div>
+    <div class="app-card-body">
+      @if (loading) {
+        <div class="stats-grid">
+          @for (i of [1,2,3,4,5]; track i) {
+            <p-skeleton width="100%" height="88px" borderRadius="14px" />
+          }
+        </div>
+      }
 
-  @if (loading) {
-    <div class="stat-cards">
-      @for (i of [1,2,3,4,5]; track i) {
-        <p-skeleton width="100%" height="88px" borderRadius="14px" />
+      @if (error) {
+        <p-message severity="error" [text]="error" />
+      }
+
+      @if (overview) {
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label">TOTAL AGENCIES</div>
+            <div class="stat-value">{{ overview.totalAgencies }}</div>
+            <div class="stat-sub">{{ overview.activeAgencies }} active</div>
+          </div>
+
+          <div class="stat-tile">
+            <div class="stat-label">TOTAL USERS</div>
+            <div class="stat-value">{{ overview.totalUsers }}</div>
+          </div>
+
+          <div class="stat-tile">
+            <div class="stat-label">MONTHLY ACTIVE USERS</div>
+            <div class="stat-value">{{ overview.monthlyActiveUsers }}</div>
+            <div class="stat-sub">last 30 days</div>
+          </div>
+
+          <div class="stat-tile">
+            <div class="stat-label">PUBLIC LEAD POOL</div>
+            <div class="stat-value">{{ overview.publicLeadPoolSize }}</div>
+          </div>
+
+          <div class="stat-tile">
+            <div class="stat-label">CREDITS IN CIRCULATION</div>
+            <div class="stat-value">{{ overview.totalCreditsInCirculation | number }}</div>
+          </div>
+        </div>
       }
     </div>
-  }
-
-  @if (error) {
-    <p-message severity="error" [text]="error" />
-  }
-
-  @if (overview) {
-    <div class="stat-cards">
-      <div class="stat-card">
-        <div class="stat-icon agencies-icon"><i class="pi pi-building"></i></div>
-        <div class="stat-body">
-          <div class="stat-value">{{ overview.totalAgencies }}</div>
-          <div class="stat-label">Total Agencies</div>
-          <div class="stat-sub">{{ overview.activeAgencies }} active</div>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon users-icon"><i class="pi pi-users"></i></div>
-        <div class="stat-body">
-          <div class="stat-value">{{ overview.totalUsers }}</div>
-          <div class="stat-label">Total Users</div>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon mau-icon"><i class="pi pi-calendar"></i></div>
-        <div class="stat-body">
-          <div class="stat-value">{{ overview.monthlyActiveUsers }}</div>
-          <div class="stat-label">Monthly Active Users</div>
-          <div class="stat-sub">last 30 days</div>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon leads-icon"><i class="pi pi-globe"></i></div>
-        <div class="stat-body">
-          <div class="stat-value">{{ overview.publicLeadPoolSize }}</div>
-          <div class="stat-label">Public Lead Pool</div>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon credits-icon"><i class="pi pi-star"></i></div>
-        <div class="stat-body">
-          <div class="stat-value">{{ overview.totalCreditsInCirculation | number }}</div>
-          <div class="stat-label">Credits in Circulation</div>
-        </div>
-      </div>
-    </div>
-  }
+  </div>
 </div>

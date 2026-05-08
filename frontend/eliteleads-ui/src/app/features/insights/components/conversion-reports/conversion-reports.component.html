@@ -1,107 +1,119 @@
-<div class="insights-page">
-
-  <!-- Toolbar -->
-  <div class="toolbar">
-    <div class="presets">
-      <button pButton [class.active]="activePreset === 'week'" (click)="applyPreset('week')" label="This Week" size="small" [outlined]="activePreset !== 'week'"></button>
-      <button pButton [class.active]="activePreset === 'month'" (click)="applyPreset('month')" label="This Month" size="small" [outlined]="activePreset !== 'month'"></button>
-      <button pButton [class.active]="activePreset === 'quarter'" (click)="applyPreset('quarter')" label="This Quarter" size="small" [outlined]="activePreset !== 'quarter'"></button>
-      <button pButton [class.active]="activePreset === 'year'" (click)="applyPreset('year')" label="This Year" size="small" [outlined]="activePreset !== 'year'"></button>
-      <button pButton (click)="toggleCustom()" label="Custom" size="small" [outlined]="activePreset !== 'custom'" [class.active]="activePreset === 'custom'"></button>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Conversion Reports</span></div>
     </div>
-    @if (showCustom) {
-      <div class="custom-range">
-        <p-datepicker [(ngModel)]="customFrom" placeholder="From" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
-        <p-datepicker [(ngModel)]="customTo" placeholder="To" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
-        <button pButton label="Apply" size="small" (click)="applyCustom()"></button>
+
+    <!-- Toolbar -->
+    <div class="card-toolbar">
+      <div class="presets">
+        <button pButton [class.active]="activePreset === 'week'" (click)="applyPreset('week')" label="This Week" size="small" [outlined]="activePreset !== 'week'"></button>
+        <button pButton [class.active]="activePreset === 'month'" (click)="applyPreset('month')" label="This Month" size="small" [outlined]="activePreset !== 'month'"></button>
+        <button pButton [class.active]="activePreset === 'quarter'" (click)="applyPreset('quarter')" label="This Quarter" size="small" [outlined]="activePreset !== 'quarter'"></button>
+        <button pButton [class.active]="activePreset === 'year'" (click)="applyPreset('year')" label="This Year" size="small" [outlined]="activePreset !== 'year'"></button>
+        <button pButton (click)="toggleCustom()" label="Custom" size="small" [outlined]="activePreset !== 'custom'" [class.active]="activePreset === 'custom'"></button>
       </div>
-    }
-  </div>
-
-  <!-- Win/Loss Trend -->
-  <div class="chart-card full-width">
-    <div class="chart-title">Win / Loss Trend</div>
-    @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-    @else if (data && data.winLoss.trend.length > 0) {
-      <p-chart type="line" [data]="winLossTrendData" [options]="lineOptions" height="220px"></p-chart>
-    } @else {
-      <div class="empty-state">No won/lost leads for this period.</div>
-    }
-  </div>
-
-  <!-- Win Rate by Source + by Member -->
-  <div class="chart-row">
-    <div class="chart-card">
-      <div class="chart-title">Win Rate by Source (%)</div>
-      @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-      @else if (data && data.winLoss.bySource.length > 0) {
-        <p-chart type="bar" [data]="bySourceData" [options]="barOptions" height="220px"></p-chart>
-      } @else {
-        <div class="empty-state">No source data for this period.</div>
+      @if (showCustom) {
+        <div class="custom-range">
+          <p-datepicker [(ngModel)]="customFrom" placeholder="From" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
+          <p-datepicker [(ngModel)]="customTo" placeholder="To" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
+          <button pButton label="Apply" size="small" (click)="applyCustom()"></button>
+        </div>
       }
     </div>
-    <div class="chart-card">
-      <div class="chart-title">Win Rate by Member (%)</div>
-      @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-      @else if (data && data.winLoss.byMember.length > 0) {
-        <p-chart type="bar" [data]="byMemberData" [options]="barOptions" height="220px"></p-chart>
-      } @else {
-        <div class="empty-state">No member data for this period.</div>
-      }
+
+    <div class="app-card-body">
+      <!-- Marketplace ROI KPI Tiles — stats first -->
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="stat-label">CREDITS SPENT</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value credits">{{ roi?.totalCreditsSpent ?? 0 }}</div> }
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">LEADS ACQUIRED</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value">{{ roi?.leadsAcquired ?? 0 }}</div> }
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">LEADS WON</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value won">{{ roi?.leadsWon ?? 0 }}</div> }
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">COST PER WIN</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value">{{ roi?.costPerWin != null ? (roi!.costPerWin | number:'1.1-1') + ' cr' : '—' }}</div> }
+        </div>
+      </div>
+
+      <!-- Win/Loss Trend: full-width -->
+      <div class="chart-panel">
+        <div class="chart-label">Win / Loss Trend</div>
+        @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+        @else if (data && data.winLoss.trend.length > 0) {
+          <p-chart type="line" [data]="winLossTrendData" [options]="lineOptions" height="260px"></p-chart>
+        } @else {
+          <div class="empty-state">No won/lost leads for this period.</div>
+        }
+      </div>
+
+      <!-- Win Rate by Source + by Member -->
+      <div class="charts-grid">
+        <div class="chart-panel">
+          <div class="chart-label">Win Rate by Source (%)</div>
+          @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+          @else if (data && data.winLoss.bySource.length > 0) {
+            <p-chart type="bar" [data]="bySourceData" [options]="barOptions" height="260px"></p-chart>
+          } @else {
+            <div class="empty-state">No source data for this period.</div>
+          }
+        </div>
+        <div class="chart-panel">
+          <div class="chart-label">Win Rate by Member (%)</div>
+          @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+          @else if (data && data.winLoss.byMember.length > 0) {
+            <p-chart type="bar" [data]="byMemberData" [options]="barOptions" height="260px"></p-chart>
+          } @else {
+            <div class="empty-state">No member data for this period.</div>
+          }
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Campaign Conversions -->
-  <div class="chart-card full-width">
-    <div class="chart-title">Campaign Conversions</div>
-    @if (loading) {
-      @for (i of [1,2,3]; track i) { <p-skeleton height="2.5rem" styleClass="mb-2"></p-skeleton> }
-    } @else if (data && data.campaigns.length > 0) {
-      <p-table [value]="data.campaigns" [sortField]="'totalLeads'" [sortOrder]="-1" styleClass="p-datatable-sm">
-        <ng-template pTemplate="header">
-          <tr>
-            <th pSortableColumn="campaignName">Campaign <p-sortIcon field="campaignName"></p-sortIcon></th>
-            <th pSortableColumn="totalLeads" class="text-right">Total Leads <p-sortIcon field="totalLeads"></p-sortIcon></th>
-            <th pSortableColumn="wonLeads" class="text-right">Won <p-sortIcon field="wonLeads"></p-sortIcon></th>
-            <th pSortableColumn="conversionRate" class="text-right">Rate % <p-sortIcon field="conversionRate"></p-sortIcon></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-c>
-          <tr>
-            <td>{{ c.campaignName }}</td>
-            <td class="text-right">{{ c.totalLeads }}</td>
-            <td class="text-right won-cell">{{ c.wonLeads }}</td>
-            <td class="text-right">{{ c.conversionRate | number:'1.1-1' }}%</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    } @else {
-      <div class="empty-state">No campaigns found.</div>
-    }
-  </div>
-
-  <!-- Marketplace ROI KPIs -->
-  <div class="kpi-row">
-    <div class="kpi-card">
-      <div class="kpi-label">Credits Spent</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value credits">{{ roi?.totalCreditsSpent ?? 0 }}</div> }
+  <!-- Campaign Conversions Table -->
+  <div class="app-card mt-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Campaign Conversions</span></div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Leads Acquired</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value">{{ roi?.leadsAcquired ?? 0 }}</div> }
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Leads Won</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value won">{{ roi?.leadsWon ?? 0 }}</div> }
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Cost Per Win</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value">{{ roi?.costPerWin != null ? (roi!.costPerWin | number:'1.1-1') + ' cr' : '—' }}</div> }
+    <div class="app-card-body--flush">
+      <div class="table-responsive">
+        @if (loading) {
+          @for (i of [1,2,3]; track i) { <p-skeleton height="2.5rem" styleClass="mb-2"></p-skeleton> }
+        } @else if (data && data.campaigns.length > 0) {
+          <p-table [value]="data.campaigns" [sortField]="'totalLeads'" [sortOrder]="-1" styleClass="p-datatable-sm p-datatable-striped">
+            <ng-template pTemplate="header">
+              <tr>
+                <th pSortableColumn="campaignName">Campaign <p-sortIcon field="campaignName"></p-sortIcon></th>
+                <th pSortableColumn="totalLeads" class="text-right">Total Leads <p-sortIcon field="totalLeads"></p-sortIcon></th>
+                <th pSortableColumn="wonLeads" class="text-right">Won <p-sortIcon field="wonLeads"></p-sortIcon></th>
+                <th pSortableColumn="conversionRate" class="text-right">Rate % <p-sortIcon field="conversionRate"></p-sortIcon></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-c>
+              <tr>
+                <td>{{ c.campaignName }}</td>
+                <td class="text-right">{{ c.totalLeads }}</td>
+                <td class="text-right won-cell">{{ c.wonLeads }}</td>
+                <td class="text-right">{{ c.conversionRate | number:'1.1-1' }}%</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        } @else {
+          <div class="empty-state">No campaigns found.</div>
+        }
+      </div>
     </div>
   </div>
-
 </div>

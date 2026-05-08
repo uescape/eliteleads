@@ -1,54 +1,60 @@
-<div class="insights-page">
-
-  <!-- Toolbar -->
-  <div class="toolbar">
-    <div class="presets">
-      <button pButton [class.active]="activePreset === 'week'" (click)="applyPreset('week')" label="This Week" size="small" [outlined]="activePreset !== 'week'"></button>
-      <button pButton [class.active]="activePreset === 'month'" (click)="applyPreset('month')" label="This Month" size="small" [outlined]="activePreset !== 'month'"></button>
-      <button pButton [class.active]="activePreset === 'quarter'" (click)="applyPreset('quarter')" label="This Quarter" size="small" [outlined]="activePreset !== 'quarter'"></button>
-      <button pButton [class.active]="activePreset === 'year'" (click)="applyPreset('year')" label="This Year" size="small" [outlined]="activePreset !== 'year'"></button>
-      <button pButton (click)="toggleCustom()" label="Custom" size="small" [outlined]="activePreset !== 'custom'" [class.active]="activePreset === 'custom'"></button>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Lead Velocity</span></div>
     </div>
-    @if (showCustom) {
-      <div class="custom-range">
-        <p-datepicker [(ngModel)]="customFrom" placeholder="From" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
-        <p-datepicker [(ngModel)]="customTo" placeholder="To" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
-        <button pButton label="Apply" size="small" (click)="applyCustom()"></button>
+
+    <!-- Toolbar -->
+    <div class="card-toolbar">
+      <div class="presets">
+        <button pButton [class.active]="activePreset === 'week'" (click)="applyPreset('week')" label="This Week" size="small" [outlined]="activePreset !== 'week'"></button>
+        <button pButton [class.active]="activePreset === 'month'" (click)="applyPreset('month')" label="This Month" size="small" [outlined]="activePreset !== 'month'"></button>
+        <button pButton [class.active]="activePreset === 'quarter'" (click)="applyPreset('quarter')" label="This Quarter" size="small" [outlined]="activePreset !== 'quarter'"></button>
+        <button pButton [class.active]="activePreset === 'year'" (click)="applyPreset('year')" label="This Year" size="small" [outlined]="activePreset !== 'year'"></button>
+        <button pButton (click)="toggleCustom()" label="Custom" size="small" [outlined]="activePreset !== 'custom'" [class.active]="activePreset === 'custom'"></button>
       </div>
-    }
-  </div>
-
-  <!-- Stage Funnel: horizontal bar -->
-  <div class="chart-card full-width">
-    <div class="chart-title">Stage Funnel — Active Leads per Stage</div>
-    @if (loading) { <p-skeleton height="200px"></p-skeleton> }
-    @else if (data && data.funnel.length > 0) {
-      <p-chart type="bar" [data]="funnelChartData" [options]="horizontalOptions" height="200px"></p-chart>
-    } @else {
-      <div class="empty-state">No pipeline data available.</div>
-    }
-  </div>
-
-  <!-- Avg Days in Stage + Throughput -->
-  <div class="chart-row">
-    <div class="chart-card">
-      <div class="chart-title">Avg Days in Stage</div>
-      @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-      @else if (data && data.timeInStage.length > 0) {
-        <p-chart type="bar" [data]="timeInStageData" [options]="verticalOptions" height="220px"></p-chart>
-      } @else {
-        <div class="empty-state">No stage transition data for this period.</div>
+      @if (showCustom) {
+        <div class="custom-range">
+          <p-datepicker [(ngModel)]="customFrom" placeholder="From" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
+          <p-datepicker [(ngModel)]="customTo" placeholder="To" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
+          <button pButton label="Apply" size="small" (click)="applyCustom()"></button>
+        </div>
       }
     </div>
-    <div class="chart-card">
-      <div class="chart-title">Pipeline Throughput</div>
-      @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-      @else if (data && data.throughput.length > 0) {
-        <p-chart type="line" [data]="throughputData" [options]="lineOptions" height="220px"></p-chart>
-      } @else {
-        <div class="empty-state">No throughput data for this period.</div>
-      }
+
+    <div class="app-card-body">
+      <!-- Stage Funnel: full-width horizontal bar -->
+      <div class="chart-panel">
+        <div class="chart-label">Stage Funnel — Active Leads per Stage</div>
+        @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+        @else if (data && data.funnel.length > 0) {
+          <p-chart type="bar" [data]="funnelChartData" [options]="horizontalOptions" height="260px"></p-chart>
+        } @else {
+          <div class="empty-state">No pipeline data available.</div>
+        }
+      </div>
+
+      <!-- Avg Days in Stage + Throughput -->
+      <div class="charts-grid">
+        <div class="chart-panel">
+          <div class="chart-label">Avg Days in Stage</div>
+          @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+          @else if (data && data.timeInStage.length > 0) {
+            <p-chart type="bar" [data]="timeInStageData" [options]="verticalOptions" height="260px"></p-chart>
+          } @else {
+            <div class="empty-state">No stage transition data for this period.</div>
+          }
+        </div>
+        <div class="chart-panel">
+          <div class="chart-label">Pipeline Throughput</div>
+          @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+          @else if (data && data.throughput.length > 0) {
+            <p-chart type="line" [data]="throughputData" [options]="lineOptions" height="260px"></p-chart>
+          } @else {
+            <div class="empty-state">No throughput data for this period.</div>
+          }
+        </div>
+      </div>
     </div>
   </div>
-
 </div>

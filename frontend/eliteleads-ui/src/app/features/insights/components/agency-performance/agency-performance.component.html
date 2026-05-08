@@ -1,111 +1,126 @@
-<div class="insights-page">
-
-  <!-- Date Range Toolbar -->
-  <div class="toolbar">
-    <div class="presets">
-      <button pButton [class.active]="activePreset === 'week'" (click)="applyPreset('week')" label="This Week" size="small" [outlined]="activePreset !== 'week'"></button>
-      <button pButton [class.active]="activePreset === 'month'" (click)="applyPreset('month')" label="This Month" size="small" [outlined]="activePreset !== 'month'"></button>
-      <button pButton [class.active]="activePreset === 'quarter'" (click)="applyPreset('quarter')" label="This Quarter" size="small" [outlined]="activePreset !== 'quarter'"></button>
-      <button pButton [class.active]="activePreset === 'year'" (click)="applyPreset('year')" label="This Year" size="small" [outlined]="activePreset !== 'year'"></button>
-      <button pButton (click)="toggleCustom()" label="Custom" size="small" [outlined]="activePreset !== 'custom'" [class.active]="activePreset === 'custom'"></button>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Agency Performance</span></div>
     </div>
-    @if (showCustom) {
-      <div class="custom-range">
-        <p-datepicker [(ngModel)]="customFrom" placeholder="From" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
-        <p-datepicker [(ngModel)]="customTo" placeholder="To" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
-        <button pButton label="Apply" size="small" (click)="applyCustom()"></button>
+
+    <!-- Date Range Toolbar -->
+    <div class="card-toolbar">
+      <div class="presets">
+        <button pButton [class.active]="activePreset === 'week'" (click)="applyPreset('week')" label="This Week" size="small" [outlined]="activePreset !== 'week'"></button>
+        <button pButton [class.active]="activePreset === 'month'" (click)="applyPreset('month')" label="This Month" size="small" [outlined]="activePreset !== 'month'"></button>
+        <button pButton [class.active]="activePreset === 'quarter'" (click)="applyPreset('quarter')" label="This Quarter" size="small" [outlined]="activePreset !== 'quarter'"></button>
+        <button pButton [class.active]="activePreset === 'year'" (click)="applyPreset('year')" label="This Year" size="small" [outlined]="activePreset !== 'year'"></button>
+        <button pButton (click)="toggleCustom()" label="Custom" size="small" [outlined]="activePreset !== 'custom'" [class.active]="activePreset === 'custom'"></button>
       </div>
-    }
-  </div>
-
-  <!-- KPI Cards -->
-  <div class="kpi-row">
-    <div class="kpi-card">
-      <div class="kpi-label">Team Members</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value">{{ totalMembers }}</div> }
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Leads Acquired</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value">{{ totalAcquired }}</div> }
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Leads Won</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value won">{{ totalWon }}</div> }
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Credits Spent</div>
-      @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
-      @else { <div class="kpi-value credits">{{ totalCredits }}</div> }
-    </div>
-  </div>
-
-  <!-- Intake Trend: stacked bar -->
-  <div class="chart-card full-width">
-    <div class="chart-title">Lead Intake Trend</div>
-    @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-    @else if (data && data.intakeTrend.length > 0) {
-      <p-chart type="bar" [data]="intakeChartData" [options]="chartOptions" height="220px"></p-chart>
-    } @else {
-      <div class="empty-state">No intake data for this period.</div>
-    }
-  </div>
-
-  <!-- Credit Trend + Donut -->
-  <div class="chart-row">
-    <div class="chart-card">
-      <div class="chart-title">Credit Spend Trend</div>
-      @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-      @else if (data && data.creditTrend.length > 0) {
-        <p-chart type="line" [data]="creditTrendData" [options]="chartOptions" height="220px"></p-chart>
-      } @else {
-        <div class="empty-state">No credit transactions for this period.</div>
+      @if (showCustom) {
+        <div class="custom-range">
+          <p-datepicker [(ngModel)]="customFrom" placeholder="From" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
+          <p-datepicker [(ngModel)]="customTo" placeholder="To" dateFormat="yy-mm-dd" [showIcon]="true"></p-datepicker>
+          <button pButton label="Apply" size="small" (click)="applyCustom()"></button>
+        </div>
       }
     </div>
-    <div class="chart-card">
-      <div class="chart-title">Credits by Member</div>
-      @if (loading) { <p-skeleton height="220px"></p-skeleton> }
-      @else if (data && data.creditsByMember.length > 0) {
-        <p-chart type="doughnut" [data]="creditDonutData" [options]="donutOptions" height="220px"></p-chart>
-      } @else {
-        <div class="empty-state">No credit data for this period.</div>
-      }
+
+    <div class="app-card-body">
+      <!-- KPI Tiles -->
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="stat-label">TEAM MEMBERS</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value">{{ totalMembers }}</div> }
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">LEADS ACQUIRED</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value">{{ totalAcquired }}</div> }
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">LEADS WON</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value won">{{ totalWon }}</div> }
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">CREDITS SPENT</div>
+          @if (loading) { <p-skeleton height="2rem"></p-skeleton> }
+          @else { <div class="stat-value credits">{{ totalCredits }}</div> }
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <!-- Lead Intake Trend: full-width stacked bar -->
+        <div class="chart-panel">
+          <div class="chart-label">Lead Intake Trend</div>
+          @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+          @else if (data && data.intakeTrend.length > 0) {
+            <p-chart type="bar" [data]="intakeChartData" [options]="chartOptions" height="260px"></p-chart>
+          } @else {
+            <div class="empty-state">No intake data for this period.</div>
+          }
+        </div>
+
+        <!-- Credit Spend Trend -->
+        <div class="chart-panel">
+          <div class="chart-label">Credit Spend Trend</div>
+          @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+          @else if (data && data.creditTrend.length > 0) {
+            <p-chart type="line" [data]="creditTrendData" [options]="chartOptions" height="260px"></p-chart>
+          } @else {
+            <div class="empty-state">No credit transactions for this period.</div>
+          }
+        </div>
+
+        <!-- Credits by Member -->
+        <div class="chart-panel">
+          <div class="chart-label">Credits by Member</div>
+          @if (loading) { <p-skeleton height="260px"></p-skeleton> }
+          @else if (data && data.creditsByMember.length > 0) {
+            <p-chart type="doughnut" [data]="creditDonutData" [options]="donutOptions" height="260px"></p-chart>
+          } @else {
+            <div class="empty-state">No credit data for this period.</div>
+          }
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- Member Leaderboard -->
-  <div class="chart-card full-width">
-    <div class="chart-title">Member Leaderboard</div>
-    @if (loading) {
-      @for (i of [1,2,3]; track i) {
-        <p-skeleton height="2.5rem" styleClass="mb-2"></p-skeleton>
-      }
-    } @else if (data && data.members.length > 0) {
-      <p-table [value]="data.members" [sortField]="'acquiredLeads'" [sortOrder]="-1" styleClass="p-datatable-sm">
-        <ng-template pTemplate="header">
-          <tr>
-            <th pSortableColumn="fullName">Member <p-sortIcon field="fullName"></p-sortIcon></th>
-            <th pSortableColumn="acquiredLeads" class="text-right">Acquired <p-sortIcon field="acquiredLeads"></p-sortIcon></th>
-            <th pSortableColumn="wonLeads" class="text-right">Won <p-sortIcon field="wonLeads"></p-sortIcon></th>
-            <th pSortableColumn="activeCampaigns" class="text-right">Active Campaigns <p-sortIcon field="activeCampaigns"></p-sortIcon></th>
-            <th pSortableColumn="tasksCompleted" class="text-right">Tasks Done <p-sortIcon field="tasksCompleted"></p-sortIcon></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-m>
-          <tr>
-            <td>{{ m.fullName }}</td>
-            <td class="text-right">{{ m.acquiredLeads }}</td>
-            <td class="text-right won-cell">{{ m.wonLeads }}</td>
-            <td class="text-right">{{ m.activeCampaigns }}</td>
-            <td class="text-right">{{ m.tasksCompleted }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    } @else {
-      <div class="empty-state">No member data for this period.</div>
-    }
+  <div class="app-card mt-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Member Leaderboard</span></div>
+    </div>
+    <div class="app-card-body--flush">
+      <div class="table-responsive">
+        @if (loading) {
+          @for (i of [1,2,3]; track i) {
+            <p-skeleton height="2.5rem" styleClass="mb-2"></p-skeleton>
+          }
+        } @else if (data && data.members.length > 0) {
+          <p-table [value]="data.members" [sortField]="'acquiredLeads'" [sortOrder]="-1" styleClass="p-datatable-sm p-datatable-striped">
+            <ng-template pTemplate="header">
+              <tr>
+                <th pSortableColumn="fullName">Member <p-sortIcon field="fullName"></p-sortIcon></th>
+                <th pSortableColumn="acquiredLeads" class="text-right">Acquired <p-sortIcon field="acquiredLeads"></p-sortIcon></th>
+                <th pSortableColumn="wonLeads" class="text-right">Won <p-sortIcon field="wonLeads"></p-sortIcon></th>
+                <th pSortableColumn="activeCampaigns" class="text-right">Active Campaigns <p-sortIcon field="activeCampaigns"></p-sortIcon></th>
+                <th pSortableColumn="tasksCompleted" class="text-right">Tasks Done <p-sortIcon field="tasksCompleted"></p-sortIcon></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-m>
+              <tr>
+                <td>{{ m.fullName }}</td>
+                <td class="text-right">{{ m.acquiredLeads }}</td>
+                <td class="text-right won-cell">{{ m.wonLeads }}</td>
+                <td class="text-right">{{ m.activeCampaigns }}</td>
+                <td class="text-right">{{ m.tasksCompleted }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        } @else {
+          <div class="empty-state">No member data for this period.</div>
+        }
+      </div>
+    </div>
   </div>
-
 </div>

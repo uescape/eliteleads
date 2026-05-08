@@ -2,31 +2,6 @@
   padding: 1.5rem;
 }
 
-.lead-detail {
-  padding: 1.5rem;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-
-  .header-info {
-    flex: 1;
-
-    h2 {
-      margin: 0;
-      font-size: 1.5rem;
-    }
-
-    .lead-title {
-      color: var(--text-color-secondary);
-      font-size: 0.9rem;
-    }
-  }
-}
-
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

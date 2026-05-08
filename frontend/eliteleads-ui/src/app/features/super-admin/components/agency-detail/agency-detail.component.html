@@ -1,12 +1,18 @@
-<div class="sa-page">
-  <div class="sa-page-header">
-    <button class="back-btn" (click)="goBack()">
-      <i class="pi pi-arrow-left"></i> Agencies
-    </button>
-    @if (agency) {
-      <h2 class="sa-page-title">{{ agency.agencyName }}</h2>
-    }
-  </div>
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        @if (agency) {
+          <span class="title">{{ agency.agencyName }}</span>
+        } @else {
+          <span class="title">Agency Detail</span>
+        }
+      </div>
+      <div class="app-card-actions">
+        <p-button icon="pi pi-arrow-left" label="Agencies" [text]="true" severity="secondary" (onClick)="goBack()" />
+      </div>
+    </div>
+    <div class="app-card-body">
 
   @if (loading) {
     <p-skeleton width="100%" height="300px" borderRadius="12px" />
@@ -97,4 +103,7 @@
       </p-table>
     </div>
   }
+
+    </div>
+  </div>
 </div>

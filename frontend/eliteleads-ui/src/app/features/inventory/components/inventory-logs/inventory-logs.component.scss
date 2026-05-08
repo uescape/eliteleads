@@ -1,66 +1,3 @@
-.inventory-logs {
-  display: flex;
-  flex-direction: column;
-}
-
-.logs-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--card-bg);
-  border-bottom: 1px solid var(--border-color);
-  flex-wrap: wrap;
-
-  .search-wrap {
-    flex: 1;
-    min-width: 180px;
-    position: relative;
-    display: flex;
-    align-items: center;
-
-    i {
-      position: absolute;
-      left: 10px;
-      color: var(--text-color-secondary);
-    }
-
-    .search-input {
-      width: 100%;
-      padding-left: 32px;
-    }
-  }
-
-  .type-chips {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-
-    .type-chip {
-      padding: 4px 14px;
-      border-radius: 12px;
-      font-size: 12px;
-      cursor: pointer;
-      border: 1px solid var(--border-color);
-      color: var(--text-color-secondary);
-      background: var(--bg-secondary);
-      transition: all 0.15s;
-
-      &:hover { border-color: var(--primary-color); color: var(--primary-color); }
-
-      &.active {
-        background: var(--primary-color);
-        color: var(--primary-color-text);
-        border-color: var(--primary-color);
-        font-weight: 600;
-      }
-
-      &[data-type="Acquired"].active { background: var(--blue-400); border-color: var(--blue-400); }
-      &[data-type="Imported"].active { background: var(--orange-400); border-color: var(--orange-400); }
-      &[data-type="Added"].active    { background: var(--green-400); border-color: var(--green-400); color: #1e1e2e; }
-    }
-  }
-}
 
 .logs-list {
   display: flex;
@@ -139,4 +76,54 @@
 
   i { font-size: 2.5rem; }
   p { margin: 0; font-size: 14px; }
+}
+
+.card-toolbar {
+  .search-wrap {
+    flex: 1;
+    min-width: 180px;
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    i {
+      position: absolute;
+      left: 10px;
+      color: var(--text-color-secondary);
+    }
+
+    .search-input {
+      width: 100%;
+      padding-left: 32px;
+    }
+  }
+
+  .type-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+
+    .type-chip {
+      padding: 4px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid var(--el-content-border);
+      color: var(--text-color-secondary);
+      transition: all 0.15s;
+
+      &:hover { border-color: var(--primary-color); color: var(--primary-color); }
+
+      &.active {
+        background: var(--primary-color);
+        color: var(--primary-color-text);
+        border-color: var(--primary-color);
+        font-weight: 600;
+      }
+
+      &[data-type="Acquired"].active { background: var(--blue-400); border-color: var(--blue-400); }
+      &[data-type="Imported"].active { background: var(--orange-400); border-color: var(--orange-400); }
+      &[data-type="Added"].active    { background: var(--green-400); border-color: var(--green-400); color: #1e1e2e; }
+    }
+  }
 }

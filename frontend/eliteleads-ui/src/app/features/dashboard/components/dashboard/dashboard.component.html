@@ -3,118 +3,91 @@
 }
 
 @if (dashboard) {
-  <div class="dashboard">
-    <!-- Summary Cards -->
-    <div class="summary-cards">
-      <p-card styleClass="summary-card">
-        <div class="card-content">
-          <div class="card-icon-wrapper">
-            <span class="card-icon pi pi-users"></span>
+  <div class="page-wrapper">
+    <!-- Card 1: stats + charts -->
+    <div class="app-card">
+      <div class="app-card-header">
+        <div class="app-card-title"><span class="title">Dashboard</span></div>
+      </div>
+      <div class="app-card-body">
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label">TOTAL LEADS</div>
+            <div class="stat-value">{{ dashboard.totalLeads }}</div>
+            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +12%</div>
           </div>
-          <div class="card-details">
-            <div class="card-value">{{ dashboard.totalLeads }}</div>
-            <div class="card-label">Total Leads</div>
-            <div class="card-trend">
-              <i class="pi pi-arrow-up"></i>
-              <span>+12%</span>
-            </div>
+          <div class="stat-tile">
+            <div class="stat-label">COMPANIES</div>
+            <div class="stat-value">{{ dashboard.totalCompanies }}</div>
+            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +8%</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">ACTIVE USERS</div>
+            <div class="stat-value">{{ dashboard.totalUsers }}</div>
+            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +5%</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">NEW THIS MONTH</div>
+            <div class="stat-value">{{ dashboard.newLeadsThisMonth }}</div>
+            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +24%</div>
           </div>
         </div>
-      </p-card>
 
-      <p-card styleClass="summary-card">
-        <div class="card-content">
-          <div class="card-icon-wrapper">
-            <span class="card-icon pi pi-building"></span>
+        @if (statusChartData || sourceChartData) {
+          <div class="charts-grid">
+            @if (statusChartData) {
+              <div class="chart-panel">
+                <div class="chart-label">Leads by Status</div>
+                <p-chart type="doughnut" [data]="statusChartData" [options]="chartOptions" height="260px" />
+              </div>
+            }
+            @if (sourceChartData) {
+              <div class="chart-panel">
+                <div class="chart-label">Leads by Source</div>
+                <p-chart type="doughnut" [data]="sourceChartData" [options]="chartOptions" height="260px" />
+              </div>
+            }
           </div>
-          <div class="card-details">
-            <div class="card-value">{{ dashboard.totalCompanies }}</div>
-            <div class="card-label">Companies</div>
-            <div class="card-trend">
-              <i class="pi pi-arrow-up"></i>
-              <span>+8%</span>
-            </div>
-          </div>
-        </div>
-      </p-card>
-
-      <p-card styleClass="summary-card">
-        <div class="card-content">
-          <div class="card-icon-wrapper">
-            <span class="card-icon pi pi-user"></span>
-          </div>
-          <div class="card-details">
-            <div class="card-value">{{ dashboard.totalUsers }}</div>
-            <div class="card-label">Active Users</div>
-            <div class="card-trend">
-              <i class="pi pi-arrow-up"></i>
-              <span>+5%</span>
-            </div>
-          </div>
-        </div>
-      </p-card>
-
-      <p-card styleClass="summary-card">
-        <div class="card-content">
-          <div class="card-icon-wrapper">
-            <span class="card-icon pi pi-chart-line"></span>
-          </div>
-          <div class="card-details">
-            <div class="card-value">{{ dashboard.newLeadsThisMonth }}</div>
-            <div class="card-label">New This Month</div>
-            <div class="card-trend positive">
-              <i class="pi pi-arrow-up"></i>
-              <span>+24%</span>
-            </div>
-          </div>
-        </div>
-      </p-card>
+        }
+      </div>
     </div>
 
-    <!-- Charts -->
-    <div class="charts-row">
-      @if (statusChartData) {
-        <p-card header="Leads by Status" styleClass="chart-card">
-          <p-chart type="doughnut" [data]="statusChartData" [options]="chartOptions" [style]="{ width: '100%', maxWidth: '300px', margin: '0 auto' }" />
-        </p-card>
-      }
-
-      @if (sourceChartData) {
-        <p-card header="Leads by Source" styleClass="chart-card">
-          <p-chart type="doughnut" [data]="sourceChartData" [options]="chartOptions" [style]="{ width: '100%', maxWidth: '300px', margin: '0 auto' }" />
-        </p-card>
-      }
+    <!-- Card 2: recent leads table -->
+    <div class="app-card mt-card">
+      <div class="app-card-header">
+        <div class="app-card-title"><span class="title">Recent Leads</span></div>
+      </div>
+      <div class="app-card-body--flush">
+        <div class="table-responsive">
+          <p-table [value]="dashboard.recentLeads" styleClass="p-datatable-sm p-datatable-striped">
+            <ng-template #header>
+              <tr>
+                <th>Name</th>
+                <th>Company</th>
+                <th>Status</th>
+                <th>Created</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-lead>
+              <tr>
+                <td>
+                  <a [routerLink]="['/leads']">{{ lead.fullName }}</a>
+                </td>
+                <td>{{ lead.companyName || '-' }}</td>
+                <td>
+                  <p-tag [value]="lead.statusName || 'Unknown'" [severity]="getStatusSeverity(lead.statusName)" />
+                </td>
+                <td>{{ lead.createdAt | date:'shortDate' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4" class="text-center">No leads yet.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
     </div>
-
-    <!-- Recent Leads -->
-    <p-card header="Recent Leads" styleClass="recent-card">
-      <p-table [value]="dashboard.recentLeads" styleClass="p-datatable-sm p-datatable-striped">
-        <ng-template #header>
-          <tr>
-            <th>Name</th>
-            <th>Company</th>
-            <th>Status</th>
-            <th>Created</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-lead>
-          <tr>
-            <td>
-              <a [routerLink]="['/leads']">{{ lead.fullName }}</a>
-            </td>
-            <td>{{ lead.companyName || '-' }}</td>
-            <td>
-              <p-tag [value]="lead.statusName || 'Unknown'" [severity]="getStatusSeverity(lead.statusName)" />
-            </td>
-            <td>{{ lead.createdAt | date:'shortDate' }}</td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="4" class="text-center">No leads yet.</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </p-card>
   </div>
 }

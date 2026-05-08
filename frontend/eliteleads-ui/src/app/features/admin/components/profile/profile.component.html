@@ -1,6 +1,13 @@
 <p-toast />
 
-<div class="profile-page">
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Profile</span>
+      </div>
+    </div>
+    <div class="app-card-body">
   @if (loading) {
     <p>Loading profile...</p>
   } @else if (user) {
@@ -66,4 +73,6 @@
       </p-card>
     </div>
   }
+    </div>
+  </div>
 </div>
