@@ -98,7 +98,7 @@
   header="Create User"
   [(visible)]="showCreateDialog"
   [modal]="true"
-  [style]="{ width: '460px' }"
+  [style]="{ width: 'min(560px, 95vw)' }"
 >
   @if (createError) {
     <p-message severity="error" [text]="createError" styleClass="w-full mb-3" />

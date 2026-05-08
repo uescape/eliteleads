@@ -194,7 +194,7 @@
   header="Add Task"
   [(visible)]="showTaskDialog"
   [modal]="true"
-  [style]="{ width: '500px' }"
+  [style]="{ width: 'min(560px, 95vw)' }"
 >
   @if (taskError) {
     <div class="task-error">{{ taskError }}</div>

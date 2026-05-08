@@ -77,7 +77,7 @@
   header="Create Lead"
   [(visible)]="showCreateDialog"
   [modal]="true"
-  [style]="{ width: '550px' }"
+  [style]="{ width: 'min(560px, 95vw)' }"
 >
   @if (createError) {
     <p-message severity="error" [text]="createError" styleClass="w-full mb-3" />
@@ -133,7 +133,7 @@
   header="Import Leads"
   [(visible)]="showImportDialog"
   [modal]="true"
-  [style]="{ width: '500px' }"
+  [style]="{ width: 'min(560px, 95vw)' }"
 >
   <div class="dialog-form">
     <div class="field">

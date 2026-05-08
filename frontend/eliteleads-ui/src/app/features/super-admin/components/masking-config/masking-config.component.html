@@ -53,7 +53,7 @@
   </div>
 </div>
 
-<p-dialog [(visible)]="displayDialog" [header]="isNew ? 'Add Masking Rule' : 'Edit Masking Rule'" [modal]="true" [style]="{ width: '560px' }">
+<p-dialog [(visible)]="displayDialog" [header]="isNew ? 'Add Masking Rule' : 'Edit Masking Rule'" [modal]="true" [style]="{ width: 'min(560px, 95vw)' }">
   @if (selectedRow) {
     <div class="form-group">
       <label>Entity Name</label>
