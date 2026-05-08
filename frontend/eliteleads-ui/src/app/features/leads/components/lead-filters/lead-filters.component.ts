@@ -44,8 +44,7 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   dialogStages: string[] = [];
   dialogOwner: any = null;
   dialogSource = '';
-  dialogStartDate: Date | null = null;
-  dialogEndDate: Date | null = null;
+  dialogDateRange: (Date | null)[] = [];
 
   // Applied filter values
   selectedStages: string[] = [];
@@ -95,8 +94,9 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.dialogStages = [...this.selectedStages];
     this.dialogOwner = this.selectedOwner;
     this.dialogSource = this.selectedSource;
-    this.dialogStartDate = this.startDate;
-    this.dialogEndDate = this.endDate;
+    this.dialogDateRange = (this.startDate || this.endDate)
+      ? [this.startDate, this.endDate]
+      : [];
     this.showFiltersDialog = true;
   }
 
@@ -104,8 +104,8 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.selectedStages = [...this.dialogStages];
     this.selectedOwner = this.dialogOwner;
     this.selectedSource = this.dialogSource;
-    this.startDate = this.dialogStartDate;
-    this.endDate = this.dialogEndDate;
+    this.startDate = this.dialogDateRange?.[0] ?? null;
+    this.endDate   = this.dialogDateRange?.[1] ?? null;
     this.showFiltersDialog = false;
     this.emitFilters();
   }
@@ -114,8 +114,7 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.dialogStages = [];
     this.dialogOwner = null;
     this.dialogSource = '';
-    this.dialogStartDate = null;
-    this.dialogEndDate = null;
+    this.dialogDateRange = [];
   }
 
   clearFilter(type: 'stages' | 'owner' | 'source' | 'dates'): void {
