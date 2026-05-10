@@ -88,5 +88,7 @@ namespace EliteLeads.Domain.Entities
         public virtual ICollection<LeadActivity> Activities { get; set; } = new List<LeadActivity>();
 
         public virtual ICollection<CampaignLead> CampaignLeads { get; set; } = new List<CampaignLead>();
+
+        public virtual ICollection<LeadAcquisitionTag> Tags { get; set; } = new List<LeadAcquisitionTag>();
     }
 }
