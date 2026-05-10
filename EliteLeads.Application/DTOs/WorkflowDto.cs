@@ -18,6 +18,16 @@ public class AcquiredLeadResponseDto
     public string? PipelineStageName { get; set; }
     public long? CampaignId { get; set; }
     public DateTime? AcquiredAt { get; set; }
+    public decimal? EstimatedValue { get; set; }
+    public string? Currency { get; set; }
+    public DateTime? ExpectedCloseDate { get; set; }
+    public int? Probability { get; set; }
+    public DateTime? WonAt { get; set; }
+    public DateTime? LostAt { get; set; }
+    public string? LostReason { get; set; }
+    public DateTime? LastContactedAt { get; set; }
+    public DateTime? NextFollowUpAt { get; set; }
+    public List<LeadTagDto> Tags { get; set; } = new();
 }
 
 public class PipelineStageResponseDto
@@ -90,4 +100,17 @@ public class UpdateTaskDto
     public string? Priority { get; set; } // Low / Medium / High / Critical
     public string? Status { get; set; }   // Pending / InProgress / Done
     public long? AssignedToUserId { get; set; }
+}
+
+public class UpdateAcquiredLeadDto
+{
+    public decimal? EstimatedValue { get; set; }
+    [MaxLength(10)]
+    public string? Currency { get; set; }
+    public DateTime? ExpectedCloseDate { get; set; }
+    public int? Probability { get; set; }
+    [MaxLength(500)]
+    public string? LostReason { get; set; }
+    public DateTime? LastContactedAt { get; set; }
+    public DateTime? NextFollowUpAt { get; set; }
 }
