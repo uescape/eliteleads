@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -47,6 +47,21 @@ namespace EliteLeads.Domain.Entities
         public long? PipelineStageId { get; set; }
         public long? CampaignId { get; set; }
         public DateTime? AcquiredAt { get; set; }
+
+        // Deal / Opportunity
+        public decimal? EstimatedValue { get; set; }
+        public string? Currency { get; set; }
+        public DateTime? ExpectedCloseDate { get; set; }
+        public int? Probability { get; set; }
+
+        // Outcome
+        public DateTime? WonAt { get; set; }
+        public DateTime? LostAt { get; set; }
+        public string? LostReason { get; set; }
+
+        // Follow-up tracking
+        public DateTime? LastContactedAt { get; set; }
+        public DateTime? NextFollowUpAt { get; set; }
 
         public virtual Company? Company { get; set; }
 
