@@ -60,6 +60,8 @@ namespace EliteLeads.Infrastructure.Data
         public virtual DbSet<LeadCreditTransaction> LeadCreditTransactions { get; set; }
         public virtual DbSet<MarketplaceConfig> MarketplaceConfigs { get; set; }
         public virtual DbSet<FieldMaskingConfig> FieldMaskingConfigs { get; set; }
+        public virtual DbSet<LeadTag> LeadTags { get; set; }
+        public virtual DbSet<LeadAcquisitionTag> LeadAcquisitionTags { get; set; }
 
         public virtual DbSet<ApiKey> ApiKeys { get; set; }
 
@@ -349,6 +351,33 @@ namespace EliteLeads.Infrastructure.Data
                     .IsUnicode(false);
                 entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
 
+                entity.Property(e => e.MobilePhone).HasMaxLength(50);
+                entity.Property(e => e.LinkedInUrl).HasMaxLength(500);
+                entity.Property(e => e.TwitterHandle).HasMaxLength(100);
+                entity.Property(e => e.Website).HasMaxLength(500);
+                entity.Property(e => e.AddressLine1).HasMaxLength(255);
+                entity.Property(e => e.City).HasMaxLength(100);
+                entity.Property(e => e.State).HasMaxLength(100);
+                entity.Property(e => e.PostalCode).HasMaxLength(20);
+                entity.Property(e => e.Country).HasMaxLength(100);
+                entity.Property(e => e.Timezone).HasMaxLength(100);
+                entity.Property(e => e.Department).HasMaxLength(100);
+                entity.Property(e => e.CompanyName).HasMaxLength(255);
+                entity.Property(e => e.Industry).HasMaxLength(100);
+                entity.Property(e => e.LeadRating).HasMaxLength(10);
+                entity.Property(e => e.Budget).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.Currency).HasMaxLength(10).HasDefaultValue("USD");
+                entity.Property(e => e.DoNotCall).HasDefaultValue(false);
+                entity.Property(e => e.DoNotEmail).HasDefaultValue(false);
+                entity.Property(e => e.UTMSource).HasMaxLength(100);
+                entity.Property(e => e.UTMMedium).HasMaxLength(100);
+                entity.Property(e => e.UTMCampaign).HasMaxLength(100);
+                entity.Property(e => e.ReferredBy).HasMaxLength(200);
+
+                entity.HasIndex(e => new { e.AgencyId, e.LeadRating }, "IX_Leads_LeadRating");
+                entity.HasIndex(e => new { e.AgencyId, e.Country }, "IX_Leads_Country");
+                entity.HasIndex(e => new { e.AgencyId, e.Industry }, "IX_Leads_Industry");
+
                 entity.HasOne(d => d.Company).WithMany(p => p.Leads)
                     .HasForeignKey(d => d.CompanyId)
                     .OnDelete(DeleteBehavior.SetNull)
@@ -417,6 +446,13 @@ namespace EliteLeads.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(d => d.CampaignId)
                     .OnDelete(DeleteBehavior.NoAction);
+
+                entity.Property(e => e.EstimatedValue).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.Currency).HasMaxLength(10).HasDefaultValue("USD");
+                entity.Property(e => e.LostReason).HasMaxLength(500);
+
+                entity.HasIndex(e => new { e.AgencyId, e.ExpectedCloseDate }, "IX_LeadAcquisition_ExpectedCloseDate");
+                entity.HasIndex(e => new { e.AgencyId, e.NextFollowUpAt }, "IX_LeadAcquisition_NextFollowUpAt");
             });
 
             builder.Entity<LeadAcquisitionHistory>(entity =>
@@ -426,6 +462,40 @@ namespace EliteLeads.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(x => x.ChangedByUserId)
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+
+            builder.Entity<LeadTag>(entity =>
+            {
+                entity.HasKey(e => e.TagId);
+                entity.HasIndex(e => new { e.AgencyId, e.Name }).IsUnique().HasDatabaseName("UQ_LeadTags_AgencyName");
+                entity.Property(e => e.Name).HasMaxLength(50).IsRequired();
+                entity.Property(e => e.Color).HasMaxLength(20);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+
+                entity.HasOne(e => e.Agency)
+                    .WithMany()
+                    .HasForeignKey(e => e.AgencyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.CreatedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(e => e.CreatedBy)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            builder.Entity<LeadAcquisitionTag>(entity =>
+            {
+                entity.HasKey(e => new { e.AcquisitionId, e.TagId });
+
+                entity.HasOne(e => e.Acquisition)
+                    .WithMany(a => a.Tags)
+                    .HasForeignKey(e => e.AcquisitionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.Tag)
+                    .WithMany(t => t.LeadAcquisitionTags)
+                    .HasForeignKey(e => e.TagId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             builder.Entity<Menu>(entity =>
