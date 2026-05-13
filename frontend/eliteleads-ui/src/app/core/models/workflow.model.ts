@@ -13,6 +13,28 @@ export interface AcquiredLeadResponseDto {
   pipelineStageName?: string;
   campaignId?: number;
   acquiredAt?: string;
+  // Deal fields
+  estimatedValue?: number;
+  currency?: string;
+  expectedCloseDate?: string;
+  probability?: number;
+  wonAt?: string;
+  lostAt?: string;
+  lostReason?: string;
+  lastContactedAt?: string;
+  nextFollowUpAt?: string;
+  // Tags
+  tags?: import('./lead-tag.model').LeadTagModel[];
+}
+
+export interface UpdateAcquiredLeadDto {
+  estimatedValue?: number;
+  currency?: string;
+  expectedCloseDate?: any;
+  probability?: number;
+  lostReason?: string;
+  lastContactedAt?: any;
+  nextFollowUpAt?: any;
 }
 
 export interface PipelineStageResponseDto {
