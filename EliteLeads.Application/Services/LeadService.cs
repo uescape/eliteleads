@@ -278,6 +278,14 @@ public class LeadService : ILeadService
 
     public async Task<ImportResultDto> ImportLeadsFromExcelAsync(Stream fileStream, long currentUserId, long? agencyId)
     {
+        // Resolve agencyId server-side from the user record when not explicitly provided
+        if (!agencyId.HasValue)
+        {
+            var user = await _context.Users.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+            agencyId = user?.AgencyId;
+        }
+
         var result = new ImportResultDto();
         using var workbook = new XLWorkbook(fileStream);
         var worksheet = workbook.Worksheet(1);

@@ -24,7 +24,7 @@ export interface AcquiredLeadResponseDto {
   lastContactedAt?: string;
   nextFollowUpAt?: string;
   // Tags
-  tags?: import('./lead-tag.model').LeadTagModel[];
+  tags: import('./lead-tag.model').LeadTagModel[];
 }
 
 export interface UpdateAcquiredLeadDto {

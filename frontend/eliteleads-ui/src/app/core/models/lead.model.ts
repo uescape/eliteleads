@@ -26,14 +26,9 @@ export interface Lead {
   linkedInUrl?: string;
   leadRating?: 'Cold' | 'Warm' | 'Hot';
   leadScore?: number;
-  doNotCall?: boolean;
-  doNotEmail?: boolean;
-  leadSource?: string;
-  referralSource?: string;
-  companySize?: string;
-  annualRevenue?: string;
+  doNotCall: boolean;
+  doNotEmail: boolean;
   website?: string;
-  businessDescription?: string;
 }
 
 export interface CreateLeadRequest {
@@ -57,12 +52,7 @@ export interface CreateLeadRequest {
   leadScore?: number;
   doNotCall?: boolean;
   doNotEmail?: boolean;
-  leadSource?: string;
-  referralSource?: string;
-  companySize?: string;
-  annualRevenue?: string;
   website?: string;
-  businessDescription?: string;
 }
 
 export interface UpdateLeadRequest {
@@ -88,12 +78,7 @@ export interface UpdateLeadRequest {
   leadScore?: number;
   doNotCall?: boolean;
   doNotEmail?: boolean;
-  leadSource?: string;
-  referralSource?: string;
-  companySize?: string;
-  annualRevenue?: string;
   website?: string;
-  businessDescription?: string;
 }
 
 export interface LeadSearchParams {
