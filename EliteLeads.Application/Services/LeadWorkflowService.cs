@@ -31,11 +31,13 @@ public class LeadWorkflowService : ILeadWorkflowService
             ? _context.LeadAcquisitions
                 .Include(a => a.Owner)
                 .Include(a => a.PipelineStage)
+                .Include(a => a.Tags).ThenInclude(t => t.Tag)
                 .Where(a => a.AgencyId == user.AgencyId && a.IsDeleted != true)
                 .AsNoTracking()
             : _context.LeadAcquisitions
                 .Include(a => a.Owner)
                 .Include(a => a.PipelineStage)
+                .Include(a => a.Tags).ThenInclude(t => t.Tag)
                 .Where(a => a.OwnerId == userId && a.IsDeleted != true)
                 .AsNoTracking();
 
@@ -61,6 +63,7 @@ public class LeadWorkflowService : ILeadWorkflowService
         var acquisition = await _context.LeadAcquisitions
             .Include(a => a.Owner)
             .Include(a => a.PipelineStage)
+            .Include(a => a.Tags).ThenInclude(t => t.Tag)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
 
@@ -121,6 +124,10 @@ public class LeadWorkflowService : ILeadWorkflowService
 
         var oldStageName = acquisition.PipelineStage?.StageName ?? "None";
         acquisition.PipelineStageId = stageId;
+        if (newStage.IsWon && !acquisition.WonAt.HasValue)
+            acquisition.WonAt = DateTime.UtcNow;
+        else if (newStage.IsLost && !acquisition.LostAt.HasValue)
+            acquisition.LostAt = DateTime.UtcNow;
         acquisition.UpdatedAt = DateTime.UtcNow;
 
         _context.LeadActivities.Add(new LeadActivity
@@ -135,6 +142,40 @@ public class LeadWorkflowService : ILeadWorkflowService
 
         await _context.SaveChangesAsync();
         return ApiResponse.Ok("Stage updated.");
+    }
+
+    public async Task<ApiResponse<AcquiredLeadResponseDto>> UpdateAcquiredLeadAsync(
+        long acquisitionId, UpdateAcquiredLeadDto dto, long userId)
+    {
+        var acquisition = await _context.LeadAcquisitions
+            .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
+
+        if (acquisition == null)
+            return ApiResponse<AcquiredLeadResponseDto>.Fail("Acquired lead not found.");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (!CanAccess(acquisition, userId, user?.AgencyId))
+            return ApiResponse<AcquiredLeadResponseDto>.Fail("Acquired lead not found.");
+
+        if (dto.EstimatedValue.HasValue) acquisition.EstimatedValue = dto.EstimatedValue;
+        if (dto.Currency != null) acquisition.Currency = dto.Currency;
+        if (dto.ExpectedCloseDate.HasValue) acquisition.ExpectedCloseDate = dto.ExpectedCloseDate;
+        if (dto.Probability.HasValue) acquisition.Probability = dto.Probability;
+        if (dto.LostReason != null) acquisition.LostReason = dto.LostReason;
+        if (dto.LastContactedAt.HasValue) acquisition.LastContactedAt = dto.LastContactedAt;
+        if (dto.NextFollowUpAt.HasValue) acquisition.NextFollowUpAt = dto.NextFollowUpAt;
+
+        acquisition.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        var updated = await _context.LeadAcquisitions
+            .Include(a => a.Owner)
+            .Include(a => a.PipelineStage)
+            .Include(a => a.Tags).ThenInclude(t => t.Tag)
+            .AsNoTracking()
+            .FirstAsync(a => a.AcquisitionId == acquisitionId);
+
+        return ApiResponse<AcquiredLeadResponseDto>.Ok(MapToDto(updated));
     }
 
     // ── Activity log ──────────────────────────────────────────────────────────
@@ -409,7 +450,23 @@ public class LeadWorkflowService : ILeadWorkflowService
         PipelineStageId = a.PipelineStageId,
         PipelineStageName = a.PipelineStage?.StageName,
         CampaignId = a.CampaignId,
-        AcquiredAt = a.AcquiredAt
+        AcquiredAt = a.AcquiredAt,
+        EstimatedValue = a.EstimatedValue,
+        Currency = a.Currency,
+        ExpectedCloseDate = a.ExpectedCloseDate,
+        Probability = a.Probability,
+        WonAt = a.WonAt,
+        LostAt = a.LostAt,
+        LostReason = a.LostReason,
+        LastContactedAt = a.LastContactedAt,
+        NextFollowUpAt = a.NextFollowUpAt,
+        Tags = a.Tags.Select(t => new LeadTagDto
+        {
+            TagId = t.TagId,
+            AgencyId = t.Tag.AgencyId,
+            Name = t.Tag.Name,
+            Color = t.Tag.Color
+        }).ToList()
     };
 
     private static TaskResponseDto MapTaskToDto(LeadTask t) => new()
