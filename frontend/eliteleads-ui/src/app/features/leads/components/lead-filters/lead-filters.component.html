@@ -38,6 +38,18 @@
     @if (startDate || endDate) {
       <p-chip [label]="'Date: ' + getDateRangeLabel()" [removable]="true" (onRemove)="clearFilter('dates')" />
     }
+    @if (selectedLeadRating.length > 0) {
+      <p-chip [label]="'Rating: ' + selectedLeadRating.join(', ')" [removable]="true" (onRemove)="clearFilter('rating')" />
+    }
+    @if (selectedCountry) {
+      <p-chip [label]="'Country: ' + selectedCountry" [removable]="true" (onRemove)="clearFilter('country')" />
+    }
+    @if (selectedIndustry) {
+      <p-chip [label]="'Industry: ' + selectedIndustry" [removable]="true" (onRemove)="clearFilter('industry')" />
+    }
+    @if (selectedMinScore != null || selectedMaxScore != null) {
+      <p-chip [label]="'Score: ' + (selectedMinScore ?? 0) + '–' + (selectedMaxScore ?? 100)" [removable]="true" (onRemove)="clearFilter('score')" />
+    }
     <p-button label="Clear all" severity="secondary" [text]="true" size="small" (onClick)="clearFilters()" />
   </div>
 }
@@ -103,6 +115,48 @@
             placeholder="Any source"
             styleClass="w-full"
           />
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-divider"></div>
+
+    <!-- Qualification Filters -->
+    <div class="filter-section">
+      <div class="filter-section-title">
+        <i class="pi pi-star"></i>
+        Qualification
+      </div>
+
+      <div class="field">
+        <label>Lead Rating</label>
+        <p-multiSelect
+          [options]="leadRatingOptions"
+          [(ngModel)]="dialogLeadRating"
+          placeholder="Any rating"
+          styleClass="w-full"
+        />
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label>Min Score</label>
+          <input type="number" pInputText [(ngModel)]="dialogMinScore" placeholder="0" min="0" max="100" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Max Score</label>
+          <input type="number" pInputText [(ngModel)]="dialogMaxScore" placeholder="100" min="0" max="100" class="w-full" />
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label>Country</label>
+          <input type="text" pInputText [(ngModel)]="dialogCountry" placeholder="e.g. United States" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Industry</label>
+          <input type="text" pInputText [(ngModel)]="dialogIndustry" placeholder="e.g. Technology" class="w-full" />
         </div>
       </div>
     </div>

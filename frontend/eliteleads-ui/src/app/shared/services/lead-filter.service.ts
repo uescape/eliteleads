@@ -8,6 +8,11 @@ export interface LeadFilters {
   startDate?: Date;
   endDate?: Date;
   source?: string | number;
+  leadRating?: string[];
+  country?: string;
+  industry?: string;
+  minScore?: number;
+  maxScore?: number;
 }
 
 @Injectable({
