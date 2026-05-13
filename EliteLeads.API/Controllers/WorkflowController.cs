@@ -12,10 +12,12 @@ namespace EliteLeads.API.Controllers;
 public class WorkflowController : ControllerBase
 {
     private readonly ILeadWorkflowService _workflow;
+    private readonly ILeadTagService _tagService;
 
-    public WorkflowController(ILeadWorkflowService workflow)
+    public WorkflowController(ILeadWorkflowService workflow, ILeadTagService tagService)
     {
         _workflow = workflow;
+        _tagService = tagService;
     }
 
     // ── Acquired leads ────────────────────────────────────────────────────────
@@ -106,6 +108,31 @@ public class WorkflowController : ControllerBase
     {
         var result = await _workflow.GetAllTasksAsync(GetCurrentUserId(), page, pageSize, status, priority);
         return Ok(result);
+    }
+
+    // ── Acquired lead deal fields ─────────────────────────────────────────────
+
+    [HttpPut("acquired-leads/{id:long}")]
+    public async Task<IActionResult> UpdateAcquiredLead(long id, [FromBody] UpdateAcquiredLeadDto dto)
+    {
+        var result = await _workflow.UpdateAcquiredLeadAsync(id, dto, GetCurrentUserId());
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    // ── Acquired lead tags ────────────────────────────────────────────────────
+
+    [HttpGet("acquired-leads/{id:long}/tags")]
+    public async Task<IActionResult> GetAcquisitionTags(long id)
+    {
+        var result = await _tagService.GetAcquisitionTagsAsync(id, GetCurrentUserId());
+        return result.Success ? Ok(result) : NotFound(result);
+    }
+
+    [HttpPost("acquired-leads/{id:long}/tags")]
+    public async Task<IActionResult> AssignTags(long id, [FromBody] AssignTagsDto dto)
+    {
+        var result = await _tagService.AssignTagsAsync(id, dto, GetCurrentUserId());
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 
     private long GetCurrentUserId()
