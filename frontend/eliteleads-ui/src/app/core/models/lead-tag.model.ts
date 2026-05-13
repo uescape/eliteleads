@@ -1,6 +1,6 @@
 export interface LeadTagModel {
   tagId: number;
-  agencyId?: number;
+  agencyId: number;
   name: string;
   color?: string;
 }
