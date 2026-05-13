@@ -1,4 +1,4 @@
-using ClosedXML.Excel;
+﻿using ClosedXML.Excel;
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Models;
@@ -55,10 +55,10 @@ public class LeadService : ILeadService
             query = query.Where(l => l.LeadRating == search.LeadRating);
 
         if (!string.IsNullOrWhiteSpace(search.Country))
-            query = query.Where(l => l.Country != null && l.Country.ToLower().Contains(search.Country.ToLower()));
+            query = query.Where(l => EF.Functions.Like(l.Country!, $"%{search.Country}%"));
 
         if (!string.IsNullOrWhiteSpace(search.Industry))
-            query = query.Where(l => l.Industry != null && l.Industry.ToLower().Contains(search.Industry.ToLower()));
+            query = query.Where(l => EF.Functions.Like(l.Industry!, $"%{search.Industry}%"));
 
         if (search.MinScore.HasValue)
             query = query.Where(l => l.LeadScore >= search.MinScore.Value);
@@ -330,8 +330,8 @@ public class LeadService : ILeadService
                     LeadRating = row.Cell(16).GetValue<string>(),
                     LeadScore = row.Cell(17).GetValue<int?>(),
                     Budget = row.Cell(18).GetValue<decimal?>(),
-                    DoNotCall = row.Cell(19).GetValue<string>().Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
-                    DoNotEmail = row.Cell(20).GetValue<string>().Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
+                    DoNotCall = (row.Cell(19).GetValue<string>() ?? "").Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
+                    DoNotEmail = (row.Cell(20).GetValue<string>() ?? "").Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
                     UTMSource = row.Cell(21).GetValue<string>(),
                     UTMMedium = row.Cell(22).GetValue<string>(),
                     UTMCampaign = row.Cell(23).GetValue<string>(),
@@ -438,8 +438,8 @@ public class LeadService : ILeadService
             ws.Cell(r + 2, 14).Value = l.LeadScore;
             ws.Cell(r + 2, 15).Value = l.Budget;
             ws.Cell(r + 2, 16).Value = l.Currency;
-            ws.Cell(r + 2, 17).Value = l.DoNotCall ? "Yes" : "No";
-            ws.Cell(r + 2, 18).Value = l.DoNotEmail ? "Yes" : "No";
+            ws.Cell(r + 2, 17).Value = l.DoNotCall ? "yes" : "no";
+            ws.Cell(r + 2, 18).Value = l.DoNotEmail ? "yes" : "no";
             ws.Cell(r + 2, 19).Value = l.Status?.DisplayText;
             ws.Cell(r + 2, 20).Value = l.Source?.DisplayText;
             ws.Cell(r + 2, 21).Value = l.Owner?.FullName;
@@ -501,3 +501,4 @@ public class LeadService : ILeadService
         };
     }
 }
+
