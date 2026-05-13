@@ -40,6 +40,42 @@ public partial class Lead
     public bool? IsDeleted { get; set; }
     public bool? IsPublic { get; set; }
 
+    // Contact: additional channels
+    public string? MobilePhone { get; set; }
+    public string? LinkedInUrl { get; set; }
+    public string? TwitterHandle { get; set; }
+    public string? Website { get; set; }
+
+    // Location
+    public string? AddressLine1 { get; set; }
+    public string? City { get; set; }
+    public string? State { get; set; }
+    public string? PostalCode { get; set; }
+    public string? Country { get; set; }
+    public string? Timezone { get; set; }
+
+    // Professional
+    public string? Department { get; set; }
+    public string? CompanyName { get; set; }
+    public string? Industry { get; set; }
+
+    // Qualification
+    public string? LeadRating { get; set; }  // Cold | Warm | Hot
+    public int? LeadScore { get; set; }
+    public decimal? Budget { get; set; }
+    public string? Currency { get; set; }
+
+    // Contact preferences
+    public bool DoNotCall { get; set; }
+    public bool DoNotEmail { get; set; }
+
+    // Attribution
+    public string? UTMSource { get; set; }
+    public string? UTMMedium { get; set; }
+    public string? UTMCampaign { get; set; }
+    public string? ReferredBy { get; set; }
+    public DateTime? LastContactedAt { get; set; }
+
     public long? AgencyId { get; set; }
 
     public virtual Company? Company { get; set; }

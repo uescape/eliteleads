@@ -42,6 +42,8 @@
               <th>Status</th>
               <th>Owner</th>
               <th>Created</th>
+              <th>Rating</th>
+              <th>Score</th>
               <th>Actions</th>
             </tr>
           </ng-template>
@@ -57,13 +59,20 @@
               <td>{{ lead.ownerName || '-' }}</td>
               <td>{{ lead.createdAt | date:'shortDate' }}</td>
               <td>
+                @if (lead.leadRating) {
+                  <p-tag [value]="lead.leadRating"
+                    [severity]="lead.leadRating === 'Hot' ? 'danger' : lead.leadRating === 'Warm' ? 'warn' : 'info'" />
+                } @else { — }
+              </td>
+              <td>{{ lead.leadScore ?? '—' }}</td>
+              <td>
                 <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(lead)" pTooltip="Delete Lead" />
               </td>
             </tr>
           </ng-template>
           <ng-template #emptymessage>
             <tr>
-              <td colspan="8" class="text-center">No leads found.</td>
+              <td colspan="10" class="text-center">No leads found.</td>
             </tr>
           </ng-template>
         </p-table>
@@ -109,6 +118,57 @@
     <div class="field">
       <label>Title</label>
       <input type="text" pInputText [(ngModel)]="newLead.title" class="w-full" />
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label>Mobile Phone</label>
+        <input type="text" pInputText [(ngModel)]="newLead.mobilePhone" class="w-full" />
+      </div>
+      <div class="field">
+        <label>Department</label>
+        <input type="text" pInputText [(ngModel)]="newLead.department" class="w-full" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label>Industry</label>
+        <input type="text" pInputText [(ngModel)]="newLead.industry" class="w-full" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label>City</label>
+        <input type="text" pInputText [(ngModel)]="newLead.city" class="w-full" />
+      </div>
+      <div class="field">
+        <label>Country</label>
+        <input type="text" pInputText [(ngModel)]="newLead.country" class="w-full" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label>LinkedIn URL</label>
+        <input type="text" pInputText [(ngModel)]="newLead.linkedInUrl" class="w-full" />
+      </div>
+      <div class="field">
+        <label>Lead Rating</label>
+        <p-select [(ngModel)]="newLead.leadRating" [options]="leadRatingOptions" optionLabel="label" optionValue="value" placeholder="Select rating" styleClass="w-full" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field" style="display:flex;align-items:center;gap:0.5rem;padding-top:1.5rem;">
+        <p-checkbox [(ngModel)]="newLead.doNotCall" [binary]="true" inputId="doNotCall" />
+        <label for="doNotCall">Do Not Call</label>
+      </div>
+      <div class="field" style="display:flex;align-items:center;gap:0.5rem;padding-top:1.5rem;">
+        <p-checkbox [(ngModel)]="newLead.doNotEmail" [binary]="true" inputId="doNotEmail" />
+        <label for="doNotEmail">Do Not Email</label>
+      </div>
     </div>
 
     <div class="field">

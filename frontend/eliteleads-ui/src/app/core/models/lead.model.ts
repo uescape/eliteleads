@@ -15,31 +15,20 @@ export interface Lead {
   sourceName?: string;
   ownerId: number;
   ownerName?: string;
-  mobilePhone?: string;
-  linkedInUrl?: string;
-  twitterHandle?: string;
-  website?: string;
-  addressLine1?: string;
-  city?: string;
-  state?: string;
-  postalCode?: string;
-  country?: string;
-  timezone?: string;
-  department?: string;
-  industry?: string;
-  leadRating?: 'Cold' | 'Warm' | 'Hot';
-  leadScore?: number;
-  budget?: number;
-  currency?: string;
-  doNotCall: boolean;
-  doNotEmail: boolean;
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  referredBy?: string;
-  lastContactedAt?: string;
   createdAt?: string;
   updatedAt?: string;
+  // Enrichment fields
+  mobilePhone?: string;
+  department?: string;
+  industry?: string;
+  city?: string;
+  country?: string;
+  linkedInUrl?: string;
+  leadRating?: 'Cold' | 'Warm' | 'Hot';
+  leadScore?: number;
+  doNotCall: boolean;
+  doNotEmail: boolean;
+  website?: string;
 }
 
 export interface CreateLeadRequest {
@@ -52,16 +41,18 @@ export interface CreateLeadRequest {
   sourceId?: number;
   notes?: string;
   isPublic: boolean;
+  // Enrichment fields
   mobilePhone?: string;
-  linkedInUrl?: string;
   department?: string;
-  companyName?: string;
   industry?: string;
   city?: string;
   country?: string;
-  leadRating?: string;
+  linkedInUrl?: string;
+  leadRating?: 'Cold' | 'Warm' | 'Hot';
+  leadScore?: number;
   doNotCall?: boolean;
   doNotEmail?: boolean;
+  website?: string;
 }
 
 export interface UpdateLeadRequest {
@@ -76,30 +67,18 @@ export interface UpdateLeadRequest {
   ownerId?: number;
   notes?: string;
   isPublic?: boolean;
+  // Enrichment fields
   mobilePhone?: string;
-  linkedInUrl?: string;
-  twitterHandle?: string;
-  website?: string;
-  addressLine1?: string;
-  city?: string;
-  state?: string;
-  postalCode?: string;
-  country?: string;
-  timezone?: string;
   department?: string;
-  companyName?: string;
   industry?: string;
-  leadRating?: string;
+  city?: string;
+  country?: string;
+  linkedInUrl?: string;
+  leadRating?: 'Cold' | 'Warm' | 'Hot';
   leadScore?: number;
-  budget?: number;
-  currency?: string;
   doNotCall?: boolean;
   doNotEmail?: boolean;
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  referredBy?: string;
-  lastContactedAt?: string;
+  website?: string;
 }
 
 export interface LeadSearchParams {
@@ -108,13 +87,6 @@ export interface LeadSearchParams {
   ownerId?: number;
   companyId?: number;
   isPublic?: boolean;
-  leadRating?: string;
-  country?: string;
-  industry?: string;
-  minScore?: number;
-  maxScore?: number;
-  doNotCall?: boolean;
-  doNotEmail?: boolean;
   page?: number;
   pageSize?: number;
   sortBy?: string;

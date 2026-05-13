@@ -523,7 +523,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "CompanyName" }, "IdxCompaniesName");
 
-                    b.ToTable("Companies", (string)null);
+                    b.ToTable("Companies");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.ContactSubmission", b =>
@@ -567,7 +567,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasKey("ContactSubmissionId");
 
-                    b.ToTable("ContactSubmissions", (string)null);
+                    b.ToTable("ContactSubmissions");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.EmailLog", b =>
@@ -654,7 +654,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxEmailLogsUserId");
 
-                    b.ToTable("EmailLogs", (string)null);
+                    b.ToTable("EmailLogs");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.EmailTemplate", b =>
@@ -719,7 +719,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex(new[] { "TemplateName" }, "UQ__EmailTem__A6C2DA66130AED95")
                         .IsUnique();
 
-                    b.ToTable("EmailTemplates", (string)null);
+                    b.ToTable("EmailTemplates");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.FieldMaskingConfig", b =>
@@ -917,7 +917,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxImportLogsUser");
 
-                    b.ToTable("ImportLogs", (string)null);
+                    b.ToTable("ImportLogs");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Lead", b =>
@@ -928,11 +928,30 @@ namespace EliteLeads.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("LeadId"));
 
+                    b.Property<string>("AddressLine1")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<long?>("AgencyId")
                         .HasColumnType("bigint");
 
+                    b.Property<decimal?>("Budget")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<long?>("CompanyId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("CompanyName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -942,8 +961,28 @@ namespace EliteLeads.API.Migrations
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Currency")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("USD");
+
                     b.Property<string>("CustomFields")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("DoNotCall")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("DoNotEmail")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Email")
                         .HasMaxLength(255)
@@ -955,6 +994,10 @@ namespace EliteLeads.API.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<string>("Industry")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool?>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -963,10 +1006,28 @@ namespace EliteLeads.API.Migrations
                     b.Property<bool?>("IsPublic")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastContactedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LastName")
                         .HasMaxLength(100)
                         .IsUnicode(false)
                         .HasColumnType("varchar(100)");
+
+                    b.Property<string>("LeadRating")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int?>("LeadScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LinkedInUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MobilePhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<long?>("ModifiedBy")
                         .HasColumnType("bigint");
@@ -982,23 +1043,59 @@ namespace EliteLeads.API.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ReferredBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<long?>("SourceId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<long>("StatusId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
                         .HasDefaultValue(1L);
 
+                    b.Property<string>("Timezone")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Title")
                         .HasMaxLength(100)
                         .IsUnicode(false)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<string>("TwitterHandle")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UTMCampaign")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UTMMedium")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UTMSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.HasKey("LeadId")
                         .HasName("PK__Leads__73EF78FAAC187201");
@@ -1024,6 +1121,12 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("AgencyId", "SourceId")
                         .HasDatabaseName("IX_Lead_AgencyId_SourceId");
 
+                    b.HasIndex(new[] { "AgencyId", "Country" }, "IX_Leads_Country");
+
+                    b.HasIndex(new[] { "AgencyId", "Industry" }, "IX_Leads_Industry");
+
+                    b.HasIndex(new[] { "AgencyId", "LeadRating" }, "IX_Leads_LeadRating");
+
                     b.HasIndex(new[] { "CompanyId" }, "IdxLeadsCompany");
 
                     b.HasIndex(new[] { "Email" }, "IdxLeadsEmail");
@@ -1034,7 +1137,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "StatusId" }, "IdxLeadsStatus");
 
-                    b.ToTable("Leads", (string)null);
+                    b.ToTable("Leads");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadAcquisition", b =>
@@ -1066,11 +1169,23 @@ namespace EliteLeads.API.Migrations
                     b.Property<long?>("CreatedByNavigationId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Currency")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("USD");
+
                     b.Property<string>("CustomFields")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal?>("EstimatedValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ExpectedCloseDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("FirstName")
                         .HasColumnType("nvarchar(max)");
@@ -1078,17 +1193,30 @@ namespace EliteLeads.API.Migrations
                     b.Property<bool?>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastContactedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LastName")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<long?>("LeadId")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("LostAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LostReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<long?>("ModifiedBy")
                         .HasColumnType("bigint");
 
                     b.Property<long?>("ModifiedByNavigationId")
                         .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("NextFollowUpAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
@@ -1102,6 +1230,9 @@ namespace EliteLeads.API.Migrations
                     b.Property<long?>("PipelineStageId")
                         .HasColumnType("bigint");
 
+                    b.Property<int?>("Probability")
+                        .HasColumnType("int");
+
                     b.Property<long?>("SourceId")
                         .HasColumnType("bigint");
 
@@ -1114,10 +1245,11 @@ namespace EliteLeads.API.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("WonAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("AcquisitionId")
                         .HasName("PK__LeadAcqu__C9E1B8F3B0F5A7B6");
-
-                    b.HasIndex("AgencyId");
 
                     b.HasIndex("CampaignId");
 
@@ -1128,6 +1260,10 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("PipelineStageId");
 
                     b.HasIndex("SourceId");
+
+                    b.HasIndex(new[] { "AgencyId", "ExpectedCloseDate" }, "IX_LeadAcquisition_ExpectedCloseDate");
+
+                    b.HasIndex(new[] { "AgencyId", "NextFollowUpAt" }, "IX_LeadAcquisition_NextFollowUpAt");
 
                     b.HasIndex(new[] { "CompanyId" }, "IdxLeadAcquisitionCompany");
 
@@ -1178,7 +1314,22 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex("LeadAcquisitionId");
 
-                    b.ToTable("LeadAcquisitionHistories", (string)null);
+                    b.ToTable("LeadAcquisitionHistories");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadAcquisitionTag", b =>
+                {
+                    b.Property<long>("AcquisitionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TagId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AcquisitionId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("LeadAcquisitionTags");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadActivity", b =>
@@ -1320,6 +1471,45 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex(new[] { "LeadId" }, "IdxLeadHistoryLead");
 
                     b.ToTable("LeadHistory", (string)null);
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadTag", b =>
+                {
+                    b.Property<long>("TagId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("TagId"));
+
+                    b.Property<long>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<long?>("CreatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("TagId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("AgencyId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_LeadTags_AgencyName");
+
+                    b.ToTable("LeadTags");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadTask", b =>
@@ -1606,7 +1796,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex(new[] { "MenuName" }, "UQ__Menus__B42383E44EFC42F7")
                         .IsUnique();
 
-                    b.ToTable("Menus", (string)null);
+                    b.ToTable("Menus");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.OutboundCredential", b =>
@@ -1722,7 +1912,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "RoleId" }, "IdxRoleMenusRoleId");
 
-                    b.ToTable("RoleMenus", (string)null);
+                    b.ToTable("RoleMenus");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.RolePermission", b =>
@@ -1748,7 +1938,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("RoleId", "Permission")
                         .IsUnique();
 
-                    b.ToTable("RolePermissions", (string)null);
+                    b.ToTable("RolePermissions");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.SavedSearch", b =>
@@ -1797,7 +1987,7 @@ namespace EliteLeads.API.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IdxSavedSearchesUser");
 
-                    b.ToTable("SavedSearches", (string)null);
+                    b.ToTable("SavedSearches");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.SourceDetectionRule", b =>
@@ -2010,7 +2200,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("UserId", "MenuId")
                         .IsUnique();
 
-                    b.ToTable("UserMenus", (string)null);
+                    b.ToTable("UserMenus");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.UserPermission", b =>
@@ -2044,7 +2234,7 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("UserId", "Permission")
                         .IsUnique();
 
-                    b.ToTable("UserPermissions", (string)null);
+                    b.ToTable("UserPermissions");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.WebhookConfig", b =>
@@ -2727,6 +2917,25 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("Lead");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadAcquisitionTag", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.LeadAcquisition", "Acquisition")
+                        .WithMany("Tags")
+                        .HasForeignKey("AcquisitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EliteLeads.Domain.Entities.LeadTag", "Tag")
+                        .WithMany("LeadAcquisitionTags")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Acquisition");
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadActivity", b =>
                 {
                     b.HasOne("EliteLeads.Domain.Entities.LeadAcquisition", "AcquiredLead")
@@ -2799,6 +3008,24 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("ChangedByUser");
 
                     b.Navigation("Lead");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadTag", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "CreatedByNavigation")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("CreatedByNavigation");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.LeadTask", b =>
@@ -3328,7 +3555,14 @@ namespace EliteLeads.API.Migrations
 
                     b.Navigation("LeadHistories");
 
+                    b.Navigation("Tags");
+
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.LeadTag", b =>
+                {
+                    b.Navigation("LeadAcquisitionTags");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.Lookup", b =>

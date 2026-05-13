@@ -12,7 +12,9 @@ import {
   CreateTaskDto,
   UpdateTaskDto,
   ActivityResponseDto,
+  UpdateAcquiredLeadDto,
 } from '../models/workflow.model';
+import { LeadTagModel, AssignTagsDto } from '../models/lead-tag.model';
 
 @Injectable({ providedIn: 'root' })
 export class WorkflowService {
@@ -103,6 +105,26 @@ export class WorkflowService {
     return this.http.get<ApiResponse<PagedResult<TaskResponseDto>>>(
       `${this.apiUrl}/tasks`,
       { params }
+    );
+  }
+
+  updateAcquiredLead(acquisitionId: number, dto: UpdateAcquiredLeadDto): Observable<ApiResponse<AcquiredLeadResponseDto>> {
+    return this.http.put<ApiResponse<AcquiredLeadResponseDto>>(
+      `${this.apiUrl}/acquired-leads/${acquisitionId}`,
+      dto
+    );
+  }
+
+  getAcquisitionTags(acquisitionId: number): Observable<ApiResponse<LeadTagModel[]>> {
+    return this.http.get<ApiResponse<LeadTagModel[]>>(
+      `${this.apiUrl}/acquired-leads/${acquisitionId}/tags`
+    );
+  }
+
+  assignTags(acquisitionId: number, dto: AssignTagsDto): Observable<ApiResponse<void>> {
+    return this.http.post<ApiResponse<void>>(
+      `${this.apiUrl}/acquired-leads/${acquisitionId}/tags`,
+      dto
     );
   }
 }

@@ -13,6 +13,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { FileUploadModule } from 'primeng/fileupload';
+import { CheckboxModule } from 'primeng/checkbox';
 import { LeadService } from '../../../../core/services/lead.service';
 import { LookupService } from '../../../../core/services/lookup.service';
 import { Lead, CreateLeadRequest, ImportResult } from '../../../../core/models/lead.model';
@@ -36,6 +37,7 @@ import { LeadFilterService, LeadFilters } from '../../../../shared/services/lead
     ToastModule,
     ConfirmDialogModule,
     FileUploadModule,
+    CheckboxModule,
     LeadFiltersComponent
   ],
   providers: [ConfirmationService, MessageService],
@@ -57,9 +59,21 @@ export class LeadListComponent implements OnInit {
   statusOptions: { label: string; value: number | null }[] = [];
 
   showCreateDialog = false;
-  newLead: CreateLeadRequest = { firstName: '', lastName: '', isPublic: false };
+  newLead: CreateLeadRequest = {
+    firstName: '',
+    lastName: '',
+    isPublic: false,
+    doNotCall: false,
+    doNotEmail: false
+  };
   sourceOptions: { label: string; value: number }[] = [];
   createError = '';
+
+  leadRatingOptions = [
+    { label: 'Cold', value: 'Cold' },
+    { label: 'Warm', value: 'Warm' },
+    { label: 'Hot', value: 'Hot' }
+  ];
 
   showImportDialog = false;
   importFile: File | null = null;
@@ -137,6 +151,21 @@ export class LeadListComponent implements OnInit {
         return false;
       }
 
+      if (filters.leadRating && filters.leadRating.length > 0) {
+        if (!filters.leadRating.includes(lead.leadRating || '')) return false;
+      }
+
+      if (filters.country) {
+        if (!lead.country?.toLowerCase().includes(filters.country.toLowerCase())) return false;
+      }
+
+      if (filters.industry) {
+        if (!lead.industry?.toLowerCase().includes(filters.industry.toLowerCase())) return false;
+      }
+
+      if (filters.minScore != null && (lead.leadScore ?? -1) < filters.minScore) return false;
+      if (filters.maxScore != null && (lead.leadScore ?? 101) > filters.maxScore) return false;
+
       return true;
     });
   }
@@ -183,7 +212,13 @@ export class LeadListComponent implements OnInit {
   }
 
   openCreateDialog(): void {
-    this.newLead = { firstName: '', lastName: '', isPublic: false };
+    this.newLead = {
+      firstName: '',
+      lastName: '',
+      isPublic: false,
+      doNotCall: false,
+      doNotEmail: false
+    };
     this.createError = '';
     this.showCreateDialog = true;
   }

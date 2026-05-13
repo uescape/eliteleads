@@ -18,16 +18,22 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
+import { PanelModule } from 'primeng/panel';
+import { ChipModule } from 'primeng/chip';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { WorkflowService } from '../../../../core/services/workflow.service';
 import { UserService } from '../../../../core/services/user.service';
+import { LeadTagService } from '../../../../core/services/lead-tag.service';
 import {
   AcquiredLeadResponseDto,
   PipelineStageResponseDto,
   TaskResponseDto,
   CreateTaskDto,
   ActivityResponseDto,
+  UpdateAcquiredLeadDto,
 } from '../../../../core/models/workflow.model';
+import { LeadTagModel, AssignTagsDto } from '../../../../core/models/lead-tag.model';
 import { User } from '../../../../core/models/user.model';
 
 @Component({
@@ -50,6 +56,9 @@ import { User } from '../../../../core/models/user.model';
     ConfirmDialogModule,
     InputTextModule,
     TooltipModule,
+    PanelModule,
+    ChipModule,
+    MultiSelectModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './lead-detail.component.html',
@@ -86,11 +95,17 @@ export class LeadDetailComponent implements OnInit, OnDestroy {
     { label: 'Critical', value: 'Critical' },
   ];
 
+  allAgencyTags: LeadTagModel[] = [];
+  selectedTagIds: number[] = [];
+  savingDeal = false;
+  dealForm: UpdateAcquiredLeadDto = {};
+
   constructor(
     private route: ActivatedRoute,
     private location: Location,
     private workflowService: WorkflowService,
     private userService: UserService,
+    private tagService: LeadTagService,
     private messageService: MessageService,
     private confirmationService: ConfirmationService
   ) {}
@@ -116,9 +131,20 @@ export class LeadDetailComponent implements OnInit, OnDestroy {
           if (res.success && res.data) {
             this.lead = res.data;
             this.selectedStageId = res.data.pipelineStageId ?? null;
+            this.dealForm = {
+              estimatedValue: res.data.estimatedValue,
+              currency: res.data.currency,
+              expectedCloseDate: res.data.expectedCloseDate,
+              probability: res.data.probability,
+              lostReason: res.data.lostReason,
+              lastContactedAt: res.data.lastContactedAt,
+              nextFollowUpAt: res.data.nextFollowUpAt,
+            };
+            this.selectedTagIds = (res.data.tags || []).map((t: LeadTagModel) => t.tagId);
           } else {
             this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Lead not found' });
           }
+          this.loadTags();
           this.loadingLead = false;
         },
         error: () => {
@@ -319,6 +345,40 @@ export class LeadDetailComponent implements OnInit, OnDestroy {
     if (s.isWon) return 'success';
     if (s.isLost) return 'danger';
     return 'info';
+  }
+
+  loadTags(): void {
+    this.tagService.getTags().subscribe({
+      next: (res) => { this.allAgencyTags = res.data || []; }
+    });
+  }
+
+  saveDealInfo(): void {
+    if (!this.lead) return;
+    this.savingDeal = true;
+    this.workflowService.updateAcquiredLead(this.lead.acquisitionId, this.dealForm).subscribe({
+      next: () => {
+        this.savingDeal = false;
+        this.messageService.add({ severity: 'success', summary: 'Saved', detail: 'Deal info updated' });
+      },
+      error: () => {
+        this.savingDeal = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to save deal info' });
+      }
+    });
+  }
+
+  saveTags(): void {
+    if (!this.lead) return;
+    const dto: AssignTagsDto = { tagIds: this.selectedTagIds };
+    this.workflowService.assignTags(this.lead.acquisitionId, dto).subscribe({
+      next: () => {
+        this.messageService.add({ severity: 'success', summary: 'Saved', detail: 'Tags updated' });
+      },
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update tags' });
+      }
+    });
   }
 
   goBack(): void {

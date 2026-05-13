@@ -1,4 +1,4 @@
-using ClosedXML.Excel;
+﻿using ClosedXML.Excel;
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Models;
@@ -50,6 +50,27 @@ public class LeadService : ILeadService
 
         if (search.IsPublic.HasValue)
             query = query.Where(l => l.IsPublic == search.IsPublic.Value);
+
+        if (!string.IsNullOrWhiteSpace(search.LeadRating))
+            query = query.Where(l => l.LeadRating == search.LeadRating);
+
+        if (!string.IsNullOrWhiteSpace(search.Country))
+            query = query.Where(l => EF.Functions.Like(l.Country!, $"%{search.Country}%"));
+
+        if (!string.IsNullOrWhiteSpace(search.Industry))
+            query = query.Where(l => EF.Functions.Like(l.Industry!, $"%{search.Industry}%"));
+
+        if (search.MinScore.HasValue)
+            query = query.Where(l => l.LeadScore >= search.MinScore.Value);
+
+        if (search.MaxScore.HasValue)
+            query = query.Where(l => l.LeadScore <= search.MaxScore.Value);
+
+        if (search.DoNotCall.HasValue)
+            query = query.Where(l => l.DoNotCall == search.DoNotCall.Value);
+
+        if (search.DoNotEmail.HasValue)
+            query = query.Where(l => l.DoNotEmail == search.DoNotEmail.Value);
 
         // Sort
         query = search.SortBy?.ToLower() switch
@@ -114,7 +135,31 @@ public class LeadService : ILeadService
             IsPublic = dto.IsPublic,
             CreatedBy = currentUserId,
             CreatedAt = DateTime.UtcNow,
-            IsDeleted = false
+            IsDeleted = false,
+            MobilePhone = dto.MobilePhone,
+            LinkedInUrl = dto.LinkedInUrl,
+            TwitterHandle = dto.TwitterHandle,
+            Website = dto.Website,
+            AddressLine1 = dto.AddressLine1,
+            City = dto.City,
+            State = dto.State,
+            PostalCode = dto.PostalCode,
+            Country = dto.Country,
+            Timezone = dto.Timezone,
+            Department = dto.Department,
+            CompanyName = dto.CompanyName,
+            Industry = dto.Industry,
+            LeadRating = dto.LeadRating,
+            LeadScore = dto.LeadScore,
+            Budget = dto.Budget,
+            Currency = dto.Currency,
+            DoNotCall = dto.DoNotCall,
+            DoNotEmail = dto.DoNotEmail,
+            UTMSource = dto.UTMSource,
+            UTMMedium = dto.UTMMedium,
+            UTMCampaign = dto.UTMCampaign,
+            ReferredBy = dto.ReferredBy,
+            LastContactedAt = dto.LastContactedAt,
         };
 
         _context.Leads.Add(lead);
@@ -140,6 +185,30 @@ public class LeadService : ILeadService
         if (dto.OwnerId.HasValue) lead.OwnerId = dto.OwnerId.Value;
         if (dto.Notes != null) lead.Notes = dto.Notes;
         if (dto.IsPublic.HasValue) lead.IsPublic = dto.IsPublic;
+        if (dto.MobilePhone != null) lead.MobilePhone = dto.MobilePhone;
+        if (dto.LinkedInUrl != null) lead.LinkedInUrl = dto.LinkedInUrl;
+        if (dto.TwitterHandle != null) lead.TwitterHandle = dto.TwitterHandle;
+        if (dto.Website != null) lead.Website = dto.Website;
+        if (dto.AddressLine1 != null) lead.AddressLine1 = dto.AddressLine1;
+        if (dto.City != null) lead.City = dto.City;
+        if (dto.State != null) lead.State = dto.State;
+        if (dto.PostalCode != null) lead.PostalCode = dto.PostalCode;
+        if (dto.Country != null) lead.Country = dto.Country;
+        if (dto.Timezone != null) lead.Timezone = dto.Timezone;
+        if (dto.Department != null) lead.Department = dto.Department;
+        if (dto.CompanyName != null) lead.CompanyName = dto.CompanyName;
+        if (dto.Industry != null) lead.Industry = dto.Industry;
+        if (dto.LeadRating != null) lead.LeadRating = dto.LeadRating;
+        if (dto.LeadScore.HasValue) lead.LeadScore = dto.LeadScore;
+        if (dto.Budget.HasValue) lead.Budget = dto.Budget;
+        if (dto.Currency != null) lead.Currency = dto.Currency;
+        if (dto.DoNotCall.HasValue) lead.DoNotCall = dto.DoNotCall.Value;
+        if (dto.DoNotEmail.HasValue) lead.DoNotEmail = dto.DoNotEmail.Value;
+        if (dto.UTMSource != null) lead.UTMSource = dto.UTMSource;
+        if (dto.UTMMedium != null) lead.UTMMedium = dto.UTMMedium;
+        if (dto.UTMCampaign != null) lead.UTMCampaign = dto.UTMCampaign;
+        if (dto.ReferredBy != null) lead.ReferredBy = dto.ReferredBy;
+        if (dto.LastContactedAt.HasValue) lead.LastContactedAt = dto.LastContactedAt;
 
         lead.ModifiedBy = currentUserId;
         lead.UpdatedAt = DateTime.UtcNow;
@@ -180,8 +249,15 @@ public class LeadService : ILeadService
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add("Lead_Import_Template");
 
-        string[] headers = { "First Name", "Last Name", "Email", "Phone", "Title",
-            "Company Name", "Industry", "Website", "Annual Revenue", "City" };
+        string[] headers = {
+            "First Name", "Last Name", "Email", "Phone", "Mobile Phone", "Title",
+            "Department", "Company Name", "Industry", "Website",
+            "City", "State", "Postal Code", "Country",
+            "LinkedIn URL", "Lead Rating", "Lead Score", "Budget",
+            "Do Not Call", "Do Not Email",
+            "UTM Source", "UTM Medium", "UTM Campaign", "Referred By",
+            "Annual Revenue"
+        };
 
         for (int i = 0; i < headers.Length; i++)
         {
@@ -189,7 +265,7 @@ public class LeadService : ILeadService
             cell.Value = headers[i];
             cell.Style.Font.Bold = true;
             cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            cell.Style.Fill.BackgroundColor = (i < 5) ? XLColor.AliceBlue : XLColor.Bisque;
+            cell.Style.Fill.BackgroundColor = (i < 6) ? XLColor.AliceBlue : XLColor.Bisque;
             cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
         }
 
@@ -202,6 +278,14 @@ public class LeadService : ILeadService
 
     public async Task<ImportResultDto> ImportLeadsFromExcelAsync(Stream fileStream, long currentUserId, long? agencyId)
     {
+        // Resolve agencyId server-side from the user record when not explicitly provided
+        if (!agencyId.HasValue)
+        {
+            var user = await _context.Users.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+            agencyId = user?.AgencyId;
+        }
+
         var result = new ImportResultDto();
         using var workbook = new XLWorkbook(fileStream);
         var worksheet = workbook.Worksheet(1);
@@ -212,7 +296,7 @@ public class LeadService : ILeadService
         {
             try
             {
-                string companyName = row.Cell(6).GetValue<string>();
+                string companyName = row.Cell(8).GetValue<string>();
                 if (string.IsNullOrWhiteSpace(companyName)) continue;
 
                 var company = await _context.Companies
@@ -223,10 +307,10 @@ public class LeadService : ILeadService
                     company = new Company
                     {
                         CompanyName = companyName,
-                        Industry = row.Cell(7).GetValue<string>(),
-                        Website = row.Cell(8).GetValue<string>(),
-                        AnnualRevenue = row.Cell(9).GetValue<decimal?>(),
-                        City = row.Cell(10).GetValue<string>(),
+                        Industry = row.Cell(9).GetValue<string>(),
+                        Website = row.Cell(10).GetValue<string>(),
+                        City = row.Cell(11).GetValue<string>(),
+                        AnnualRevenue = row.Cell(25).GetValue<decimal?>(),
                         CreatedBy = currentUserId,
                         CreatedAt = DateTime.UtcNow
                     };
@@ -240,10 +324,30 @@ public class LeadService : ILeadService
                     LastName = row.Cell(2).GetValue<string>(),
                     Email = row.Cell(3).GetValue<string>(),
                     Phone = row.Cell(4).GetValue<string>(),
-                    Title = row.Cell(5).GetValue<string>(),
+                    MobilePhone = row.Cell(5).GetValue<string>(),
+                    Title = row.Cell(6).GetValue<string>(),
+                    Department = row.Cell(7).GetValue<string>(),
+                    CompanyName = companyName,
+                    Industry = row.Cell(9).GetValue<string>(),
+                    Website = row.Cell(10).GetValue<string>(),
+                    City = row.Cell(11).GetValue<string>(),
+                    State = row.Cell(12).GetValue<string>(),
+                    PostalCode = row.Cell(13).GetValue<string>(),
+                    Country = row.Cell(14).GetValue<string>(),
+                    LinkedInUrl = row.Cell(15).GetValue<string>(),
+                    LeadRating = row.Cell(16).GetValue<string>(),
+                    LeadScore = row.Cell(17).GetValue<int?>(),
+                    Budget = row.Cell(18).GetValue<decimal?>(),
+                    DoNotCall = (row.Cell(19).GetValue<string>() ?? "").Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
+                    DoNotEmail = (row.Cell(20).GetValue<string>() ?? "").Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
+                    UTMSource = row.Cell(21).GetValue<string>(),
+                    UTMMedium = row.Cell(22).GetValue<string>(),
+                    UTMCampaign = row.Cell(23).GetValue<string>(),
+                    ReferredBy = row.Cell(24).GetValue<string>(),
                     CompanyId = company.CompanyId,
                     StatusId = 1,
                     OwnerId = currentUserId,
+                    AgencyId = agencyId,
                     CreatedBy = currentUserId,
                     CreatedAt = DateTime.UtcNow,
                     IsPublic = false
@@ -306,8 +410,13 @@ public class LeadService : ILeadService
         using var workbook = new XLWorkbook();
         var ws = workbook.Worksheets.Add("Leads");
 
-        string[] headers = { "First Name", "Last Name", "Email", "Phone", "Title",
-            "Company", "Status", "Source", "Owner", "Created" };
+        string[] headers = {
+            "First Name", "Last Name", "Email", "Phone", "Mobile Phone", "Title",
+            "Department", "Company", "Industry", "City", "State", "Country",
+            "Lead Rating", "Lead Score", "Budget", "Currency",
+            "Do Not Call", "Do Not Email",
+            "Status", "Source", "Owner", "Created"
+        };
 
         for (int i = 0; i < headers.Length; i++)
         {
@@ -325,12 +434,24 @@ public class LeadService : ILeadService
             ws.Cell(r + 2, 2).Value = l.LastName;
             ws.Cell(r + 2, 3).Value = l.Email;
             ws.Cell(r + 2, 4).Value = l.Phone;
-            ws.Cell(r + 2, 5).Value = l.Title;
-            ws.Cell(r + 2, 6).Value = l.Company?.CompanyName;
-            ws.Cell(r + 2, 7).Value = l.Status?.DisplayText;
-            ws.Cell(r + 2, 8).Value = l.Source?.DisplayText;
-            ws.Cell(r + 2, 9).Value = l.Owner?.FullName;
-            ws.Cell(r + 2, 10).Value = l.CreatedAt?.ToString("yyyy-MM-dd");
+            ws.Cell(r + 2, 5).Value = l.MobilePhone;
+            ws.Cell(r + 2, 6).Value = l.Title;
+            ws.Cell(r + 2, 7).Value = l.Department;
+            ws.Cell(r + 2, 8).Value = l.Company?.CompanyName ?? l.CompanyName;
+            ws.Cell(r + 2, 9).Value = l.Industry;
+            ws.Cell(r + 2, 10).Value = l.City;
+            ws.Cell(r + 2, 11).Value = l.State;
+            ws.Cell(r + 2, 12).Value = l.Country;
+            ws.Cell(r + 2, 13).Value = l.LeadRating;
+            ws.Cell(r + 2, 14).Value = l.LeadScore;
+            ws.Cell(r + 2, 15).Value = l.Budget;
+            ws.Cell(r + 2, 16).Value = l.Currency;
+            ws.Cell(r + 2, 17).Value = l.DoNotCall ? "yes" : "no";
+            ws.Cell(r + 2, 18).Value = l.DoNotEmail ? "yes" : "no";
+            ws.Cell(r + 2, 19).Value = l.Status?.DisplayText;
+            ws.Cell(r + 2, 20).Value = l.Source?.DisplayText;
+            ws.Cell(r + 2, 21).Value = l.Owner?.FullName;
+            ws.Cell(r + 2, 22).Value = l.CreatedAt?.ToString("yyyy-MM-dd");
         }
 
         ws.Columns().AdjustToContents();
@@ -353,15 +474,39 @@ public class LeadService : ILeadService
             Notes = l.Notes,
             IsPublic = l.IsPublic,
             CompanyId = l.CompanyId,
-            CompanyName = l.Company?.CompanyName,
+            CompanyName = l.Company?.CompanyName ?? l.CompanyName,
             StatusId = l.StatusId,
             StatusName = l.Status?.DisplayText,
             SourceId = l.SourceId,
             SourceName = l.Source?.DisplayText,
             OwnerId = l.OwnerId,
             OwnerName = l.Owner?.FullName,
+            MobilePhone = l.MobilePhone,
+            LinkedInUrl = l.LinkedInUrl,
+            TwitterHandle = l.TwitterHandle,
+            Website = l.Website,
+            AddressLine1 = l.AddressLine1,
+            City = l.City,
+            State = l.State,
+            PostalCode = l.PostalCode,
+            Country = l.Country,
+            Timezone = l.Timezone,
+            Department = l.Department,
+            Industry = l.Industry,
+            LeadRating = l.LeadRating,
+            LeadScore = l.LeadScore,
+            Budget = l.Budget,
+            Currency = l.Currency,
+            DoNotCall = l.DoNotCall,
+            DoNotEmail = l.DoNotEmail,
+            UTMSource = l.UTMSource,
+            UTMMedium = l.UTMMedium,
+            UTMCampaign = l.UTMCampaign,
+            ReferredBy = l.ReferredBy,
+            LastContactedAt = l.LastContactedAt,
             CreatedAt = l.CreatedAt,
             UpdatedAt = l.UpdatedAt
         };
     }
 }
+

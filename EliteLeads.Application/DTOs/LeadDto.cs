@@ -13,7 +13,6 @@ public class LeadResponseDto
     public string? Notes { get; set; }
     public bool? IsPublic { get; set; }
 
-    // Related data
     public long? CompanyId { get; set; }
     public string? CompanyName { get; set; }
     public long StatusId { get; set; }
@@ -22,6 +21,30 @@ public class LeadResponseDto
     public string? SourceName { get; set; }
     public long OwnerId { get; set; }
     public string? OwnerName { get; set; }
+
+    public string? MobilePhone { get; set; }
+    public string? LinkedInUrl { get; set; }
+    public string? TwitterHandle { get; set; }
+    public string? Website { get; set; }
+    public string? AddressLine1 { get; set; }
+    public string? City { get; set; }
+    public string? State { get; set; }
+    public string? PostalCode { get; set; }
+    public string? Country { get; set; }
+    public string? Timezone { get; set; }
+    public string? Department { get; set; }
+    public string? Industry { get; set; }
+    public string? LeadRating { get; set; }
+    public int? LeadScore { get; set; }
+    public decimal? Budget { get; set; }
+    public string? Currency { get; set; }
+    public bool DoNotCall { get; set; }
+    public bool DoNotEmail { get; set; }
+    public string? UTMSource { get; set; }
+    public string? UTMMedium { get; set; }
+    public string? UTMCampaign { get; set; }
+    public string? ReferredBy { get; set; }
+    public DateTime? LastContactedAt { get; set; }
 
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
@@ -50,31 +73,114 @@ public class CreateLeadDto
     public long? SourceId { get; set; }
     public string? Notes { get; set; }
     public bool IsPublic { get; set; }
+
+    [MaxLength(50)]
+    public string? MobilePhone { get; set; }
+    [MaxLength(500)]
+    public string? LinkedInUrl { get; set; }
+    [MaxLength(100)]
+    public string? TwitterHandle { get; set; }
+    [MaxLength(500)]
+    public string? Website { get; set; }
+    [MaxLength(255)]
+    public string? AddressLine1 { get; set; }
+    [MaxLength(100)]
+    public string? City { get; set; }
+    [MaxLength(100)]
+    public string? State { get; set; }
+    [MaxLength(20)]
+    public string? PostalCode { get; set; }
+    [MaxLength(100)]
+    public string? Country { get; set; }
+    [MaxLength(100)]
+    public string? Timezone { get; set; }
+    [MaxLength(100)]
+    public string? Department { get; set; }
+    [MaxLength(255)]
+    public string? CompanyName { get; set; }
+    [MaxLength(100)]
+    public string? Industry { get; set; }
+    [MaxLength(10)]
+    public string? LeadRating { get; set; }
+    public int? LeadScore { get; set; }
+    public decimal? Budget { get; set; }
+    [MaxLength(10)]
+    public string? Currency { get; set; }
+    public bool DoNotCall { get; set; }
+    public bool DoNotEmail { get; set; }
+    [MaxLength(100)]
+    public string? UTMSource { get; set; }
+    [MaxLength(100)]
+    public string? UTMMedium { get; set; }
+    [MaxLength(100)]
+    public string? UTMCampaign { get; set; }
+    [MaxLength(200)]
+    public string? ReferredBy { get; set; }
+    public DateTime? LastContactedAt { get; set; }
 }
 
 public class UpdateLeadDto
 {
     [MaxLength(100)]
     public string? FirstName { get; set; }
-
     [MaxLength(100)]
     public string? LastName { get; set; }
-
     [EmailAddress]
     public string? Email { get; set; }
-
     [MaxLength(50)]
     public string? Phone { get; set; }
-
     [MaxLength(100)]
     public string? Title { get; set; }
-
     public long? CompanyId { get; set; }
     public long? StatusId { get; set; }
     public long? SourceId { get; set; }
     public long? OwnerId { get; set; }
     public string? Notes { get; set; }
     public bool? IsPublic { get; set; }
+
+    [MaxLength(50)]
+    public string? MobilePhone { get; set; }
+    [MaxLength(500)]
+    public string? LinkedInUrl { get; set; }
+    [MaxLength(100)]
+    public string? TwitterHandle { get; set; }
+    [MaxLength(500)]
+    public string? Website { get; set; }
+    [MaxLength(255)]
+    public string? AddressLine1 { get; set; }
+    [MaxLength(100)]
+    public string? City { get; set; }
+    [MaxLength(100)]
+    public string? State { get; set; }
+    [MaxLength(20)]
+    public string? PostalCode { get; set; }
+    [MaxLength(100)]
+    public string? Country { get; set; }
+    [MaxLength(100)]
+    public string? Timezone { get; set; }
+    [MaxLength(100)]
+    public string? Department { get; set; }
+    [MaxLength(255)]
+    public string? CompanyName { get; set; }
+    [MaxLength(100)]
+    public string? Industry { get; set; }
+    [MaxLength(10)]
+    public string? LeadRating { get; set; }
+    public int? LeadScore { get; set; }
+    public decimal? Budget { get; set; }
+    [MaxLength(10)]
+    public string? Currency { get; set; }
+    public bool? DoNotCall { get; set; }
+    public bool? DoNotEmail { get; set; }
+    [MaxLength(100)]
+    public string? UTMSource { get; set; }
+    [MaxLength(100)]
+    public string? UTMMedium { get; set; }
+    [MaxLength(100)]
+    public string? UTMCampaign { get; set; }
+    [MaxLength(200)]
+    public string? ReferredBy { get; set; }
+    public DateTime? LastContactedAt { get; set; }
 }
 
 public class LeadSearchDto
@@ -84,6 +190,13 @@ public class LeadSearchDto
     public long? OwnerId { get; set; }
     public long? CompanyId { get; set; }
     public bool? IsPublic { get; set; }
+    public string? LeadRating { get; set; }
+    public string? Country { get; set; }
+    public string? Industry { get; set; }
+    public int? MinScore { get; set; }
+    public int? MaxScore { get; set; }
+    public bool? DoNotCall { get; set; }
+    public bool? DoNotEmail { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
     public string SortBy { get; set; } = "CreatedAt";

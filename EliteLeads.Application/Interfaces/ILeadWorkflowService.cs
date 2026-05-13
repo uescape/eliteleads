@@ -12,6 +12,7 @@ public interface ILeadWorkflowService
     // ── Pipeline stages ───────────────────────────────────────────────────────
     Task<ApiResponse<List<PipelineStageResponseDto>>> GetPipelineStagesAsync(long userId);
     Task<ApiResponse> MoveToStageAsync(long acquisitionId, long stageId, long userId);
+    Task<ApiResponse<AcquiredLeadResponseDto>> UpdateAcquiredLeadAsync(long acquisitionId, UpdateAcquiredLeadDto dto, long userId);
 
     // ── Activity log ──────────────────────────────────────────────────────────
     Task<ApiResponse<List<ActivityResponseDto>>> GetActivitiesAsync(long acquisitionId, long userId);

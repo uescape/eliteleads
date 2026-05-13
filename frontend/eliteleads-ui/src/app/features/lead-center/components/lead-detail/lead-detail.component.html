@@ -31,7 +31,9 @@
 
       <!-- Tab 0: Overview -->
       <p-tabpanel header="Overview" [value]="0">
-        <p-card>
+
+        <!-- Contact Info -->
+        <p-panel header="Contact Info" [toggleable]="true" styleClass="mb-3">
           <div class="overview-grid">
             <div class="overview-field">
               <span class="field-label">Email</span>
@@ -49,6 +51,12 @@
               <span class="field-label">Owner</span>
               <span class="field-value">{{ lead.ownerName || '—' }}</span>
             </div>
+          </div>
+        </p-panel>
+
+        <!-- Pipeline Info -->
+        <p-panel header="Pipeline Info" [toggleable]="true" [collapsed]="true" styleClass="mb-3">
+          <div class="overview-grid">
             <div class="overview-field">
               <span class="field-label">Pipeline Stage</span>
               <span class="field-value">{{ lead.pipelineStageName || 'Unassigned' }}</span>
@@ -57,8 +65,106 @@
               <span class="field-label">Acquired</span>
               <span class="field-value">{{ lead.acquiredAt | date:'medium' }}</span>
             </div>
+            <div class="overview-field">
+              <span class="field-label">Campaign ID</span>
+              <span class="field-value">{{ lead.campaignId ?? '—' }}</span>
+            </div>
+            @if (lead.wonAt) {
+              <div class="overview-field">
+                <span class="field-label">Won At</span>
+                <span class="field-value">{{ lead.wonAt | date:'mediumDate' }}</span>
+              </div>
+            }
+            @if (lead.lostAt) {
+              <div class="overview-field">
+                <span class="field-label">Lost At</span>
+                <span class="field-value">{{ lead.lostAt | date:'mediumDate' }}</span>
+              </div>
+            }
+            @if (lead.lostReason) {
+              <div class="overview-field">
+                <span class="field-label">Lost Reason</span>
+                <span class="field-value">{{ lead.lostReason }}</span>
+              </div>
+            }
+            @if (lead.lastContactedAt) {
+              <div class="overview-field">
+                <span class="field-label">Last Contacted</span>
+                <span class="field-value">{{ lead.lastContactedAt | date:'mediumDate' }}</span>
+              </div>
+            }
+            @if (lead.nextFollowUpAt) {
+              <div class="overview-field">
+                <span class="field-label">Next Follow-up</span>
+                <span class="field-value">{{ lead.nextFollowUpAt | date:'mediumDate' }}</span>
+              </div>
+            }
           </div>
-        </p-card>
+        </p-panel>
+
+        <!-- Deal Info -->
+        <p-panel header="Deal Info" [toggleable]="true" [collapsed]="true" styleClass="mb-3">
+          <div class="overview-grid">
+            <div class="overview-field">
+              <span class="field-label">Estimated Value</span>
+              <input type="number" pInputText [(ngModel)]="dealForm.estimatedValue" class="w-full" />
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Currency</span>
+              <input type="text" pInputText [(ngModel)]="dealForm.currency" placeholder="USD" class="w-full" />
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Probability (%)</span>
+              <input type="number" pInputText [(ngModel)]="dealForm.probability" min="0" max="100" class="w-full" />
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Expected Close Date</span>
+              <p-datepicker [(ngModel)]="dealForm.expectedCloseDate" styleClass="w-full" dateFormat="mm/dd/yy" />
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Last Contacted</span>
+              <p-datepicker [(ngModel)]="dealForm.lastContactedAt" styleClass="w-full" dateFormat="mm/dd/yy" />
+            </div>
+            <div class="overview-field">
+              <span class="field-label">Next Follow-up</span>
+              <p-datepicker [(ngModel)]="dealForm.nextFollowUpAt" styleClass="w-full" dateFormat="mm/dd/yy" />
+            </div>
+            @if (lead.lostAt) {
+              <div class="overview-field">
+                <span class="field-label">Lost Reason</span>
+                <input type="text" pInputText [(ngModel)]="dealForm.lostReason" class="w-full" />
+              </div>
+            }
+          </div>
+          <div class="mt-3">
+            <p-button label="Save Deal Info" icon="pi pi-save" (onClick)="saveDealInfo()" [loading]="savingDeal" />
+          </div>
+        </p-panel>
+
+        <!-- Tags -->
+        <p-panel header="Tags" [toggleable]="true" [collapsed]="true">
+          <div class="tags-row mb-3">
+            @for (tag of lead.tags; track tag.tagId) {
+              <p-chip [label]="tag.name"
+                [style]="{ 'background-color': tag.color || '#6366f1', 'color': '#fff' }" />
+            }
+            @if (!lead.tags || lead.tags.length === 0) {
+              <span class="text-color-secondary">No tags assigned</span>
+            }
+          </div>
+          <p-multiSelect
+            [options]="allAgencyTags"
+            [(ngModel)]="selectedTagIds"
+            optionLabel="name"
+            optionValue="tagId"
+            placeholder="Select tags to assign"
+            styleClass="w-full mb-2"
+          />
+          <div class="mt-2">
+            <p-button label="Save Tags" icon="pi pi-save" (onClick)="saveTags()" />
+          </div>
+        </p-panel>
+
       </p-tabpanel>
 
       <!-- Tab 1: Pipeline & Tasks -->

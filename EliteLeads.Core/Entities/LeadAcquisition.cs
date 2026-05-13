@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -48,6 +48,21 @@ namespace EliteLeads.Domain.Entities
         public long? CampaignId { get; set; }
         public DateTime? AcquiredAt { get; set; }
 
+        // Deal / Opportunity
+        public decimal? EstimatedValue { get; set; }
+        public string? Currency { get; set; }
+        public DateTime? ExpectedCloseDate { get; set; }
+        public int? Probability { get; set; }
+
+        // Outcome
+        public DateTime? WonAt { get; set; }
+        public DateTime? LostAt { get; set; }
+        public string? LostReason { get; set; }
+
+        // Follow-up tracking
+        public DateTime? LastContactedAt { get; set; }
+        public DateTime? NextFollowUpAt { get; set; }
+
         public virtual Company? Company { get; set; }
 
         public virtual ApplicationUser? CreatedByNavigation { get; set; }
@@ -73,5 +88,7 @@ namespace EliteLeads.Domain.Entities
         public virtual ICollection<LeadActivity> Activities { get; set; } = new List<LeadActivity>();
 
         public virtual ICollection<CampaignLead> CampaignLeads { get; set; } = new List<CampaignLead>();
+
+        public virtual ICollection<LeadAcquisitionTag> Tags { get; set; } = new List<LeadAcquisitionTag>();
     }
 }

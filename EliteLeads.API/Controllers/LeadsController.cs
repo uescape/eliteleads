@@ -110,14 +110,15 @@ public class LeadsController : ControllerBase
 
     [HttpPost("import")]
     [Authorize(Roles = "Admin,Sales Manager")]
-    public async Task<IActionResult> ImportLeads(IFormFile file, [FromQuery] long? agencyId)
+    public async Task<IActionResult> ImportLeads(IFormFile file)
     {
         if (file == null || file.Length == 0)
             return BadRequest(Common.Models.ApiResponse.Fail("No file uploaded."));
 
         var userId = GetCurrentUserId();
         await using var stream = file.OpenReadStream();
-        var result = await _leadService.ImportLeadsFromExcelAsync(stream, userId, agencyId);
+        // agencyId is resolved server-side from the user record inside the service
+        var result = await _leadService.ImportLeadsFromExcelAsync(stream, userId, null);
 
         return Ok(Common.Models.ApiResponse<ImportResultDto>.Ok(result,
             $"Import complete: {result.SuccessCount} succeeded, {result.Errors.Count} errors."));

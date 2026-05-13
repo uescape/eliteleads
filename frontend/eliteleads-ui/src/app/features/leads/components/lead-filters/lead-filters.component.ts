@@ -53,6 +53,22 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   startDate: Date | null = null;
   endDate: Date | null = null;
 
+  // Dialog working copies for new filters
+  dialogLeadRating: string[] = [];
+  dialogCountry = '';
+  dialogIndustry = '';
+  dialogMinScore: number | null = null;
+  dialogMaxScore: number | null = null;
+
+  // Applied values for new filters
+  selectedLeadRating: string[] = [];
+  selectedCountry = '';
+  selectedIndustry = '';
+  selectedMinScore: number | null = null;
+  selectedMaxScore: number | null = null;
+
+  leadRatingOptions = ['Cold', 'Warm', 'Hot'];
+
   pipelineStages: string[] = [];
   sources: string[] = [];
   owners: any[] = [];
@@ -97,6 +113,11 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.dialogDateRange = (this.startDate || this.endDate)
       ? [this.startDate, this.endDate]
       : [];
+    this.dialogLeadRating = [...this.selectedLeadRating];
+    this.dialogCountry = this.selectedCountry;
+    this.dialogIndustry = this.selectedIndustry;
+    this.dialogMinScore = this.selectedMinScore;
+    this.dialogMaxScore = this.selectedMaxScore;
     this.showFiltersDialog = true;
   }
 
@@ -106,6 +127,11 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.selectedSource = this.dialogSource;
     this.startDate = this.dialogDateRange?.[0] ?? null;
     this.endDate   = this.dialogDateRange?.[1] ?? null;
+    this.selectedLeadRating = [...this.dialogLeadRating];
+    this.selectedCountry = this.dialogCountry;
+    this.selectedIndustry = this.dialogIndustry;
+    this.selectedMinScore = this.dialogMinScore;
+    this.selectedMaxScore = this.dialogMaxScore;
     this.showFiltersDialog = false;
     this.emitFilters();
   }
@@ -115,14 +141,23 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.dialogOwner = null;
     this.dialogSource = '';
     this.dialogDateRange = [];
+    this.dialogLeadRating = [];
+    this.dialogCountry = '';
+    this.dialogIndustry = '';
+    this.dialogMinScore = null;
+    this.dialogMaxScore = null;
   }
 
-  clearFilter(type: 'stages' | 'owner' | 'source' | 'dates'): void {
+  clearFilter(type: 'stages' | 'owner' | 'source' | 'dates' | 'rating' | 'country' | 'industry' | 'score'): void {
     switch (type) {
       case 'stages': this.selectedStages = []; break;
       case 'owner': this.selectedOwner = null; break;
       case 'source': this.selectedSource = ''; break;
       case 'dates': this.startDate = null; this.endDate = null; break;
+      case 'rating': this.selectedLeadRating = []; break;
+      case 'country': this.selectedCountry = ''; break;
+      case 'industry': this.selectedIndustry = ''; break;
+      case 'score': this.selectedMinScore = null; this.selectedMaxScore = null; break;
     }
     this.emitFilters();
   }
@@ -133,6 +168,11 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.selectedSource = '';
     this.startDate = null;
     this.endDate = null;
+    this.selectedLeadRating = [];
+    this.selectedCountry = '';
+    this.selectedIndustry = '';
+    this.selectedMinScore = null;
+    this.selectedMaxScore = null;
     this.filterService.clearFilters();
     this.filtersChanged.emit({});
   }
@@ -142,7 +182,12 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
       || !!this.selectedOwner
       || !!this.selectedSource
       || !!this.startDate
-      || !!this.endDate;
+      || !!this.endDate
+      || this.selectedLeadRating.length > 0
+      || !!this.selectedCountry
+      || !!this.selectedIndustry
+      || this.selectedMinScore != null
+      || this.selectedMaxScore != null;
   }
 
   get activeFilterCount(): number {
@@ -151,6 +196,10 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     if (this.selectedOwner) count++;
     if (this.selectedSource) count++;
     if (this.startDate || this.endDate) count++;
+    if (this.selectedLeadRating.length > 0) count++;
+    if (this.selectedCountry) count++;
+    if (this.selectedIndustry) count++;
+    if (this.selectedMinScore != null || this.selectedMaxScore != null) count++;
     return count;
   }
 
@@ -173,7 +222,12 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
       owner: this.selectedOwner || undefined,
       startDate: this.startDate || undefined,
       endDate: this.endDate || undefined,
-      source: this.selectedSource || undefined
+      source: this.selectedSource || undefined,
+      leadRating: this.selectedLeadRating.length > 0 ? this.selectedLeadRating : undefined,
+      country: this.selectedCountry || undefined,
+      industry: this.selectedIndustry || undefined,
+      minScore: this.selectedMinScore ?? undefined,
+      maxScore: this.selectedMaxScore ?? undefined
     };
     this.filterService.setFilters(filters);
     this.filtersChanged.emit(filters);
