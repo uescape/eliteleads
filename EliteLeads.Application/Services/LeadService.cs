@@ -363,8 +363,12 @@ public class LeadService : ILeadService
                     CompanyId = lead.CompanyId,
                     Phone = lead.Phone,
                     Title = lead.Title,
+                    StatusId = 1,
                     OwnerId = currentUserId,
+                    AgencyId = agencyId,
+                    CreatedBy = currentUserId,
                     CreatedAt = DateTime.UtcNow,
+                    IsDeleted = false
                 };
                 _context.LeadAcquisitions.Add(acquisition);
 
