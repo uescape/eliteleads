@@ -1,3 +1,5 @@
+import { LeadTagModel } from './lead-tag.model';
+
 export interface AcquiredLeadResponseDto {
   acquisitionId: number;
   leadId?: number;
@@ -13,6 +15,16 @@ export interface AcquiredLeadResponseDto {
   pipelineStageName?: string;
   campaignId?: number;
   acquiredAt?: string;
+  estimatedValue?: number;
+  currency?: string;
+  expectedCloseDate?: string;
+  probability?: number;
+  wonAt?: string;
+  lostAt?: string;
+  lostReason?: string;
+  lastContactedAt?: string;
+  nextFollowUpAt?: string;
+  tags: LeadTagModel[];
 }
 
 export interface PipelineStageResponseDto {
@@ -76,4 +88,14 @@ export interface ActivityResponseDto {
   newValue?: string;
   notes?: string;
   createdAt: string;
+}
+
+export interface UpdateAcquiredLeadDto {
+  estimatedValue?: number;
+  currency?: string;
+  expectedCloseDate?: string;
+  probability?: number;
+  lostReason?: string;
+  lastContactedAt?: string;
+  nextFollowUpAt?: string;
 }
