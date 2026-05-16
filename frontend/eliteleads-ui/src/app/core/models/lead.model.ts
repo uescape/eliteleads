@@ -87,6 +87,11 @@ export interface LeadSearchParams {
   ownerId?: number;
   companyId?: number;
   isPublic?: boolean;
+  leadRating?: string;
+  country?: string;
+  industry?: string;
+  minScore?: number;
+  maxScore?: number;
   page?: number;
   pageSize?: number;
   sortBy?: string;

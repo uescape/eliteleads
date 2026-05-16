@@ -22,22 +22,20 @@ export class LeadService {
 
   search(params: LeadSearchParams): Observable<ApiResponse<PagedResult<Lead>>> {
     let httpParams = new HttpParams();
-    if (params.search) httpParams = httpParams.set('search', params.search);
-    if (params.statusId)
-      httpParams = httpParams.set('statusId', params.statusId.toString());
-    if (params.ownerId)
-      httpParams = httpParams.set('ownerId', params.ownerId.toString());
-    if (params.companyId)
-      httpParams = httpParams.set('companyId', params.companyId.toString());
-    if (params.isPublic !== undefined)
-      httpParams = httpParams.set('isPublic', params.isPublic.toString());
-    if (params.page)
-      httpParams = httpParams.set('page', params.page.toString());
-    if (params.pageSize)
-      httpParams = httpParams.set('pageSize', params.pageSize.toString());
-    if (params.sortBy) httpParams = httpParams.set('sortBy', params.sortBy);
-    if (params.sortDesc !== undefined)
-      httpParams = httpParams.set('sortDesc', params.sortDesc.toString());
+    if (params.search)           httpParams = httpParams.set('search', params.search);
+    if (params.statusId)         httpParams = httpParams.set('statusId', params.statusId.toString());
+    if (params.ownerId)          httpParams = httpParams.set('ownerId', params.ownerId.toString());
+    if (params.companyId)        httpParams = httpParams.set('companyId', params.companyId.toString());
+    if (params.isPublic !== undefined) httpParams = httpParams.set('isPublic', params.isPublic.toString());
+    if (params.leadRating)       httpParams = httpParams.set('leadRating', params.leadRating);
+    if (params.country)          httpParams = httpParams.set('country', params.country);
+    if (params.industry)         httpParams = httpParams.set('industry', params.industry);
+    if (params.minScore != null) httpParams = httpParams.set('minScore', params.minScore.toString());
+    if (params.maxScore != null) httpParams = httpParams.set('maxScore', params.maxScore.toString());
+    if (params.page)             httpParams = httpParams.set('page', params.page.toString());
+    if (params.pageSize)         httpParams = httpParams.set('pageSize', params.pageSize.toString());
+    if (params.sortBy)           httpParams = httpParams.set('sortBy', params.sortBy);
+    if (params.sortDesc !== undefined) httpParams = httpParams.set('sortDesc', params.sortDesc.toString());
 
     return this.http.get<ApiResponse<PagedResult<Lead>>>(this.apiUrl, {
       params: httpParams,

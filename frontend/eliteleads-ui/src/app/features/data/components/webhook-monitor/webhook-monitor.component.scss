@@ -1,6 +1,7 @@
 .card {
   code {
-    background-color: #f5f5f5;
+    background: var(--bg-tertiary);
+    color: var(--el-content-text);
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     font-family: 'Monaco', 'Courier New', monospace;
@@ -9,32 +10,29 @@
     word-break: break-all;
   }
 
-  .action-buttons {
-    button {
-      margin-right: 0.25rem;
-    }
-  }
+  .action-buttons button { margin-right: 0.25rem; }
 
   .expandable-row {
-    background-color: #f8f9fa;
+    background: var(--bg-secondary);
 
     .payload-container {
       padding: 1rem;
-      background-color: #fff;
+      background: var(--card-bg);
       border-radius: 0.375rem;
-      border: 1px solid #dee2e6;
+      border: 1px solid var(--el-content-border);
 
       h6 {
         margin-top: 0;
         margin-bottom: 0.75rem;
         font-size: 0.875rem;
         font-weight: 600;
+        color: var(--el-content-text);
       }
 
       pre {
         margin: 0;
         padding: 1rem;
-        background-color: #f5f5f5;
+        background: var(--bg-tertiary);
         border-radius: 0.25rem;
         overflow-x: auto;
         font-size: 0.75rem;
@@ -43,60 +41,26 @@
         code {
           background: none;
           padding: 0;
-          color: #333;
+          color: var(--el-content-text);
         }
       }
     }
   }
 
-  .mb-2 {
-    margin-bottom: 0.5rem;
-  }
-
-  .ml-2 {
-    margin-left: 0.5rem;
-  }
-
-  .w-full {
-    width: 100%;
-  }
-
-  .flex {
-    display: flex;
-  }
-
-  .align-items-center {
-    align-items: center;
-  }
-
-  .cursor-pointer {
-    cursor: pointer;
-  }
+  .mb-2 { margin-bottom: 0.5rem; }
+  .ml-2 { margin-left: 0.5rem; }
+  .w-full { width: 100%; }
+  .flex { display: flex; }
+  .align-items-center { align-items: center; }
+  .cursor-pointer { cursor: pointer; }
 
   .text-muted {
-    color: #6c757d;
+    color: var(--text-secondary);
     font-size: 0.875rem;
   }
 }
 
 ::ng-deep {
-  .p-datatable {
-    .p-datatable-thead > tr > th {
-      background-color: #f8f9fa;
-      border-color: #dee2e6;
-    }
-
-    .p-datatable-tbody > tr {
-      &:hover {
-        background-color: #f8f9fa;
-      }
-
-      > td {
-        border-color: #dee2e6;
-      }
-    }
-  }
-
   .p-tag {
     font-size: 0.75rem;
     padding: 0.25rem 0.5rem;
@@ -107,56 +71,14 @@
     font-size: 0.875rem;
   }
 
-  .p-dialog {
-    .p-dialog-header {
-      background-color: #f8f9fa;
-      border-color: #dee2e6;
-    }
-
-    .p-dialog-content {
-      padding: 1.5rem;
-
-      .field {
-        margin-bottom: 1.5rem;
-
-        label {
-          display: block;
-          margin-bottom: 0.5rem;
-          font-weight: 500;
-          font-size: 0.875rem;
-        }
-
-        input {
-          width: 100%;
-        }
-      }
-    }
-
-    .p-dialog-footer {
-      padding: 1rem 1.5rem;
-      border-top: 1px solid #dee2e6;
-      text-align: right;
-
-      button {
-        margin-left: 0.5rem;
-      }
-    }
-  }
-
-  .p-multiselect {
-    width: 100%;
-  }
-
-  .p-multiselect-chip {
-    margin-right: 0.25rem;
-  }
-
   .p-button-rounded.p-button-text {
     &.rotated {
       transform: rotate(180deg);
       transition: transform 0.3s ease;
     }
-
     transition: transform 0.3s ease;
   }
+
+  .p-multiselect { width: 100%; }
+  .p-multiselect-chip { margin-right: 0.25rem; }
 }

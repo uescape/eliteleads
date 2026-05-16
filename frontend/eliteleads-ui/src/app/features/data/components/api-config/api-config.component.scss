@@ -1,14 +1,13 @@
 .card {
   code {
-    background-color: #f5f5f5;
+    background: var(--bg-tertiary);
+    color: var(--el-content-text);
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     font-family: 'Monaco', 'Courier New', monospace;
     font-size: 0.875rem;
 
-    &.masked {
-      letter-spacing: 0.1em;
-    }
+    &.masked { letter-spacing: 0.1em; }
   }
 
   .alert {
@@ -18,77 +17,32 @@
     border-left: 4px solid;
 
     &.alert-warning {
-      background-color: #fff3cd;
-      border-color: #ffc107;
-      color: #856404;
+      background: var(--warning-light);
+      border-color: var(--warning-color);
+      color: var(--warning-dark);
 
       p {
         margin: 0.5rem 0;
-
-        &:first-child {
-          margin-top: 0;
-          font-weight: 600;
-        }
+        &:first-child { margin-top: 0; font-weight: 600; }
       }
     }
 
     .key-display {
       margin-top: 1rem;
-
-      input {
-        font-family: 'Monaco', 'Courier New', monospace;
-        font-size: 0.875rem;
-      }
+      input { font-family: 'Monaco', 'Courier New', monospace; font-size: 0.875rem; }
     }
   }
 
-  .mr-2 {
-    margin-right: 0.5rem;
-  }
-
-  .ml-2 {
-    margin-left: 0.5rem;
-  }
-
-  .mb-2 {
-    margin-bottom: 0.5rem;
-  }
-
-  .w-full {
-    width: 100%;
-  }
-
-  .flex {
-    display: flex;
-  }
-
-  .align-items-center {
-    align-items: center;
-  }
-
-  .cursor-pointer {
-    cursor: pointer;
-  }
+  .mr-2 { margin-right: 0.5rem; }
+  .ml-2 { margin-left: 0.5rem; }
+  .mb-2 { margin-bottom: 0.5rem; }
+  .w-full { width: 100%; }
+  .flex { display: flex; }
+  .align-items-center { align-items: center; }
+  .cursor-pointer { cursor: pointer; }
 }
 
 ::ng-deep {
-  .p-datatable {
-    .p-datatable-thead > tr > th {
-      background-color: #f8f9fa;
-      border-color: #dee2e6;
-    }
-
-    .p-datatable-tbody > tr {
-      &:hover {
-        background-color: #f8f9fa;
-      }
-
-      > td {
-        border-color: #dee2e6;
-      }
-    }
-  }
-
   .p-tag {
     font-size: 0.75rem;
     padding: 0.25rem 0.5rem;
@@ -98,41 +52,4 @@
     padding: 0.5rem 1rem;
     font-size: 0.875rem;
   }
-
-  .p-dialog {
-    .p-dialog-header {
-      background-color: #f8f9fa;
-      border-color: #dee2e6;
-    }
-
-    .p-dialog-content {
-      padding: 1.5rem;
-
-      .field {
-        margin-bottom: 1.5rem;
-
-        label {
-          display: block;
-          margin-bottom: 0.5rem;
-          font-weight: 500;
-          font-size: 0.875rem;
-        }
-
-        input {
-          width: 100%;
-        }
-      }
-    }
-
-    .p-dialog-footer {
-      padding: 1rem 1.5rem;
-      border-top: 1px solid #dee2e6;
-      text-align: right;
-
-      button {
-        margin-left: 0.5rem;
-      }
-    }
-  }
-
 }

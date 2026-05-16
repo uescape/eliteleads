@@ -58,7 +58,7 @@ body .p-component {
   }
 }
 
-.dark-mode ::-webkit-scrollbar-thumb {
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
 
   &:hover {
@@ -294,4 +294,223 @@ body .p-component {
       border-bottom: 1px solid var(--el-content-border);
     }
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PrimeNG Global Polish — theme-aware overrides applied on top of Aura preset
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── Table ─────────────────────────────────────────────────────────────────
+.p-datatable {
+  .p-datatable-header {
+    background: var(--card-bg);
+    border-color: var(--el-content-border);
+    padding: 1rem 1.25rem;
+  }
+
+  .p-datatable-thead > tr > th {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.625rem 1rem;
+    border-color: var(--el-content-border);
+    white-space: nowrap;
+  }
+
+  .p-datatable-tbody > tr {
+    background: var(--card-bg);
+    color: var(--el-content-text);
+    border-color: var(--el-content-border);
+    transition: background 0.15s ease;
+
+    > td {
+      padding: 0.75rem 1rem;
+      border-color: var(--el-content-border);
+      font-size: 0.875rem;
+      vertical-align: middle;
+    }
+
+    &:hover {
+      background: var(--bg-tertiary) !important;
+    }
+  }
+
+  &.p-datatable-striped .p-datatable-tbody > tr:nth-child(even) {
+    background: var(--bg-secondary);
+  }
+
+  .p-datatable-tfoot > tr > td {
+    background: var(--card-bg);
+    border-color: var(--el-content-border);
+  }
+
+  .p-paginator {
+    background: var(--card-bg);
+    border-color: var(--el-content-border);
+    padding: 0.5rem 1rem;
+  }
+}
+
+// ── Dialog ────────────────────────────────────────────────────────────────
+.p-dialog {
+  .p-dialog-header {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--el-content-border);
+    padding: 1.125rem 1.5rem;
+    color: var(--el-content-text);
+  }
+
+  .p-dialog-content {
+    background: var(--card-bg);
+    color: var(--el-content-text);
+    padding: 1.25rem 1.5rem;
+  }
+
+  .p-dialog-footer {
+    background: var(--card-bg);
+    border-top: 1px solid var(--el-content-border);
+    padding: 0.875rem 1.5rem;
+  }
+}
+
+// ── Overlay panels (Select, MultiSelect, DatePicker) ──────────────────────
+.p-select-overlay,
+.p-multiselect-overlay,
+.p-datepicker-panel {
+  background: var(--card-bg) !important;
+  border: 1px solid var(--el-content-border) !important;
+  box-shadow: var(--shadow-lg) !important;
+  color: var(--el-content-text) !important;
+}
+
+.p-select-list-container,
+.p-multiselect-list-wrapper {
+  background: var(--card-bg);
+}
+
+.p-select-option,
+.p-multiselect-option {
+  color: var(--el-content-text) !important;
+
+  &.p-select-option-selected,
+  &.p-multiselect-option-selected {
+    background: color-mix(in srgb, var(--primary-color) 15%, transparent) !important;
+    color: var(--primary-color) !important;
+  }
+
+  &:hover:not(.p-disabled) {
+    background: var(--bg-tertiary) !important;
+  }
+}
+
+.p-multiselect-header {
+  background: var(--bg-secondary) !important;
+  border-bottom: 1px solid var(--el-content-border) !important;
+}
+
+// ── Inputs ────────────────────────────────────────────────────────────────
+.p-inputtext,
+.p-textarea,
+.p-select .p-select-label,
+.p-multiselect .p-multiselect-label {
+  background: var(--el-input-bg) !important;
+  color: var(--el-content-text) !important;
+  border-color: var(--el-content-border) !important;
+}
+
+.p-inputtext::placeholder,
+.p-textarea::placeholder {
+  color: var(--text-tertiary) !important;
+}
+
+.p-select,
+.p-multiselect,
+.p-datepicker {
+  background: var(--el-input-bg) !important;
+  border-color: var(--el-content-border) !important;
+}
+
+// ── Date Picker calendar ──────────────────────────────────────────────────
+.p-datepicker-panel {
+  .p-datepicker-header {
+    background: var(--bg-secondary) !important;
+    border-bottom: 1px solid var(--el-content-border) !important;
+    color: var(--el-content-text) !important;
+  }
+
+  .p-datepicker-day-cell > span {
+    color: var(--el-content-text);
+
+    &:hover {
+      background: var(--bg-tertiary) !important;
+    }
+
+    &.p-datepicker-day-selected {
+      background: var(--primary-color) !important;
+      color: #fff !important;
+    }
+  }
+
+  .p-datepicker-day-cell.p-datepicker-other-month > span {
+    color: var(--text-tertiary) !important;
+  }
+}
+
+// ── Chip / Badge ──────────────────────────────────────────────────────────
+.p-chip {
+  background: var(--bg-tertiary);
+  color: var(--el-content-text);
+  border: 1px solid var(--el-content-border);
+}
+
+// ── Confirm dialog ────────────────────────────────────────────────────────
+.p-confirmdialog {
+  .p-dialog-header { background: var(--card-bg); }
+  .p-dialog-content { background: var(--card-bg); color: var(--el-content-text); }
+  .p-dialog-footer { background: var(--card-bg); }
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+.p-toast .p-toast-message {
+  backdrop-filter: blur(4px);
+}
+
+// ── Message (inline alert) ────────────────────────────────────────────────
+.p-message {
+  border-radius: 8px;
+}
+
+// ── File upload ───────────────────────────────────────────────────────────
+.p-fileupload {
+  background: var(--el-input-bg);
+  border-color: var(--el-content-border);
+}
+
+// ── Breadcrumb ────────────────────────────────────────────────────────────
+.p-breadcrumb {
+  background: transparent;
+  border: none;
+  padding: 0.5rem 1.5rem;
+
+  .p-breadcrumb-item-link {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+
+    &:hover { color: var(--primary-color); }
+  }
+
+  .p-breadcrumb-item:last-child .p-breadcrumb-item-link {
+    color: var(--el-content-text);
+    font-weight: 500;
+  }
+}
+
+// ── Tooltip ───────────────────────────────────────────────────────────────
+.p-tooltip .p-tooltip-text {
+  font-size: 0.75rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 6px;
 }

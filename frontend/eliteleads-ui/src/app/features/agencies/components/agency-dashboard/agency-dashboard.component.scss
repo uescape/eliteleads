@@ -64,8 +64,8 @@
 .win-rate-badge {
   font-size: 0.75rem;
   font-weight: 600;
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--success-light);
+  color: var(--success-dark);
   padding: 0.125rem 0.5rem;
   border-radius: 99px;
 }
@@ -75,8 +75,8 @@
   color: var(--text-secondary);
   margin-bottom: 0.5rem;
 
-  .won-text  { color: #16a34a; font-weight: 500; }
-  .lost-text { color: #dc2626; font-weight: 500; }
+  .won-text  { color: var(--success-dark);  font-weight: 500; }
+  .lost-text { color: var(--error-dark);    font-weight: 500; }
 }
 
 :host ::ng-deep .campaign-progress-bar {
@@ -107,6 +107,6 @@
 
 // ── Member Table ───────────────────────────────────────────────────────────
 .won-cell {
-  color: #16a34a;
+  color: var(--success-dark);
   font-weight: 600;
 }

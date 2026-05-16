@@ -32,7 +32,7 @@ export const appConfig: ApplicationConfig = {
       theme: {
         preset: OceanPreset,
         options: {
-          darkModeSelector: '.dark-mode',
+          darkModeSelector: '[data-theme="dark"]',
         },
       },
     }),
