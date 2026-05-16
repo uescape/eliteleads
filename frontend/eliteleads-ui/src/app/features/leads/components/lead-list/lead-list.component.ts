@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -14,6 +14,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { FileUploadModule } from 'primeng/fileupload';
 import { CheckboxModule } from 'primeng/checkbox';
+import { Subject, switchMap, takeUntil } from 'rxjs';
 import { LeadService } from '../../../../core/services/lead.service';
 import { LookupService } from '../../../../core/services/lookup.service';
 import { Lead, CreateLeadRequest, ImportResult } from '../../../../core/models/lead.model';
@@ -44,13 +45,14 @@ import { LeadFilters } from '../../../../shared/services/lead-filter.service';
   templateUrl: './lead-list.component.html',
   styleUrl: './lead-list.component.scss'
 })
-export class LeadListComponent implements OnInit {
+export class LeadListComponent implements OnInit, OnDestroy {
   leads: Lead[] = [];
   filteredLeads: Lead[] = [];
   totalRecords = 0;
   loading = true;
   rows = 20;
-  page = 1;
+  first = 0;
+  private page = 1;
   private currentFilters: LeadFilters = {};
 
   statuses: Lookup[] = [];
@@ -80,6 +82,9 @@ export class LeadListComponent implements OnInit {
   importing = false;
   importResult: ImportResult | null = null;
 
+  private loadTrigger$ = new Subject<void>();
+  private destroy$ = new Subject<void>();
+
   constructor(
     private leadService: LeadService,
     private lookupService: LookupService,
@@ -88,41 +93,73 @@ export class LeadListComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadLeads();
+    // switchMap cancels any in-flight request when a newer one arrives,
+    // preventing stale responses from overwriting current page data.
+    this.loadTrigger$
+      .pipe(
+        switchMap(() => {
+          this.loading = true;
+          return this.leadService.search({
+            search:     this.currentFilters.searchText || undefined,
+            statusId:   this.selectedStatusId          || undefined,
+            leadRating: this.currentFilters.leadRating?.join(',') || undefined,
+            country:    this.currentFilters.country    || undefined,
+            industry:   this.currentFilters.industry   || undefined,
+            minScore:   this.currentFilters.minScore   ?? undefined,
+            maxScore:   this.currentFilters.maxScore   ?? undefined,
+            page:       this.page,
+            pageSize:   this.rows,
+            sortDesc:   true,
+          });
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (res) => {
+          this.leads = res.data?.items || [];
+          this.filteredLeads = this.leads;
+          this.totalRecords = res.data?.totalCount || 0;
+          this.loading = false;
+        },
+        error: () => {
+          this.loading = false;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
+        }
+      });
+
     this.loadStatuses();
     this.loadSources();
+    // Do NOT call loadLeads() here — PrimeNG fires (onLazyLoad) on init,
+    // which calls onPageChange and triggers the first load.
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   loadLeads(): void {
-    this.loading = true;
-    this.leadService.search({
-      search:      this.currentFilters.searchText || undefined,
-      statusId:    this.selectedStatusId          || undefined,
-      leadRating:  this.currentFilters.leadRating?.join(',') || undefined,
-      country:     this.currentFilters.country    || undefined,
-      industry:    this.currentFilters.industry   || undefined,
-      minScore:    this.currentFilters.minScore   ?? undefined,
-      maxScore:    this.currentFilters.maxScore   ?? undefined,
-      page:        this.page,
-      pageSize:    this.rows,
-      sortDesc:    true,
-    }).subscribe({
-      next: (res) => {
-        this.leads = res.data?.items || [];
-        this.filteredLeads = this.leads;
-        this.totalRecords = res.data?.totalCount || 0;
-        this.loading = false;
-      },
-      error: () => {
-        this.loading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
-      }
-    });
+    this.loadTrigger$.next();
   }
 
   onFiltersChanged(filters: LeadFilters): void {
     this.currentFilters = filters;
     this.page = 1;
+    this.first = 0;
+    this.loadLeads();
+  }
+
+  onPageChange(event: any): void {
+    const rows = event.rows > 0 ? event.rows : this.rows;
+    this.first = event.first ?? 0;
+    this.rows = rows;
+    this.page = Math.floor(this.first / this.rows) + 1;
+    this.loadLeads();
+  }
+
+  onStatusFilter(): void {
+    this.page = 1;
+    this.first = 0;
     this.loadLeads();
   }
 
@@ -145,22 +182,6 @@ export class LeadListComponent implements OnInit {
         this.sourceOptions = this.sources.map(s => ({ label: s.displayText, value: s.id }));
       }
     });
-  }
-
-  onSearch(): void {
-    this.page = 1;
-    this.loadLeads();
-  }
-
-  onPageChange(event: any): void {
-    this.page = Math.floor(event.first / event.rows) + 1;
-    this.rows = event.rows;
-    this.loadLeads();
-  }
-
-  onStatusFilter(): void {
-    this.page = 1;
-    this.loadLeads();
   }
 
   openCreateDialog(): void {
@@ -211,11 +232,11 @@ export class LeadListComponent implements OnInit {
 
   getStatusSeverity(status: string | undefined): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
     switch (status?.toLowerCase()) {
-      case 'new': return 'info';
+      case 'new':       return 'info';
       case 'contacted': return 'warn';
       case 'qualified': return 'success';
-      case 'lost': return 'danger';
-      default: return 'secondary';
+      case 'lost':      return 'danger';
+      default:          return 'secondary';
     }
   }
 
