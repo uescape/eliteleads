@@ -83,6 +83,10 @@ export class LeadService {
     );
   }
 
+  updateNotes(leadId: number, notes: string | null): Observable<ApiResponse<boolean>> {
+    return this.http.patch<ApiResponse<boolean>>(`${this.apiUrl}/${leadId}/notes`, { notes });
+  }
+
   exportLeads(params: LeadSearchParams): Observable<Blob> {
     let httpParams = new HttpParams();
     if (params.search) httpParams = httpParams.set('search', params.search);

@@ -78,6 +78,14 @@ public class LeadsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPatch("{id:long}/notes")]
+    public async Task<IActionResult> UpdateNotes(long id, [FromBody] UpdateNotesDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _leadService.UpdateNotesAsync(id, dto.Notes, userId);
+        return result.Success ? Ok(result) : NotFound(result);
+    }
+
     [HttpPut("{id:long}/assign/{ownerId:long}")]
     [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> AssignOwner(long id, long ownerId)

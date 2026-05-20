@@ -471,6 +471,20 @@ public class LeadService : ILeadService
         return stream.ToArray();
     }
 
+    public async Task<ApiResponse<bool>> UpdateNotesAsync(long leadId, string? notes, long currentUserId)
+    {
+        var lead = await _context.Leads.FindAsync(leadId);
+        if (lead == null || lead.IsDeleted == true)
+            return ApiResponse<bool>.Fail("Lead not found.");
+
+        lead.Notes = notes;
+        lead.ModifiedBy = currentUserId;
+        lead.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return ApiResponse<bool>.Ok(true, "Notes updated.");
+    }
+
     private static LeadResponseDto MapToDto(Lead l)
     {
         return new LeadResponseDto

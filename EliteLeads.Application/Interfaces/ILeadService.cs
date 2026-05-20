@@ -14,5 +14,6 @@ public interface ILeadService
     Task<byte[]> GenerateImportTemplate();
     Task<ImportResultDto> ImportLeadsFromExcelAsync(Stream fileStream, long currentUserId, long? agencyId);
     Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search);
+    Task<ApiResponse<bool>> UpdateNotesAsync(long leadId, string? notes, long currentUserId);
 }
 
