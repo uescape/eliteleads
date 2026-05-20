@@ -1,0 +1,31 @@
+<p-popover #op>
+  <div class="cq-card">
+    @if (loading) {
+      <p-skeleton height="1rem" width="140px" />
+      <p-skeleton height="0.8rem" width="100px" styleClass="mt-2" />
+      <p-skeleton height="8px" width="100%" styleClass="mt-3" />
+    } @else if (campaign) {
+      <div class="cq-header">
+        <span class="cq-name">{{ campaign.name }}</span>
+        <p-tag [value]="campaign.status" [severity]="getStatusSeverity(campaign.status)" />
+      </div>
+      @if (campaign.description) {
+        <p class="cq-desc">{{ campaign.description }}</p>
+      }
+      <div class="cq-stats">
+        <div class="cq-stat"><span class="cq-val">{{ progress?.totalLeads ?? '—' }}</span><span class="cq-lbl">Leads</span></div>
+        <div class="cq-stat"><span class="cq-val">{{ progress?.wonLeads ?? '—' }}</span><span class="cq-lbl">Won</span></div>
+        <div class="cq-stat"><span class="cq-val">{{ totalTasks || '—' }}</span><span class="cq-lbl">Tasks</span></div>
+      </div>
+      @if (totalTasks) {
+        <div class="cq-progress-label">Task completion {{ taskPercent }}%</div>
+        <p-progressBar [value]="taskPercent" [showValue]="false" styleClass="cq-bar" />
+      }
+      @if (campaign.startDate || campaign.endDate) {
+        <div class="cq-dates">
+          {{ campaign.startDate | date:'mediumDate' }} – {{ campaign.endDate ? (campaign.endDate | date:'mediumDate') : 'ongoing' }}
+        </div>
+      }
+    }
+  </div>
+</p-popover>
