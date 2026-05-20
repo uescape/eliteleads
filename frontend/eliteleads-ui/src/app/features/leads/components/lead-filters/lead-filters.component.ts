@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, debounceTime, takeUntil } from 'rxjs';
+import { Subject, debounceTime, takeUntil, forkJoin } from 'rxjs';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
@@ -12,24 +12,21 @@ import { ChipModule } from 'primeng/chip';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { BadgeModule } from 'primeng/badge';
+import { CheckboxModule } from 'primeng/checkbox';
 import { LeadFilterService, LeadFilters } from '../../../../shared/services/lead-filter.service';
+import { LookupService } from '../../../../core/services/lookup.service';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../../environments/environment';
+
+interface DropdownOption { label: string; value: number; }
 
 @Component({
   selector: 'app-lead-filters',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    MultiSelectModule,
-    DatePickerModule,
-    InputTextModule,
-    ButtonModule,
-    SelectModule,
-    DialogModule,
-    ChipModule,
-    IconFieldModule,
-    InputIconModule,
-    BadgeModule
+    CommonModule, FormsModule, MultiSelectModule, DatePickerModule,
+    InputTextModule, ButtonModule, SelectModule, DialogModule,
+    ChipModule, IconFieldModule, InputIconModule, BadgeModule, CheckboxModule
   ],
   templateUrl: './lead-filters.component.html',
   styleUrls: ['./lead-filters.component.scss']
@@ -40,53 +37,52 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   searchText = '';
   showFiltersDialog = false;
 
-  // Dialog working copies (only committed on Apply)
-  dialogStages: string[] = [];
-  dialogOwner: any = null;
-  dialogSource = '';
-  dialogDateRange: (Date | null)[] = [];
+  // Options loaded from API
+  statusOptions: DropdownOption[] = [];
+  sourceOptions: DropdownOption[] = [];
+  ownerOptions: DropdownOption[] = [];
+  readonly leadRatingOptions = ['Cold', 'Warm', 'Hot'];
+
+  // Dialog working copies (committed on Apply only)
+  dlgStatusIds: number[] = [];
+  dlgOwnerId: number | null = null;
+  dlgSourceId: number | null = null;
+  dlgLeadRating: string[] = [];
+  dlgCountry = '';
+  dlgIndustry = '';
+  dlgMinScore: number | null = null;
+  dlgMaxScore: number | null = null;
+  dlgDoNotCall = false;
+  dlgDoNotEmail = false;
+  dlgDateRange: (Date | null)[] = [];
 
   // Applied filter values
-  selectedStages: string[] = [];
-  selectedOwner: any = null;
-  selectedSource = '';
-  startDate: Date | null = null;
-  endDate: Date | null = null;
-
-  // Dialog working copies for new filters
-  dialogLeadRating: string[] = [];
-  dialogCountry = '';
-  dialogIndustry = '';
-  dialogMinScore: number | null = null;
-  dialogMaxScore: number | null = null;
-
-  // Applied values for new filters
+  selectedStatusIds: number[] = [];
+  selectedOwnerId: number | null = null;
+  selectedSourceId: number | null = null;
   selectedLeadRating: string[] = [];
   selectedCountry = '';
   selectedIndustry = '';
   selectedMinScore: number | null = null;
   selectedMaxScore: number | null = null;
-
-  leadRatingOptions = ['Cold', 'Warm', 'Hot'];
-
-  pipelineStages: string[] = [];
-  sources: string[] = [];
-  owners: any[] = [];
+  selectedDoNotCall = false;
+  selectedDoNotEmail = false;
+  startDate: Date | null = null;
+  endDate: Date | null = null;
 
   private searchSubject = new Subject<string>();
   private destroy$ = new Subject<void>();
 
-  constructor(private filterService: LeadFilterService) {}
+  constructor(
+    private filterService: LeadFilterService,
+    private lookupService: LookupService,
+    private http: HttpClient
+  ) {}
 
   ngOnInit(): void {
-    this.pipelineStages = this.filterService.getPipelineStages();
-    this.sources = this.filterService.getSources();
-    this.loadOwners();
-
-    this.searchSubject.pipe(
-      debounceTime(400),
-      takeUntil(this.destroy$)
-    ).subscribe(() => this.emitFilters());
+    this.loadFilterOptions();
+    this.searchSubject.pipe(debounceTime(400), takeUntil(this.destroy$))
+      .subscribe(() => this.emitFilters());
   }
 
   ngOnDestroy(): void {
@@ -94,117 +90,108 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  loadOwners(): void {
-    this.owners = [
-      { label: 'John Doe', value: 1 },
-      { label: 'Jane Smith', value: 2 },
-      { label: 'Bob Johnson', value: 3 }
-    ];
+  private loadFilterOptions(): void {
+    forkJoin({
+      statuses: this.lookupService.getByTypeCode('LEAD_STATUS'),
+      sources:  this.lookupService.getByTypeCode('LEAD_SOURCE'),
+      users:    this.http.get<any>(`${environment.apiUrl}/users`)
+    }).subscribe({
+      next: ({ statuses, sources, users }) => {
+        this.statusOptions = (statuses.data || []).map((s: any) => ({ label: s.displayText, value: s.id }));
+        this.sourceOptions = (sources.data  || []).map((s: any) => ({ label: s.displayText, value: s.id }));
+        this.ownerOptions  = (users.data    || []).map((u: any) => ({ label: u.fullName || u.email, value: u.id }));
+      }
+    });
   }
 
-  onSearchChange(): void {
-    this.searchSubject.next(this.searchText);
-  }
+  onSearchChange(): void { this.searchSubject.next(this.searchText); }
 
   openFiltersDialog(): void {
-    this.dialogStages = [...this.selectedStages];
-    this.dialogOwner = this.selectedOwner;
-    this.dialogSource = this.selectedSource;
-    this.dialogDateRange = (this.startDate || this.endDate)
-      ? [this.startDate, this.endDate]
-      : [];
-    this.dialogLeadRating = [...this.selectedLeadRating];
-    this.dialogCountry = this.selectedCountry;
-    this.dialogIndustry = this.selectedIndustry;
-    this.dialogMinScore = this.selectedMinScore;
-    this.dialogMaxScore = this.selectedMaxScore;
+    this.dlgStatusIds  = [...this.selectedStatusIds];
+    this.dlgOwnerId    = this.selectedOwnerId;
+    this.dlgSourceId   = this.selectedSourceId;
+    this.dlgLeadRating = [...this.selectedLeadRating];
+    this.dlgCountry    = this.selectedCountry;
+    this.dlgIndustry   = this.selectedIndustry;
+    this.dlgMinScore   = this.selectedMinScore;
+    this.dlgMaxScore   = this.selectedMaxScore;
+    this.dlgDoNotCall  = this.selectedDoNotCall;
+    this.dlgDoNotEmail = this.selectedDoNotEmail;
+    this.dlgDateRange  = (this.startDate || this.endDate) ? [this.startDate, this.endDate] : [];
     this.showFiltersDialog = true;
   }
 
   applyAndClose(): void {
-    this.selectedStages = [...this.dialogStages];
-    this.selectedOwner = this.dialogOwner;
-    this.selectedSource = this.dialogSource;
-    this.startDate = this.dialogDateRange?.[0] ?? null;
-    this.endDate   = this.dialogDateRange?.[1] ?? null;
-    this.selectedLeadRating = [...this.dialogLeadRating];
-    this.selectedCountry = this.dialogCountry;
-    this.selectedIndustry = this.dialogIndustry;
-    this.selectedMinScore = this.dialogMinScore;
-    this.selectedMaxScore = this.dialogMaxScore;
+    this.selectedStatusIds  = [...this.dlgStatusIds];
+    this.selectedOwnerId    = this.dlgOwnerId;
+    this.selectedSourceId   = this.dlgSourceId;
+    this.selectedLeadRating = [...this.dlgLeadRating];
+    this.selectedCountry    = this.dlgCountry;
+    this.selectedIndustry   = this.dlgIndustry;
+    this.selectedMinScore   = this.dlgMinScore;
+    this.selectedMaxScore   = this.dlgMaxScore;
+    this.selectedDoNotCall  = this.dlgDoNotCall;
+    this.selectedDoNotEmail = this.dlgDoNotEmail;
+    this.startDate = this.dlgDateRange?.[0] ?? null;
+    this.endDate   = this.dlgDateRange?.[1] ?? null;
     this.showFiltersDialog = false;
     this.emitFilters();
   }
 
-  clearFiltersInDialog(): void {
-    this.dialogStages = [];
-    this.dialogOwner = null;
-    this.dialogSource = '';
-    this.dialogDateRange = [];
-    this.dialogLeadRating = [];
-    this.dialogCountry = '';
-    this.dialogIndustry = '';
-    this.dialogMinScore = null;
-    this.dialogMaxScore = null;
+  resetDialog(): void {
+    this.dlgStatusIds = []; this.dlgOwnerId = null; this.dlgSourceId = null;
+    this.dlgLeadRating = []; this.dlgCountry = ''; this.dlgIndustry = '';
+    this.dlgMinScore = null; this.dlgMaxScore = null;
+    this.dlgDoNotCall = false; this.dlgDoNotEmail = false; this.dlgDateRange = [];
   }
 
-  clearFilter(type: 'stages' | 'owner' | 'source' | 'dates' | 'rating' | 'country' | 'industry' | 'score'): void {
+  clearFilter(type: string): void {
     switch (type) {
-      case 'stages': this.selectedStages = []; break;
-      case 'owner': this.selectedOwner = null; break;
-      case 'source': this.selectedSource = ''; break;
-      case 'dates': this.startDate = null; this.endDate = null; break;
-      case 'rating': this.selectedLeadRating = []; break;
-      case 'country': this.selectedCountry = ''; break;
+      case 'status':   this.selectedStatusIds = []; break;
+      case 'owner':    this.selectedOwnerId = null; break;
+      case 'source':   this.selectedSourceId = null; break;
+      case 'rating':   this.selectedLeadRating = []; break;
+      case 'country':  this.selectedCountry = ''; break;
       case 'industry': this.selectedIndustry = ''; break;
-      case 'score': this.selectedMinScore = null; this.selectedMaxScore = null; break;
+      case 'score':    this.selectedMinScore = null; this.selectedMaxScore = null; break;
+      case 'contact':  this.selectedDoNotCall = false; this.selectedDoNotEmail = false; break;
+      case 'dates':    this.startDate = null; this.endDate = null; break;
     }
     this.emitFilters();
   }
 
   clearFilters(): void {
-    this.selectedStages = [];
-    this.selectedOwner = null;
-    this.selectedSource = '';
-    this.startDate = null;
-    this.endDate = null;
-    this.selectedLeadRating = [];
-    this.selectedCountry = '';
-    this.selectedIndustry = '';
-    this.selectedMinScore = null;
-    this.selectedMaxScore = null;
+    this.selectedStatusIds = []; this.selectedOwnerId = null; this.selectedSourceId = null;
+    this.selectedLeadRating = []; this.selectedCountry = ''; this.selectedIndustry = '';
+    this.selectedMinScore = null; this.selectedMaxScore = null;
+    this.selectedDoNotCall = false; this.selectedDoNotEmail = false;
+    this.startDate = null; this.endDate = null;
     this.filterService.clearFilters();
     this.filtersChanged.emit({});
   }
 
-  hasActiveFilters(): boolean {
-    return this.selectedStages.length > 0
-      || !!this.selectedOwner
-      || !!this.selectedSource
-      || !!this.startDate
-      || !!this.endDate
-      || this.selectedLeadRating.length > 0
-      || !!this.selectedCountry
-      || !!this.selectedIndustry
-      || this.selectedMinScore != null
-      || this.selectedMaxScore != null;
-  }
+  hasActiveFilters(): boolean { return this.activeFilterCount > 0; }
 
   get activeFilterCount(): number {
-    let count = 0;
-    if (this.selectedStages.length > 0) count++;
-    if (this.selectedOwner) count++;
-    if (this.selectedSource) count++;
-    if (this.startDate || this.endDate) count++;
-    if (this.selectedLeadRating.length > 0) count++;
-    if (this.selectedCountry) count++;
-    if (this.selectedIndustry) count++;
-    if (this.selectedMinScore != null || this.selectedMaxScore != null) count++;
-    return count;
+    let n = 0;
+    if (this.selectedStatusIds.length)              n++;
+    if (this.selectedOwnerId)                       n++;
+    if (this.selectedSourceId)                      n++;
+    if (this.selectedLeadRating.length)             n++;
+    if (this.selectedCountry)                       n++;
+    if (this.selectedIndustry)                      n++;
+    if (this.selectedMinScore != null || this.selectedMaxScore != null) n++;
+    if (this.selectedDoNotCall || this.selectedDoNotEmail)              n++;
+    if (this.startDate || this.endDate)             n++;
+    return n;
   }
 
-  getOwnerLabel(value: any): string {
-    return this.owners.find(o => o.value === value)?.label ?? String(value);
+  getLabel(options: DropdownOption[], value: number | null): string {
+    return options.find(o => o.value === value)?.label ?? String(value);
+  }
+
+  getStatusLabels(): string {
+    return this.selectedStatusIds.map(id => this.getLabel(this.statusOptions, id)).join(', ');
   }
 
   getDateRangeLabel(): string {
@@ -215,19 +202,28 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     return '';
   }
 
+  getContactRestrictionLabel(): string {
+    if (this.selectedDoNotCall && this.selectedDoNotEmail) return 'No Call & No Email';
+    if (this.selectedDoNotCall) return 'Do Not Call';
+    if (this.selectedDoNotEmail) return 'Do Not Email';
+    return '';
+  }
+
   private emitFilters(): void {
     const filters: LeadFilters = {
       searchText: this.searchText || undefined,
-      stages: this.selectedStages.length > 0 ? this.selectedStages : undefined,
-      owner: this.selectedOwner || undefined,
-      startDate: this.startDate || undefined,
-      endDate: this.endDate || undefined,
-      source: this.selectedSource || undefined,
-      leadRating: this.selectedLeadRating.length > 0 ? this.selectedLeadRating : undefined,
-      country: this.selectedCountry || undefined,
-      industry: this.selectedIndustry || undefined,
-      minScore: this.selectedMinScore ?? undefined,
-      maxScore: this.selectedMaxScore ?? undefined
+      statusId:   this.selectedStatusIds[0] ?? undefined,
+      ownerId:    this.selectedOwnerId    ?? undefined,
+      sourceId:   this.selectedSourceId   ?? undefined,
+      leadRating: this.selectedLeadRating.length ? this.selectedLeadRating : undefined,
+      country:    this.selectedCountry    || undefined,
+      industry:   this.selectedIndustry   || undefined,
+      minScore:   this.selectedMinScore   ?? undefined,
+      maxScore:   this.selectedMaxScore   ?? undefined,
+      doNotCall:  this.selectedDoNotCall  || undefined,
+      doNotEmail: this.selectedDoNotEmail || undefined,
+      startDate:  this.startDate          ?? undefined,
+      endDate:    this.endDate            ?? undefined,
     };
     this.filterService.setFilters(filters);
     this.filtersChanged.emit(filters);
