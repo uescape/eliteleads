@@ -26,8 +26,8 @@
 @if (hasActiveFilters()) {
   <div class="filter-pills">
     <span class="pills-label">Active filters:</span>
-    @if (selectedStatusIds.length) {
-      <p-chip [label]="'Status: ' + getStatusLabels()" [removable]="true" (onRemove)="clearFilter('status')" />
+    @if (selectedStatusId) {
+      <p-chip [label]="'Status: ' + getStatusLabel()" [removable]="true" (onRemove)="clearFilter('status')" />
     }
     @if (selectedOwnerId) {
       <p-chip [label]="'Owner: ' + getLabel(ownerOptions, selectedOwnerId)" [removable]="true" (onRemove)="clearFilter('owner')" />
@@ -35,8 +35,8 @@
     @if (selectedSourceId) {
       <p-chip [label]="'Source: ' + getLabel(sourceOptions, selectedSourceId)" [removable]="true" (onRemove)="clearFilter('source')" />
     }
-    @if (selectedLeadRating.length) {
-      <p-chip [label]="'Rating: ' + selectedLeadRating.join(', ')" [removable]="true" (onRemove)="clearFilter('rating')" />
+    @if (selectedLeadRating) {
+      <p-chip [label]="'Rating: ' + selectedLeadRating" [removable]="true" (onRemove)="clearFilter('rating')" />
     }
     @if (selectedCountry) {
       <p-chip [label]="'Country: ' + selectedCountry" [removable]="true" (onRemove)="clearFilter('country')" />
@@ -83,14 +83,13 @@
       <div class="two-col">
         <div class="field">
           <label>Status</label>
-          <p-multiSelect
+          <p-select
             [options]="statusOptions"
-            [(ngModel)]="dlgStatusIds"
+            [(ngModel)]="dlgStatusId"
             optionLabel="label"
             optionValue="value"
-            [maxSelectedLabels]="2"
-            selectedItemsLabel="{0} selected"
             placeholder="Any status"
+            [showClear]="true"
             styleClass="w-full"
           />
         </div>
@@ -117,10 +116,11 @@
       <div class="two-col">
         <div class="field">
           <label>Lead Rating</label>
-          <p-multiSelect
+          <p-select
             [options]="leadRatingOptions"
             [(ngModel)]="dlgLeadRating"
             placeholder="Any rating"
+            [showClear]="true"
             styleClass="w-full"
           />
         </div>

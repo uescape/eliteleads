@@ -27,7 +27,10 @@ export class LeadService {
     if (params.ownerId)          httpParams = httpParams.set('ownerId', params.ownerId.toString());
     if (params.companyId)        httpParams = httpParams.set('companyId', params.companyId.toString());
     if (params.isPublic !== undefined) httpParams = httpParams.set('isPublic', params.isPublic.toString());
+    if (params.sourceId != null)  httpParams = httpParams.set('sourceId', params.sourceId.toString());
     if (params.leadRating)       httpParams = httpParams.set('leadRating', params.leadRating);
+    if (params.doNotCall != null) httpParams = httpParams.set('doNotCall', params.doNotCall.toString());
+    if (params.doNotEmail != null) httpParams = httpParams.set('doNotEmail', params.doNotEmail.toString());
     if (params.country)          httpParams = httpParams.set('country', params.country);
     if (params.industry)         httpParams = httpParams.set('industry', params.industry);
     if (params.minScore != null) httpParams = httpParams.set('minScore', params.minScore.toString());

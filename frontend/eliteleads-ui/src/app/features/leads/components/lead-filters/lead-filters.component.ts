@@ -43,10 +43,10 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   readonly leadRatingOptions = ['Cold', 'Warm', 'Hot'];
 
   // Dialog working copies (committed on Apply only)
-  dlgStatusIds: number[] = [];
+  dlgStatusId: number | null = null;
   dlgOwnerId: number | null = null;
   dlgSourceId: number | null = null;
-  dlgLeadRating: string[] = [];
+  dlgLeadRating: string | null = null;
   dlgCountry = '';
   dlgIndustry = '';
   dlgMinScore: number | null = null;
@@ -56,10 +56,10 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   dlgDateRange: (Date | null)[] = [];
 
   // Applied filter values
-  selectedStatusIds: number[] = [];
+  selectedStatusId: number | null = null;
   selectedOwnerId: number | null = null;
   selectedSourceId: number | null = null;
-  selectedLeadRating: string[] = [];
+  selectedLeadRating: string | null = null;
   selectedCountry = '';
   selectedIndustry = '';
   selectedMinScore: number | null = null;
@@ -107,10 +107,10 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   onSearchChange(): void { this.searchSubject.next(this.searchText); }
 
   openFiltersDialog(): void {
-    this.dlgStatusIds  = [...this.selectedStatusIds];
+    this.dlgStatusId   = this.selectedStatusId;
     this.dlgOwnerId    = this.selectedOwnerId;
     this.dlgSourceId   = this.selectedSourceId;
-    this.dlgLeadRating = [...this.selectedLeadRating];
+    this.dlgLeadRating = this.selectedLeadRating;
     this.dlgCountry    = this.selectedCountry;
     this.dlgIndustry   = this.selectedIndustry;
     this.dlgMinScore   = this.selectedMinScore;
@@ -122,10 +122,10 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   }
 
   applyAndClose(): void {
-    this.selectedStatusIds  = [...this.dlgStatusIds];
+    this.selectedStatusId   = this.dlgStatusId;
     this.selectedOwnerId    = this.dlgOwnerId;
     this.selectedSourceId   = this.dlgSourceId;
-    this.selectedLeadRating = [...this.dlgLeadRating];
+    this.selectedLeadRating = this.dlgLeadRating;
     this.selectedCountry    = this.dlgCountry;
     this.selectedIndustry   = this.dlgIndustry;
     this.selectedMinScore   = this.dlgMinScore;
@@ -139,18 +139,18 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   }
 
   resetDialog(): void {
-    this.dlgStatusIds = []; this.dlgOwnerId = null; this.dlgSourceId = null;
-    this.dlgLeadRating = []; this.dlgCountry = ''; this.dlgIndustry = '';
+    this.dlgStatusId = null; this.dlgOwnerId = null; this.dlgSourceId = null;
+    this.dlgLeadRating = null; this.dlgCountry = ''; this.dlgIndustry = '';
     this.dlgMinScore = null; this.dlgMaxScore = null;
     this.dlgDoNotCall = false; this.dlgDoNotEmail = false; this.dlgDateRange = [];
   }
 
   clearFilter(type: string): void {
     switch (type) {
-      case 'status':   this.selectedStatusIds = []; break;
+      case 'status':   this.selectedStatusId = null; break;
       case 'owner':    this.selectedOwnerId = null; break;
       case 'source':   this.selectedSourceId = null; break;
-      case 'rating':   this.selectedLeadRating = []; break;
+      case 'rating':   this.selectedLeadRating = null; break;
       case 'country':  this.selectedCountry = ''; break;
       case 'industry': this.selectedIndustry = ''; break;
       case 'score':    this.selectedMinScore = null; this.selectedMaxScore = null; break;
@@ -161,8 +161,8 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
-    this.selectedStatusIds = []; this.selectedOwnerId = null; this.selectedSourceId = null;
-    this.selectedLeadRating = []; this.selectedCountry = ''; this.selectedIndustry = '';
+    this.selectedStatusId = null; this.selectedOwnerId = null; this.selectedSourceId = null;
+    this.selectedLeadRating = null; this.selectedCountry = ''; this.selectedIndustry = '';
     this.selectedMinScore = null; this.selectedMaxScore = null;
     this.selectedDoNotCall = false; this.selectedDoNotEmail = false;
     this.startDate = null; this.endDate = null;
@@ -174,10 +174,10 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
 
   get activeFilterCount(): number {
     let n = 0;
-    if (this.selectedStatusIds.length)              n++;
+    if (this.selectedStatusId)                      n++;
     if (this.selectedOwnerId)                       n++;
     if (this.selectedSourceId)                      n++;
-    if (this.selectedLeadRating.length)             n++;
+    if (this.selectedLeadRating)                    n++;
     if (this.selectedCountry)                       n++;
     if (this.selectedIndustry)                      n++;
     if (this.selectedMinScore != null || this.selectedMaxScore != null) n++;
@@ -190,8 +190,8 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     return options.find(o => o.value === value)?.label ?? String(value);
   }
 
-  getStatusLabels(): string {
-    return this.selectedStatusIds.map(id => this.getLabel(this.statusOptions, id)).join(', ');
+  getStatusLabel(): string {
+    return this.getLabel(this.statusOptions, this.selectedStatusId);
   }
 
   getDateRangeLabel(): string {
@@ -212,10 +212,10 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   private emitFilters(): void {
     const filters: LeadFilters = {
       searchText: this.searchText || undefined,
-      statusId:   this.selectedStatusIds[0] ?? undefined,
+      statusId:   this.selectedStatusId   ?? undefined,
       ownerId:    this.selectedOwnerId    ?? undefined,
       sourceId:   this.selectedSourceId   ?? undefined,
-      leadRating: this.selectedLeadRating.length ? this.selectedLeadRating : undefined,
+      leadRating: this.selectedLeadRating ? [this.selectedLeadRating] : undefined,
       country:    this.selectedCountry    || undefined,
       industry:   this.selectedIndustry   || undefined,
       minScore:   this.selectedMinScore   ?? undefined,

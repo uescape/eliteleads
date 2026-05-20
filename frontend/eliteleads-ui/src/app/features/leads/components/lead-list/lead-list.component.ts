@@ -110,14 +110,12 @@ export class LeadListComponent implements OnInit, OnDestroy {
             pageSize:   this.rows,
             sortDesc:   true,
           };
-          console.log('[LeadList] API call params:', params);
           return this.leadService.search(params);
         }),
         takeUntil(this.destroy$)
       )
       .subscribe({
         next: (res) => {
-          console.log('[LeadList] API response:', res.data?.totalCount, 'total,', res.data?.items?.length, 'items, page', res.data?.page);
           this.leads = res.data?.items || [];
           this.filteredLeads = this.leads;
           this.totalRecords = res.data?.totalCount || 0;
@@ -142,7 +140,6 @@ export class LeadListComponent implements OnInit, OnDestroy {
   }
 
   onFiltersChanged(filters: LeadFilters): void {
-    console.log('[LeadList] onFiltersChanged:', filters);
     this.currentFilters = filters;
     this.page = 1;
     this.first = 0;
@@ -150,12 +147,10 @@ export class LeadListComponent implements OnInit, OnDestroy {
   }
 
   onPageChange(event: any): void {
-    console.log('[LeadList] onLazyLoad event:', event);
     const rows = event.rows > 0 ? event.rows : this.rows;
     this.first = event.first ?? 0;
     this.rows = rows;
     this.page = Math.floor(this.first / this.rows) + 1;
-    console.log('[LeadList] computed page:', this.page, 'rows:', this.rows);
     this.loadLeads();
   }
 
