@@ -40,7 +40,11 @@
             </ng-template>
             <ng-template #body let-campaign>
               <tr class="cursor-pointer" (click)="viewCampaign(campaign.campaignId)">
-                <td class="font-medium">{{ campaign.name }}</td>
+                <td class="font-medium">
+                  <a class="campaign-name-link" (click)="campaignQV.show($event, campaign.campaignId)">
+                    {{ campaign.name }}
+                  </a>
+                </td>
                 <td>
                   <p-tag
                     [value]="campaign.status"
@@ -143,4 +147,6 @@
       />
     </ng-template>
   </p-dialog>
+
+  <app-campaign-quick-view #campaignQV />
 </div>

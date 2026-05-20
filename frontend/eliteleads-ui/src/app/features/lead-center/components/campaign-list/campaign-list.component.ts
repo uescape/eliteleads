@@ -23,6 +23,7 @@ import {
   CreateCampaignDto,
   UpdateCampaignDto
 } from '../../../../core/models/campaign.model';
+import { CampaignQuickViewComponent } from '../../../../shared/components/campaign-quick-view/campaign-quick-view.component';
 
 @Component({
   selector: 'app-campaign-list',
@@ -31,7 +32,8 @@ import {
     CommonModule, FormsModule, DatePipe,
     TableModule, ButtonModule, DialogModule, ConfirmDialogModule,
     InputTextModule, TextareaModule, DatePickerModule, SelectModule,
-    TagModule, ToastModule, SkeletonModule, TooltipModule
+    TagModule, ToastModule, SkeletonModule, TooltipModule,
+    CampaignQuickViewComponent
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './campaign-list.component.html',
