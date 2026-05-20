@@ -12,7 +12,7 @@
     />
   </p-iconfield>
   <p-button
-    label="Advanced Filters"
+    label="Filters"
     icon="pi pi-sliders-h"
     severity="secondary"
     [outlined]="true"
@@ -22,23 +22,20 @@
   />
 </div>
 
-<!-- Active filter pills row -->
+<!-- Active filter pills -->
 @if (hasActiveFilters()) {
   <div class="filter-pills">
-    <span class="pills-label">Filters applied:</span>
-    @if (selectedStages.length > 0) {
-      <p-chip [label]="'Stage: ' + selectedStages.join(', ')" [removable]="true" (onRemove)="clearFilter('stages')" />
+    <span class="pills-label">Active filters:</span>
+    @if (selectedStatusIds.length) {
+      <p-chip [label]="'Status: ' + getStatusLabels()" [removable]="true" (onRemove)="clearFilter('status')" />
     }
-    @if (selectedOwner) {
-      <p-chip [label]="'Owner: ' + getOwnerLabel(selectedOwner)" [removable]="true" (onRemove)="clearFilter('owner')" />
+    @if (selectedOwnerId) {
+      <p-chip [label]="'Owner: ' + getLabel(ownerOptions, selectedOwnerId)" [removable]="true" (onRemove)="clearFilter('owner')" />
     }
-    @if (selectedSource) {
-      <p-chip [label]="'Source: ' + selectedSource" [removable]="true" (onRemove)="clearFilter('source')" />
+    @if (selectedSourceId) {
+      <p-chip [label]="'Source: ' + getLabel(sourceOptions, selectedSourceId)" [removable]="true" (onRemove)="clearFilter('source')" />
     }
-    @if (startDate || endDate) {
-      <p-chip [label]="'Date: ' + getDateRangeLabel()" [removable]="true" (onRemove)="clearFilter('dates')" />
-    }
-    @if (selectedLeadRating.length > 0) {
+    @if (selectedLeadRating.length) {
       <p-chip [label]="'Rating: ' + selectedLeadRating.join(', ')" [removable]="true" (onRemove)="clearFilter('rating')" />
     }
     @if (selectedCountry) {
@@ -50,6 +47,12 @@
     @if (selectedMinScore != null || selectedMaxScore != null) {
       <p-chip [label]="'Score: ' + (selectedMinScore ?? 0) + '–' + (selectedMaxScore ?? 100)" [removable]="true" (onRemove)="clearFilter('score')" />
     }
+    @if (selectedDoNotCall || selectedDoNotEmail) {
+      <p-chip [label]="getContactRestrictionLabel()" [removable]="true" (onRemove)="clearFilter('contact')" />
+    }
+    @if (startDate || endDate) {
+      <p-chip [label]="'Date: ' + getDateRangeLabel()" [removable]="true" (onRemove)="clearFilter('dates')" />
+    }
     <p-button label="Clear all" severity="secondary" [text]="true" size="small" (onClick)="clearFilters()" />
   </div>
 }
@@ -60,59 +63,46 @@
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
-  [style]="{ width: 'min(520px, 95vw)' }"
+  [style]="{ width: 'min(560px, 95vw)' }"
 >
   <ng-template #header>
     <div class="dialog-header">
-      <div class="dialog-header-icon">
-        <i class="pi pi-sliders-h"></i>
-      </div>
+      <div class="dialog-header-icon"><i class="pi pi-sliders-h"></i></div>
       <div>
-        <div class="dialog-header-title">Advanced Filters</div>
-        <div class="dialog-header-sub">Narrow down leads by attributes and date</div>
+        <div class="dialog-header-title">Filter Leads</div>
+        <div class="dialog-header-sub">Narrow results by status, ownership, and attributes</div>
       </div>
     </div>
   </ng-template>
 
   <div class="filter-dialog-body">
 
-    <!-- Lead Attributes -->
+    <!-- Row 1: Status + Owner -->
     <div class="filter-section">
-      <div class="filter-section-title">
-        <i class="pi pi-user"></i>
-        Lead Attributes
-      </div>
-
-      <div class="field">
-        <label><i class="pi pi-flag"></i> Pipeline Stage</label>
-        <p-multiSelect
-          [options]="pipelineStages"
-          [(ngModel)]="dialogStages"
-          [maxSelectedLabels]="2"
-          selectedItemsLabel="{0} stages selected"
-          placeholder="Any stage"
-          styleClass="w-full"
-        />
-      </div>
-
+      <div class="filter-section-title"><i class="pi pi-user"></i> Ownership &amp; Status</div>
       <div class="two-col">
         <div class="field">
-          <label><i class="pi pi-users"></i> Lead Owner</label>
+          <label>Status</label>
+          <p-multiSelect
+            [options]="statusOptions"
+            [(ngModel)]="dlgStatusIds"
+            optionLabel="label"
+            optionValue="value"
+            [maxSelectedLabels]="2"
+            selectedItemsLabel="{0} selected"
+            placeholder="Any status"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="field">
+          <label>Owner</label>
           <p-select
-            [options]="owners"
-            [(ngModel)]="dialogOwner"
+            [options]="ownerOptions"
+            [(ngModel)]="dlgOwnerId"
             optionLabel="label"
             optionValue="value"
             placeholder="Any owner"
-            styleClass="w-full"
-          />
-        </div>
-        <div class="field">
-          <label><i class="pi pi-tag"></i> Source</label>
-          <p-select
-            [options]="sources"
-            [(ngModel)]="dialogSource"
-            placeholder="Any source"
+            [showClear]="true"
             styleClass="w-full"
           />
         </div>
@@ -121,59 +111,70 @@
 
     <div class="filter-divider"></div>
 
-    <!-- Qualification Filters -->
+    <!-- Row 2: Qualification -->
     <div class="filter-section">
-      <div class="filter-section-title">
-        <i class="pi pi-star"></i>
-        Qualification
+      <div class="filter-section-title"><i class="pi pi-star"></i> Qualification</div>
+      <div class="two-col">
+        <div class="field">
+          <label>Lead Rating</label>
+          <p-multiSelect
+            [options]="leadRatingOptions"
+            [(ngModel)]="dlgLeadRating"
+            placeholder="Any rating"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="field">
+          <label>Source</label>
+          <p-select
+            [options]="sourceOptions"
+            [(ngModel)]="dlgSourceId"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Any source"
+            [showClear]="true"
+            styleClass="w-full"
+          />
+        </div>
       </div>
-
-      <div class="field">
-        <label>Lead Rating</label>
-        <p-multiSelect
-          [options]="leadRatingOptions"
-          [(ngModel)]="dialogLeadRating"
-          placeholder="Any rating"
-          styleClass="w-full"
-        />
-      </div>
-
       <div class="two-col">
         <div class="field">
           <label>Min Score</label>
-          <input type="number" pInputText [(ngModel)]="dialogMinScore" placeholder="0" min="0" max="100" class="w-full" />
+          <input type="number" pInputText [(ngModel)]="dlgMinScore" placeholder="0" min="0" max="100" class="w-full" />
         </div>
         <div class="field">
           <label>Max Score</label>
-          <input type="number" pInputText [(ngModel)]="dialogMaxScore" placeholder="100" min="0" max="100" class="w-full" />
-        </div>
-      </div>
-
-      <div class="two-col">
-        <div class="field">
-          <label>Country</label>
-          <input type="text" pInputText [(ngModel)]="dialogCountry" placeholder="e.g. United States" class="w-full" />
-        </div>
-        <div class="field">
-          <label>Industry</label>
-          <input type="text" pInputText [(ngModel)]="dialogIndustry" placeholder="e.g. Technology" class="w-full" />
+          <input type="number" pInputText [(ngModel)]="dlgMaxScore" placeholder="100" min="0" max="100" class="w-full" />
         </div>
       </div>
     </div>
 
     <div class="filter-divider"></div>
 
-    <!-- Date Range -->
+    <!-- Row 3: Location -->
     <div class="filter-section">
-      <div class="filter-section-title">
-        <i class="pi pi-calendar"></i>
-        Date Range
+      <div class="filter-section-title"><i class="pi pi-map-marker"></i> Location</div>
+      <div class="two-col">
+        <div class="field">
+          <label>Country</label>
+          <input type="text" pInputText [(ngModel)]="dlgCountry" placeholder="e.g. United States" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Industry</label>
+          <input type="text" pInputText [(ngModel)]="dlgIndustry" placeholder="e.g. Technology" class="w-full" />
+        </div>
       </div>
+    </div>
 
+    <div class="filter-divider"></div>
+
+    <!-- Row 4: Contact restrictions + Date -->
+    <div class="filter-section">
+      <div class="filter-section-title"><i class="pi pi-calendar"></i> Date &amp; Contact Rules</div>
       <div class="field">
-        <label><i class="pi pi-calendar"></i> Created Between</label>
+        <label>Created Between</label>
         <p-datepicker
-          [(ngModel)]="dialogDateRange"
+          [(ngModel)]="dlgDateRange"
           selectionMode="range"
           [showIcon]="true"
           placeholder="Select date range"
@@ -181,24 +182,24 @@
           styleClass="w-full"
         />
       </div>
+      <div class="two-col" style="margin-top: 0.75rem;">
+        <div class="field" style="display:flex; align-items:center; gap:0.5rem;">
+          <p-checkbox [(ngModel)]="dlgDoNotCall" [binary]="true" inputId="dlgDoNotCall" />
+          <label for="dlgDoNotCall">Do Not Call only</label>
+        </div>
+        <div class="field" style="display:flex; align-items:center; gap:0.5rem;">
+          <p-checkbox [(ngModel)]="dlgDoNotEmail" [binary]="true" inputId="dlgDoNotEmail" />
+          <label for="dlgDoNotEmail">Do Not Email only</label>
+        </div>
+      </div>
     </div>
 
   </div>
 
   <ng-template #footer>
     <div class="dialog-footer">
-      <p-button
-        label="Reset"
-        icon="pi pi-refresh"
-        severity="secondary"
-        [text]="true"
-        (onClick)="clearFiltersInDialog()"
-      />
-      <p-button
-        label="Apply Filters"
-        icon="pi pi-check"
-        (onClick)="applyAndClose()"
-      />
+      <p-button label="Reset" icon="pi pi-refresh" severity="secondary" [text]="true" (onClick)="resetDialog()" />
+      <p-button label="Apply Filters" icon="pi pi-check" (onClick)="applyAndClose()" />
     </div>
   </ng-template>
 </p-dialog>
