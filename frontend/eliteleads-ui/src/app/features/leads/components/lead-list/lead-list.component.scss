@@ -51,3 +51,10 @@
   flex-direction: column;
   gap: 0.25rem;
 }
+
+.lead-name-link, .owner-link {
+  color: var(--p-primary-color);
+  cursor: pointer;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}

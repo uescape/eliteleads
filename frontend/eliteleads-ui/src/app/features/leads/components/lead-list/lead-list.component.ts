@@ -21,6 +21,9 @@ import { Lead, CreateLeadRequest, ImportResult } from '../../../../core/models/l
 import { Lookup } from '../../../../core/models/lookup.model';
 import { LeadFiltersComponent } from '../lead-filters/lead-filters.component';
 import { LeadFilters } from '../../../../shared/services/lead-filter.service';
+import { LeadQuickViewComponent } from '../../../../shared/components/lead-quick-view/lead-quick-view.component';
+import { MemberQuickViewComponent } from '../../../../shared/components/member-quick-view/member-quick-view.component';
+import { NoteQuickAddComponent } from '../../../../shared/components/note-quick-add/note-quick-add.component';
 
 @Component({
   selector: 'app-lead-list',
@@ -39,7 +42,10 @@ import { LeadFilters } from '../../../../shared/services/lead-filter.service';
     ConfirmDialogModule,
     FileUploadModule,
     CheckboxModule,
-    LeadFiltersComponent
+    LeadFiltersComponent,
+    LeadQuickViewComponent,
+    MemberQuickViewComponent,
+    NoteQuickAddComponent
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './lead-list.component.html',
@@ -81,6 +87,13 @@ export class LeadListComponent implements OnInit, OnDestroy {
 
   private loadTrigger$ = new Subject<void>();
   private destroy$ = new Subject<void>();
+
+  // Quick-view state
+  quickViewLeadId: number | null = null;
+  quickViewLeadVisible = false;
+  noteLeadId: number | null = null;
+  noteLeadName = '';
+  noteVisible = false;
 
   constructor(
     private leadService: LeadService,
@@ -217,6 +230,17 @@ export class LeadListComponent implements OnInit, OnDestroy {
       case 'lost':      return 'danger';
       default:          return 'secondary';
     }
+  }
+
+  openLeadQuickView(leadId: number): void {
+    this.quickViewLeadId = leadId;
+    this.quickViewLeadVisible = true;
+  }
+
+  openNotePanel(lead: Lead): void {
+    this.noteLeadId = lead.leadId;
+    this.noteLeadName = `${lead.firstName} ${lead.lastName}`;
+    this.noteVisible = true;
   }
 
   downloadTemplate(): void {

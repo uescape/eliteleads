@@ -27,7 +27,6 @@
           [loading]="loading"
           [paginator]="true"
           [rows]="rows"
-          [first]="first"
           [totalRecords]="totalRecords"
           [lazy]="true"
           [rowsPerPageOptions]="[10, 20, 50]"
@@ -50,14 +49,24 @@
           </ng-template>
           <ng-template #body let-lead>
             <tr>
-              <td>{{ lead.firstName }} {{ lead.lastName }}</td>
+              <td>
+                <a class="lead-name-link" (click)="openLeadQuickView(lead.leadId)">
+                  {{ lead.firstName }} {{ lead.lastName }}
+                </a>
+              </td>
               <td>{{ lead.email }}</td>
               <td>{{ lead.phone }}</td>
               <td>{{ lead.companyName || '-' }}</td>
               <td>
                 <p-tag [value]="lead.statusName || 'Unknown'" [severity]="getStatusSeverity(lead.statusName)" />
               </td>
-              <td>{{ lead.ownerName || '-' }}</td>
+              <td>
+                @if (lead.ownerId) {
+                  <a class="owner-link" (click)="memberQV.show($event, lead.ownerId)">{{ lead.ownerName || '—' }}</a>
+                } @else {
+                  <span>—</span>
+                }
+              </td>
               <td>{{ lead.createdAt | date:'shortDate' }}</td>
               <td>
                 @if (lead.leadRating) {
@@ -67,6 +76,7 @@
               </td>
               <td>{{ lead.leadScore ?? '—' }}</td>
               <td>
+                <p-button icon="pi pi-comment" severity="info" [rounded]="true" [text]="true" (onClick)="openNotePanel(lead)" pTooltip="Add Note" />
                 <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(lead)" pTooltip="Delete Lead" />
               </td>
             </tr>
@@ -80,6 +90,22 @@
       </div>
     </div>
   </div>
+
+  <!-- Quick-view components -->
+  <app-lead-quick-view
+    [(visible)]="quickViewLeadVisible"
+    [leadId]="quickViewLeadId"
+    (editRequested)="openCreateDialog()"
+  />
+
+  <app-member-quick-view #memberQV />
+
+  <app-note-quick-add
+    [(visible)]="noteVisible"
+    [leadId]="noteLeadId"
+    [leadName]="noteLeadName"
+    (noteSaved)="loadLeads()"
+  />
 </div>
 
 <!-- Create Lead Dialog -->
