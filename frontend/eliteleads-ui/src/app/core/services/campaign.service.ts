@@ -52,10 +52,6 @@ export class CampaignService {
     );
   }
 
-  getById(id: number): Observable<ApiResponse<CampaignResponseDto>> {
-    return this.http.get<ApiResponse<CampaignResponseDto>>(`${this.apiUrl}/${id}`);
-  }
-
   getProgress(id: number): Observable<ApiResponse<CampaignProgressDto>> {
     return this.http.get<ApiResponse<CampaignProgressDto>>(`${this.apiUrl}/${id}/progress`);
   }

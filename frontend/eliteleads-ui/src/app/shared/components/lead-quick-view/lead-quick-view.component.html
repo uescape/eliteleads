@@ -89,12 +89,12 @@
 
       <div class="qv-actions">
         <p-button
-          label="Edit Lead"
-          icon="pi pi-pencil"
+          label="Close"
+          icon="pi pi-times"
           severity="secondary"
           [outlined]="true"
           styleClass="w-full"
-          (onClick)="editRequested.emit(lead.leadId); close()"
+          (onClick)="close()"
         />
       </div>
     </div>

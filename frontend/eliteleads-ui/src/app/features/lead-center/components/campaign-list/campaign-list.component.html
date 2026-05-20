@@ -41,7 +41,7 @@
             <ng-template #body let-campaign>
               <tr class="cursor-pointer" (click)="viewCampaign(campaign.campaignId)">
                 <td class="font-medium">
-                  <a class="campaign-name-link" (click)="campaignQV.show($event, campaign.campaignId)">
+                  <a class="campaign-name-link" (click)="$event.stopPropagation(); campaignQV.show($event, campaign.campaignId)">
                     {{ campaign.name }}
                   </a>
                 </td>

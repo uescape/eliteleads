@@ -1,6 +1,5 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
 import { DrawerModule } from 'primeng/drawer';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
@@ -12,7 +11,7 @@ import { Lead } from '../../../core/models/lead.model';
 @Component({
   selector: 'app-lead-quick-view',
   standalone: true,
-  imports: [CommonModule, RouterModule, DrawerModule, ButtonModule, TagModule, SkeletonModule, DividerModule],
+  imports: [CommonModule, DrawerModule, ButtonModule, TagModule, SkeletonModule, DividerModule],
   templateUrl: './lead-quick-view.component.html',
   styleUrls: ['./lead-quick-view.component.scss']
 })
@@ -20,7 +19,6 @@ export class LeadQuickViewComponent implements OnChanges {
   @Input() leadId: number | null = null;
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
-  @Output() editRequested = new EventEmitter<number>();
 
   lead: Lead | null = null;
   loading = false;

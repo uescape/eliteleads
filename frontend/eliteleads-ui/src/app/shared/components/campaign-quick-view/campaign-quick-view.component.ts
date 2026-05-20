@@ -29,7 +29,7 @@ export class CampaignQuickViewComponent {
     this.progress = null;
     this.loading = true;
     this.overlayPanel.show(event);
-    this.campaignService.getById(campaignId).subscribe({
+    this.campaignService.getCampaign(campaignId).subscribe({
       next: (res) => {
         this.campaign = res.data ?? null;
         this.campaignService.getProgress(campaignId).subscribe({
