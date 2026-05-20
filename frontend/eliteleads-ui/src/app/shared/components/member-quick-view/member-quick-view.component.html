@@ -1,0 +1,18 @@
+<p-popover #op>
+  <div class="mq-card">
+    @if (loading) {
+      <p-skeleton shape="circle" size="40px" />
+      <div style="flex:1">
+        <p-skeleton height="1rem" width="120px" />
+        <p-skeleton height="0.8rem" width="160px" styleClass="mt-2" />
+      </div>
+    } @else if (member) {
+      <div class="mq-avatar">{{ getInitials(member.fullName) }}</div>
+      <div class="mq-info">
+        <div class="mq-name">{{ member.fullName }}</div>
+        <div class="mq-email">{{ member.email }}</div>
+        @if (member.roleName) { <div class="mq-role">{{ member.roleName }}</div> }
+      </div>
+    }
+  </div>
+</p-popover>
