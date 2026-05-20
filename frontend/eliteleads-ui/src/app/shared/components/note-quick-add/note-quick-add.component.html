@@ -1,0 +1,45 @@
+<p-drawer
+  [(visible)]="visible"
+  (onHide)="close()"
+  position="right"
+  [style]="{ width: '380px' }"
+  [modal]="true"
+>
+  <ng-template #header>
+    <span class="font-semibold">Add Note — {{ leadName }}</span>
+  </ng-template>
+
+  <div class="note-body">
+    @if (errorMsg) {
+      <p-message severity="error" [text]="errorMsg" styleClass="w-full mb-3" />
+    }
+
+    <div class="field">
+      <label>New Note</label>
+      <textarea
+        pTextarea
+        [(ngModel)]="noteText"
+        [rows]="5"
+        placeholder="Type your note here..."
+        class="w-full"
+      ></textarea>
+    </div>
+
+    <p-button
+      label="Save Note"
+      icon="pi pi-save"
+      styleClass="w-full"
+      [loading]="saving"
+      [disabled]="!noteText.trim()"
+      (onClick)="save()"
+    />
+
+    @if (loading) {
+      <p-skeleton height="4rem" styleClass="mt-3" />
+    } @else if (currentNote) {
+      <p-divider />
+      <div class="existing-notes-label">Previous notes</div>
+      <pre class="existing-notes">{{ currentNote }}</pre>
+    }
+  </div>
+</p-drawer>
