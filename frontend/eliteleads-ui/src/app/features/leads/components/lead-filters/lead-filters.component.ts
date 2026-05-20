@@ -100,7 +100,8 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
         this.statusOptions = (statuses.data || []).map((s: any) => ({ label: s.displayText, value: s.id }));
         this.sourceOptions = (sources.data  || []).map((s: any) => ({ label: s.displayText, value: s.id }));
         this.ownerOptions  = (users.data    || []).map((u: any) => ({ label: u.fullName || u.email, value: u.id }));
-      }
+      },
+      error: () => {}
     });
   }
 
