@@ -189,6 +189,7 @@ public class LeadSearchDto
     public long? StatusId { get; set; }
     public long? OwnerId { get; set; }
     public long? CompanyId { get; set; }
+    public long? SourceId { get; set; }
     public bool? IsPublic { get; set; }
     public string? LeadRating { get; set; }
     public string? Country { get; set; }

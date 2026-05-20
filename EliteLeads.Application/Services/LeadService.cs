@@ -45,6 +45,9 @@ public class LeadService : ILeadService
         if (search.OwnerId.HasValue)
             query = query.Where(l => l.OwnerId == search.OwnerId.Value);
 
+        if (search.SourceId.HasValue)
+            query = query.Where(l => l.SourceId == search.SourceId.Value);
+
         if (search.CompanyId.HasValue)
             query = query.Where(l => l.CompanyId == search.CompanyId.Value);
 
@@ -408,6 +411,9 @@ public class LeadService : ILeadService
 
         if (search.OwnerId.HasValue)
             query = query.Where(l => l.OwnerId == search.OwnerId.Value);
+
+        if (search.SourceId.HasValue)
+            query = query.Where(l => l.SourceId == search.SourceId.Value);
 
         var leads = await query.OrderBy(l => l.LastName).ThenBy(l => l.FirstName).ToListAsync();
 
