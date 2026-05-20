@@ -55,10 +55,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
   private page = 1;
   private currentFilters: LeadFilters = {};
 
-  statuses: Lookup[] = [];
   sources: Lookup[] = [];
-  selectedStatusId: number | null = null;
-  statusOptions: { label: string; value: number | null }[] = [];
 
   showCreateDialog = false;
   newLead: CreateLeadRequest = {
@@ -93,29 +90,34 @@ export class LeadListComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // switchMap cancels any in-flight request when a newer one arrives,
-    // preventing stale responses from overwriting current page data.
     this.loadTrigger$
       .pipe(
         switchMap(() => {
           this.loading = true;
-          return this.leadService.search({
+          const params = {
             search:     this.currentFilters.searchText || undefined,
-            statusId:   this.selectedStatusId          || undefined,
+            statusId:   this.currentFilters.statusId   ?? undefined,
+            ownerId:    this.currentFilters.ownerId    ?? undefined,
+            sourceId:   this.currentFilters.sourceId   ?? undefined,
             leadRating: this.currentFilters.leadRating?.join(',') || undefined,
             country:    this.currentFilters.country    || undefined,
             industry:   this.currentFilters.industry   || undefined,
             minScore:   this.currentFilters.minScore   ?? undefined,
             maxScore:   this.currentFilters.maxScore   ?? undefined,
+            doNotCall:  this.currentFilters.doNotCall  ?? undefined,
+            doNotEmail: this.currentFilters.doNotEmail ?? undefined,
             page:       this.page,
             pageSize:   this.rows,
             sortDesc:   true,
-          });
+          };
+          console.log('[LeadList] API call params:', params);
+          return this.leadService.search(params);
         }),
         takeUntil(this.destroy$)
       )
       .subscribe({
         next: (res) => {
+          console.log('[LeadList] API response:', res.data?.totalCount, 'total,', res.data?.items?.length, 'items, page', res.data?.page);
           this.leads = res.data?.items || [];
           this.filteredLeads = this.leads;
           this.totalRecords = res.data?.totalCount || 0;
@@ -127,10 +129,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
         }
       });
 
-    this.loadStatuses();
     this.loadSources();
-    // Do NOT call loadLeads() here — PrimeNG fires (onLazyLoad) on init,
-    // which calls onPageChange and triggers the first load.
   }
 
   ngOnDestroy(): void {
@@ -143,6 +142,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
   }
 
   onFiltersChanged(filters: LeadFilters): void {
+    console.log('[LeadList] onFiltersChanged:', filters);
     this.currentFilters = filters;
     this.page = 1;
     this.first = 0;
@@ -150,29 +150,13 @@ export class LeadListComponent implements OnInit, OnDestroy {
   }
 
   onPageChange(event: any): void {
+    console.log('[LeadList] onLazyLoad event:', event);
     const rows = event.rows > 0 ? event.rows : this.rows;
     this.first = event.first ?? 0;
     this.rows = rows;
     this.page = Math.floor(this.first / this.rows) + 1;
+    console.log('[LeadList] computed page:', this.page, 'rows:', this.rows);
     this.loadLeads();
-  }
-
-  onStatusFilter(): void {
-    this.page = 1;
-    this.first = 0;
-    this.loadLeads();
-  }
-
-  loadStatuses(): void {
-    this.lookupService.getByTypeCode('LEAD_STATUS').subscribe({
-      next: (res) => {
-        this.statuses = res.data || [];
-        this.statusOptions = [
-          { label: 'All Statuses', value: null },
-          ...this.statuses.map(s => ({ label: s.displayText, value: s.id }))
-        ];
-      }
-    });
   }
 
   loadSources(): void {
@@ -250,7 +234,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
   exportLeads(): void {
     this.leadService.exportLeads({
       search:   this.currentFilters.searchText || undefined,
-      statusId: this.selectedStatusId          || undefined,
+      statusId: this.currentFilters.statusId   ?? undefined,
     }).subscribe({
       next: (blob) => this.downloadBlob(blob, `EliteLeads_Export_${new Date().toISOString().slice(0, 10)}.xlsx`),
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to export leads' })
