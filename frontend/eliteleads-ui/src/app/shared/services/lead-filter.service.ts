@@ -3,27 +3,23 @@ import { BehaviorSubject, Observable } from 'rxjs';
 
 export interface LeadFilters {
   searchText?: string;
-  stages?: string[];
-  owner?: string | number;
-  startDate?: Date;
-  endDate?: Date;
-  source?: string | number;
+  statusId?: number;
+  ownerId?: number;
+  sourceId?: number;
   leadRating?: string[];
   country?: string;
   industry?: string;
   minScore?: number;
   maxScore?: number;
+  doNotCall?: boolean;
+  doNotEmail?: boolean;
+  startDate?: Date;
+  endDate?: Date;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class LeadFilterService {
   private filters$ = new BehaviorSubject<LeadFilters>({});
-  private pipelineStages = ['New', 'Contacted', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'];
-  private sources = ['Website', 'Referral', 'Direct', 'Marketplace', 'Campaign'];
-
-  constructor() {}
 
   getFilters(): Observable<LeadFilters> {
     return this.filters$.asObservable();
@@ -33,25 +29,12 @@ export class LeadFilterService {
     this.filters$.next(filters);
   }
 
-  updateFilter(key: keyof LeadFilters, value: any): void {
-    const current = this.filters$.value;
-    this.filters$.next({ ...current, [key]: value });
-  }
-
   clearFilters(): void {
     this.filters$.next({});
   }
 
-  getPipelineStages(): string[] {
-    return this.pipelineStages;
-  }
-
-  getSources(): string[] {
-    return this.sources;
-  }
-
   hasActiveFilters(): boolean {
-    const filters = this.filters$.value;
-    return Object.keys(filters).some(key => filters[key as keyof LeadFilters] !== undefined && filters[key as keyof LeadFilters] !== '');
+    const f = this.filters$.value;
+    return Object.values(f).some(v => v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0));
   }
 }
