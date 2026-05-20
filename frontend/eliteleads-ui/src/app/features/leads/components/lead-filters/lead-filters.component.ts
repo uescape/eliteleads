@@ -15,8 +15,7 @@ import { BadgeModule } from 'primeng/badge';
 import { CheckboxModule } from 'primeng/checkbox';
 import { LeadFilterService, LeadFilters } from '../../../../shared/services/lead-filter.service';
 import { LookupService } from '../../../../core/services/lookup.service';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../../../environments/environment';
+import { UserService } from '../../../../core/services/user.service';
 
 interface DropdownOption { label: string; value: number; }
 
@@ -76,7 +75,7 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
   constructor(
     private filterService: LeadFilterService,
     private lookupService: LookupService,
-    private http: HttpClient
+    private userService: UserService
   ) {}
 
   ngOnInit(): void {
@@ -94,7 +93,7 @@ export class LeadFiltersComponent implements OnInit, OnDestroy {
     forkJoin({
       statuses: this.lookupService.getByTypeCode('LEAD_STATUS'),
       sources:  this.lookupService.getByTypeCode('LEAD_SOURCE'),
-      users:    this.http.get<any>(`${environment.apiUrl}/users`)
+      users:    this.userService.getAll()
     }).subscribe({
       next: ({ statuses, sources, users }) => {
         this.statusOptions = (statuses.data || []).map((s: any) => ({ label: s.displayText, value: s.id }));
