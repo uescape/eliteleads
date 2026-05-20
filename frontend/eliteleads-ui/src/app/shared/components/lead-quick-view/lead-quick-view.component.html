@@ -1,0 +1,102 @@
+<p-drawer
+  [(visible)]="visible"
+  (onHide)="close()"
+  position="right"
+  [style]="{ width: '420px' }"
+  [modal]="true"
+>
+  <ng-template #header>
+    <span class="font-semibold text-lg">Lead Details</span>
+  </ng-template>
+
+  @if (loading) {
+    <div class="p-4 flex flex-column gap-3">
+      <p-skeleton height="1.5rem" width="60%" />
+      <p-skeleton height="1rem" width="80%" />
+      <p-skeleton height="1rem" width="70%" />
+      <p-skeleton height="1rem" width="50%" />
+    </div>
+  } @else if (lead) {
+    <div class="quick-view-body">
+
+      <div class="qv-header">
+        <div class="qv-avatar">{{ (lead.firstName?.[0] ?? '') + (lead.lastName?.[0] ?? '') }}</div>
+        <div class="qv-name-block">
+          <h3 class="qv-name">{{ lead.firstName }} {{ lead.lastName }}</h3>
+          <div class="qv-meta">{{ lead.title || '—' }}{{ lead.title && lead.companyName ? ' · ' : '' }}{{ lead.companyName || '' }}</div>
+        </div>
+      </div>
+
+      <div class="qv-badges">
+        @if (lead.statusName) {
+          <p-tag [value]="lead.statusName" [severity]="getStatusSeverity(lead.statusName)" />
+        }
+        @if (lead.leadRating) {
+          <p-tag [value]="lead.leadRating" [severity]="getRatingSeverity(lead.leadRating)" />
+        }
+        @if (lead.leadScore != null) {
+          <p-tag [value]="'Score: ' + lead.leadScore" severity="secondary" />
+        }
+      </div>
+
+      <p-divider />
+
+      <div class="qv-section">
+        <div class="qv-row">
+          <i class="pi pi-envelope qv-icon"></i>
+          <span>{{ lead.email || '—' }}</span>
+        </div>
+        <div class="qv-row">
+          <i class="pi pi-phone qv-icon"></i>
+          <span>{{ lead.phone || lead.mobilePhone || '—' }}</span>
+        </div>
+        <div class="qv-row">
+          <i class="pi pi-map-marker qv-icon"></i>
+          <span>{{ [lead.city, lead.country].filter(Boolean).join(', ') || '—' }}</span>
+        </div>
+        @if (lead.linkedInUrl) {
+          <div class="qv-row">
+            <i class="pi pi-linkedin qv-icon"></i>
+            <a [href]="lead.linkedInUrl" target="_blank" rel="noopener">LinkedIn</a>
+          </div>
+        }
+      </div>
+
+      <p-divider />
+
+      <div class="qv-section">
+        <div class="qv-row">
+          <i class="pi pi-user qv-icon"></i>
+          <span>Owner: <strong>{{ lead.ownerName || '—' }}</strong></span>
+        </div>
+        <div class="qv-row">
+          <i class="pi pi-tag qv-icon"></i>
+          <span>Source: <strong>{{ lead.sourceName || '—' }}</strong></span>
+        </div>
+        <div class="qv-row">
+          <i class="pi pi-calendar qv-icon"></i>
+          <span>Added: {{ lead.createdAt | date:'mediumDate' }}</span>
+        </div>
+      </div>
+
+      @if (lead.notes) {
+        <p-divider />
+        <div class="qv-section">
+          <div class="qv-label">Notes</div>
+          <p class="qv-notes">{{ lead.notes }}</p>
+        </div>
+      }
+
+      <div class="qv-actions">
+        <p-button
+          label="Edit Lead"
+          icon="pi pi-pencil"
+          severity="secondary"
+          [outlined]="true"
+          styleClass="w-full"
+          (onClick)="editRequested.emit(lead.leadId); close()"
+        />
+      </div>
+    </div>
+  }
+</p-drawer>
