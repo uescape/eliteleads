@@ -2,7 +2,6 @@ import { Component, OnInit, OnDestroy, Output, EventEmitter } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, takeUntil, forkJoin } from 'rxjs';
-import { MultiSelectModule } from 'primeng/multiselect';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
@@ -23,7 +22,7 @@ interface DropdownOption { label: string; value: number; }
   selector: 'app-lead-filters',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, MultiSelectModule, DatePickerModule,
+    CommonModule, FormsModule, DatePickerModule,
     InputTextModule, ButtonModule, SelectModule, DialogModule,
     ChipModule, IconFieldModule, InputIconModule, BadgeModule, CheckboxModule
   ],
