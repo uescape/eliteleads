@@ -98,6 +98,14 @@ public class LeadsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("bulk-assign")]
+    public async Task<IActionResult> BulkAssign([FromBody] BulkAssignDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _leadService.BulkAssignAsync(dto, userId);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
     [HttpGet("export")]
     public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto search)
     {
