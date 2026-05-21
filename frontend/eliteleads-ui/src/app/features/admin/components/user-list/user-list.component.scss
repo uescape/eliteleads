@@ -1,5 +1,7 @@
-:host ::ng-deep .agency-filter {
-  min-width: 240px;
+.filter-bar {
+  :host ::ng-deep .agency-filter {
+    min-width: 240px;
+  }
 }
 
 .agency-badge {

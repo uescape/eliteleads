@@ -93,44 +93,44 @@
     [style]="{ width: 'min(560px, 95vw)' }"
     [draggable]="false"
   >
-  <div class="flex flex-col gap-4 pt-2">
-    <div class="flex flex-col gap-1">
-      <label class="font-medium">Name <span class="text-red-500">*</span></label>
-      <p-inputtext [(ngModel)]="form.name" placeholder="Campaign name" class="w-full" />
-    </div>
-    <div class="flex flex-col gap-1">
-      <label class="font-medium">Description</label>
-      <textarea
-        pTextarea
-        [(ngModel)]="form.description"
-        rows="3"
-        placeholder="Optional description"
-        class="w-full"
-      ></textarea>
-    </div>
-    <div class="grid grid-cols-2 gap-4">
+    <div class="flex flex-col gap-4 pt-2">
       <div class="flex flex-col gap-1">
-        <label class="font-medium">Start Date</label>
-        <p-datepicker [(ngModel)]="form.startDate" dateFormat="dd/mm/yy" [showIcon]="true" class="w-full" />
+        <label class="font-medium">Name <span class="text-red-500">*</span></label>
+        <p-inputtext [(ngModel)]="form.name" placeholder="Campaign name" class="w-full" />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="font-medium">End Date</label>
-        <p-datepicker [(ngModel)]="form.endDate" dateFormat="dd/mm/yy" [showIcon]="true" class="w-full" />
-      </div>
-    </div>
-    @if (editing) {
-      <div class="flex flex-col gap-1">
-        <label class="font-medium">Status</label>
-        <p-select
-          [(ngModel)]="form.status"
-          [options]="statusOptions"
-          optionLabel="label"
-          optionValue="value"
+        <label class="font-medium">Description</label>
+        <textarea
+          pTextarea
+          [(ngModel)]="form.description"
+          rows="3"
+          placeholder="Optional description"
           class="w-full"
-        />
+        ></textarea>
       </div>
-    }
-  </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1">
+          <label class="font-medium">Start Date</label>
+          <p-datepicker [(ngModel)]="form.startDate" dateFormat="dd/mm/yy" [showIcon]="true" class="w-full" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-medium">End Date</label>
+          <p-datepicker [(ngModel)]="form.endDate" dateFormat="dd/mm/yy" [showIcon]="true" class="w-full" />
+        </div>
+      </div>
+      @if (editing) {
+        <div class="flex flex-col gap-1">
+          <label class="font-medium">Status</label>
+          <p-select
+            [(ngModel)]="form.status"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
+        </div>
+      }
+    </div>
     <ng-template #footer>
       <p-button
         label="Cancel"

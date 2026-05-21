@@ -136,53 +136,53 @@
     [style]="{ width: 'min(560px, 95vw)' }"
     [draggable]="false"
   >
-  <div class="flex flex-col gap-4 pt-2">
-    <div class="flex flex-col gap-1">
-      <label class="font-medium">Title</label>
-      <p-inputtext [(ngModel)]="editForm.title" class="w-full" />
-    </div>
-    <div class="flex flex-col gap-1">
-      <label class="font-medium">Description</label>
-      <textarea pTextarea [(ngModel)]="editForm.description" rows="3" class="w-full"></textarea>
-    </div>
-    <div class="grid grid-cols-2 gap-4">
+    <div class="flex flex-col gap-4 pt-2">
       <div class="flex flex-col gap-1">
-        <label class="font-medium">Priority</label>
+        <label class="font-medium">Title</label>
+        <p-inputtext [(ngModel)]="editForm.title" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-medium">Description</label>
+        <textarea pTextarea [(ngModel)]="editForm.description" rows="3" class="w-full"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1">
+          <label class="font-medium">Priority</label>
+          <p-select
+            [(ngModel)]="editForm.priority"
+            [options]="priorityEditOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-medium">Status</label>
+          <p-select
+            [(ngModel)]="editForm.status"
+            [options]="statusEditOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
+        </div>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-medium">Due Date</label>
+        <p-datepicker [(ngModel)]="editForm.dueDateObj" dateFormat="dd/mm/yy" [showIcon]="true" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-medium">Assigned To</label>
         <p-select
-          [(ngModel)]="editForm.priority"
-          [options]="priorityEditOptions"
-          optionLabel="label"
-          optionValue="value"
+          [(ngModel)]="editForm.assignedToUserId"
+          [options]="users"
+          optionLabel="fullName"
+          optionValue="id"
+          placeholder="Select user..."
           class="w-full"
         />
       </div>
-      <div class="flex flex-col gap-1">
-        <label class="font-medium">Status</label>
-        <p-select
-          [(ngModel)]="editForm.status"
-          [options]="statusEditOptions"
-          optionLabel="label"
-          optionValue="value"
-          class="w-full"
-        />
-      </div>
     </div>
-    <div class="flex flex-col gap-1">
-      <label class="font-medium">Due Date</label>
-      <p-datepicker [(ngModel)]="editForm.dueDateObj" dateFormat="dd/mm/yy" [showIcon]="true" class="w-full" />
-    </div>
-    <div class="flex flex-col gap-1">
-      <label class="font-medium">Assigned To</label>
-      <p-select
-        [(ngModel)]="editForm.assignedToUserId"
-        [options]="users"
-        optionLabel="fullName"
-        optionValue="id"
-        placeholder="Select user..."
-        class="w-full"
-      />
-    </div>
-  </div>
     <ng-template #footer>
       <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showEditDialog = false" />
       <p-button label="Save" icon="pi pi-check" (onClick)="saveEdit()" [loading]="saving" />
