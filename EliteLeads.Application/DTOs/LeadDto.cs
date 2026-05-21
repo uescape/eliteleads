@@ -198,6 +198,7 @@ public class LeadSearchDto
     public int? MaxScore { get; set; }
     public bool? DoNotCall { get; set; }
     public bool? DoNotEmail { get; set; }
+    public bool? UnassignedOnly { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
     public string SortBy { get; set; } = "CreatedAt";

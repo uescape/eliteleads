@@ -75,6 +75,9 @@ public class LeadService : ILeadService
         if (search.DoNotEmail.HasValue)
             query = query.Where(l => l.DoNotEmail == search.DoNotEmail.Value);
 
+        if (search.UnassignedOnly == true)
+            query = query.Where(l => l.OwnerId == null);
+
         // Sort
         query = search.SortBy?.ToLower() switch
         {
@@ -414,6 +417,9 @@ public class LeadService : ILeadService
 
         if (search.SourceId.HasValue)
             query = query.Where(l => l.SourceId == search.SourceId.Value);
+
+        if (search.UnassignedOnly == true)
+            query = query.Where(l => l.OwnerId == null);
 
         var leads = await query.OrderBy(l => l.LastName).ThenBy(l => l.FirstName).ToListAsync();
 
