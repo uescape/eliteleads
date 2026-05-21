@@ -1,0 +1,56 @@
+<p-drawer
+  [(visible)]="visible"
+  (onHide)="close()"
+  position="right"
+  [style]="{ width: '380px' }"
+  [modal]="true"
+>
+  <ng-template #header>
+    <div class="np-header">
+      <span class="font-semibold text-lg">Notifications</span>
+      @if (notifications.some(n => !n.isRead)) {
+        <p-button label="Mark all read" severity="secondary" [text]="true" size="small" (onClick)="markAllRead()" />
+      }
+    </div>
+  </ng-template>
+
+  @if (loading && notifications.length === 0) {
+    <div class="np-list">
+      @for (i of [1,2,3,4]; track i) {
+        <div class="np-skeleton">
+          <p-skeleton shape="circle" size="36px" />
+          <div style="flex:1">
+            <p-skeleton height="0.9rem" width="70%" />
+            <p-skeleton height="0.75rem" width="90%" styleClass="mt-1" />
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (notifications.length === 0) {
+    <div class="np-empty">
+      <i class="pi pi-bell np-empty-icon"></i>
+      <p>No notifications yet</p>
+    </div>
+  } @else {
+    <div class="np-list">
+      @for (n of notifications; track n.notificationId) {
+        <div class="np-item" [class.unread]="!n.isRead" (click)="markRead(n)">
+          <div class="np-icon-wrap">
+            <i [class]="getIcon(n.type)"></i>
+          </div>
+          <div class="np-content">
+            <div class="np-title">{{ n.title }}</div>
+            <div class="np-message">{{ n.message }}</div>
+            <div class="np-time">{{ timeAgo(n.createdAt) }}</div>
+          </div>
+          @if (!n.isRead) { <div class="np-dot"></div> }
+        </div>
+      }
+      @if (hasMore) {
+        <div class="np-load-more">
+          <p-button label="Load more" severity="secondary" [text]="true" size="small" [loading]="loading" (onClick)="loadMore()" />
+        </div>
+      }
+    </div>
+  }
+</p-drawer>
