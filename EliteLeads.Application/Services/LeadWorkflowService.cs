@@ -11,11 +11,14 @@ public class LeadWorkflowService : ILeadWorkflowService
 {
     private readonly EliteLeadsDbContext _context;
     private readonly IPlanEnforcementService _enforcement;
+    private readonly INotificationService _notificationService;
 
-    public LeadWorkflowService(EliteLeadsDbContext context, IPlanEnforcementService enforcement)
+    public LeadWorkflowService(EliteLeadsDbContext context, IPlanEnforcementService enforcement,
+        INotificationService notificationService)
     {
         _context = context;
         _enforcement = enforcement;
+        _notificationService = notificationService;
     }
 
     // ── Acquired leads ────────────────────────────────────────────────────────
@@ -141,6 +144,20 @@ public class LeadWorkflowService : ILeadWorkflowService
         });
 
         await _context.SaveChangesAsync();
+
+        if (acquisition.OwnerId != userId && acquisition.AgencyId.HasValue)
+        {
+            await _notificationService.CreateAsync(
+                userId:     acquisition.OwnerId,
+                agencyId:   acquisition.AgencyId.Value,
+                type:       "StageChanged",
+                title:      "Lead moved to new stage",
+                message:    $"{acquisition.FirstName} {acquisition.LastName} moved to \"{newStage.StageName}\"",
+                entityType: "Lead",
+                entityId:   acquisition.AcquisitionId
+            );
+        }
+
         return ApiResponse.Ok("Stage updated.");
     }
 
@@ -286,6 +303,20 @@ public class LeadWorkflowService : ILeadWorkflowService
         });
 
         await _context.SaveChangesAsync();
+
+        if (dto.AssignedToUserId != 0 && dto.AssignedToUserId != userId && acquisition.AgencyId.HasValue)
+        {
+            var leadName = $"{acquisition.FirstName} {acquisition.LastName}".Trim();
+            await _notificationService.CreateAsync(
+                userId:     dto.AssignedToUserId,
+                agencyId:   acquisition.AgencyId.Value,
+                type:       "TaskAssigned",
+                title:      "New task assigned to you",
+                message:    $"\"{task.Title}\" for lead {leadName}",
+                entityType: "Task",
+                entityId:   task.TaskId
+            );
+        }
 
         var created = await _context.LeadTasks
             .Include(t => t.AssignedTo)

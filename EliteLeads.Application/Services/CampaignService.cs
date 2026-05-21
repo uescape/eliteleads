@@ -11,11 +11,14 @@ public class CampaignService : ICampaignService
 {
     private readonly EliteLeadsDbContext _context;
     private readonly IPlanEnforcementService _enforcement;
+    private readonly INotificationService _notificationService;
 
-    public CampaignService(EliteLeadsDbContext context, IPlanEnforcementService enforcement)
+    public CampaignService(EliteLeadsDbContext context, IPlanEnforcementService enforcement,
+        INotificationService notificationService)
     {
         _context = context;
         _enforcement = enforcement;
+        _notificationService = notificationService;
     }
 
     public async Task<ApiResponse<PagedResultDto<CampaignResponseDto>>> GetCampaignsAsync(
@@ -164,6 +167,20 @@ public class CampaignService : ICampaignService
         acquisition.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
+
+        if (campaign.CreatedBy != userId)
+        {
+            await _notificationService.CreateAsync(
+                userId:     campaign.CreatedBy,
+                agencyId:   campaign.AgencyId,
+                type:       "CampaignUpdated",
+                title:      "Lead added to your campaign",
+                message:    $"A lead was added to \"{campaign.Name}\"",
+                entityType: "Campaign",
+                entityId:   campaign.CampaignId
+            );
+        }
+
         return ApiResponse.Ok("Lead added to campaign.");
     }
 
