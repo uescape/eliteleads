@@ -20,6 +20,7 @@ public static class SeedData
         await SeedFieldMaskingConfigAsync(context);
         await SeedMenusAsync(context);
         await EnsureAgencyDashboardMenuAsync(context, roleManager);
+        await EnsureLeadInboxMenuAsync(context);
 
         var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
 
@@ -670,6 +671,25 @@ public static class SeedData
         }
 
         // Single save — menu + role assignments in one atomic operation
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureLeadInboxMenuAsync(EliteLeadsDbContext context)
+    {
+        if (await context.Menus.AnyAsync(m => m.MenuPath == "/leads/inbox"))
+            return;
+
+        var parent = await context.Menus.FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
+        if (parent == null) return;
+
+        context.Menus.Add(new Menu
+        {
+            MenuName     = "Lead Inbox",
+            MenuPath     = "/leads/inbox",
+            ParentMenuId = parent.MenuId,
+            DisplayOrder = 0,
+            Icon         = "pi pi-inbox"
+        });
         await context.SaveChangesAsync();
     }
 }
