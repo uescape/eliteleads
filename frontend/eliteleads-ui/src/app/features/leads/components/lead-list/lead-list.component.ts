@@ -14,7 +14,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { FileUploadModule } from 'primeng/fileupload';
 import { CheckboxModule } from 'primeng/checkbox';
-import { Subject, switchMap, takeUntil } from 'rxjs';
+import { Subject, switchMap, takeUntil, catchError, EMPTY } from 'rxjs';
 import { LeadService } from '../../../../core/services/lead.service';
 import { LookupService } from '../../../../core/services/lookup.service';
 import { Lead, CreateLeadRequest, ImportResult } from '../../../../core/models/lead.model';
@@ -123,7 +123,13 @@ export class LeadListComponent implements OnInit, OnDestroy {
             pageSize:   this.rows,
             sortDesc:   true,
           };
-          return this.leadService.search(params);
+          return this.leadService.search(params).pipe(
+            catchError(() => {
+              this.loading = false;
+              this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
+              return EMPTY;
+            })
+          );
         }),
         takeUntil(this.destroy$)
       )
@@ -133,14 +139,11 @@ export class LeadListComponent implements OnInit, OnDestroy {
           this.filteredLeads = this.leads;
           this.totalRecords = res.data?.totalCount || 0;
           this.loading = false;
-        },
-        error: () => {
-          this.loading = false;
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
         }
       });
 
     this.loadSources();
+    this.loadLeads(); // Trigger initial load — don't depend solely on onLazyLoad
   }
 
   ngOnDestroy(): void {
