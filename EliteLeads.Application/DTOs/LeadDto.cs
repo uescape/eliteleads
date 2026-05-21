@@ -218,3 +218,9 @@ public class UpdateNotesDto
 {
     public string? Notes { get; set; }
 }
+
+public class BulkAssignDto
+{
+    public List<long> LeadIds { get; set; } = new();
+    public long OwnerId { get; set; }
+}

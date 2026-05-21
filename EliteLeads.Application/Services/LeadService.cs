@@ -11,10 +11,12 @@ namespace EliteLeads.Application.Services;
 public class LeadService : ILeadService
 {
     private readonly EliteLeadsDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public LeadService(EliteLeadsDbContext context)
+    public LeadService(EliteLeadsDbContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     public async Task<ApiResponse<PagedResultDto<LeadResponseDto>>> SearchLeadsAsync(LeadSearchDto search)
@@ -247,7 +249,62 @@ public class LeadService : ILeadService
         lead.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
+        try
+        {
+            await _notificationService.CreateAsync(
+                userId:     ownerId,
+                agencyId:   lead.AgencyId ?? 0,
+                type:       "LeadAssigned",
+                title:      "A lead has been assigned to you",
+                message:    $"{lead.FirstName} {lead.LastName} is now in your queue",
+                entityType: "Lead",
+                entityId:   leadId);
+        }
+        catch { }
+
         return ApiResponse.Ok("Lead assigned successfully.");
+    }
+
+    public async Task<ApiResponse<int>> BulkAssignAsync(BulkAssignDto dto, long requestingUserId)
+    {
+        if (dto.LeadIds == null || dto.LeadIds.Count == 0)
+            return ApiResponse<int>.Fail("No leads specified.");
+
+        // Bulk update via ExecuteUpdateAsync — no entity materialisation
+        var count = await _context.Leads
+            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(l => l.OwnerId, dto.OwnerId)
+                .SetProperty(l => l.ModifiedBy, requestingUserId)
+                .SetProperty(l => l.UpdatedAt, DateTime.UtcNow));
+
+        if (count == 0)
+            return ApiResponse<int>.Fail("No matching leads found.");
+
+        // Fire notifications (non-fatal)
+        var leads = await _context.Leads
+            .Where(l => dto.LeadIds.Contains(l.LeadId))
+            .Select(l => new { l.LeadId, l.FirstName, l.LastName, l.AgencyId })
+            .AsNoTracking()
+            .ToListAsync();
+
+        foreach (var lead in leads)
+        {
+            try
+            {
+                await _notificationService.CreateAsync(
+                    userId:     dto.OwnerId,
+                    agencyId:   lead.AgencyId ?? 0,
+                    type:       "LeadAssigned",
+                    title:      "A lead has been assigned to you",
+                    message:    $"{lead.FirstName} {lead.LastName} is now in your queue",
+                    entityType: "Lead",
+                    entityId:   lead.LeadId);
+            }
+            catch { }
+        }
+
+        return ApiResponse<int>.Ok(count, $"{count} lead(s) assigned successfully.");
     }
 
     public async Task<byte[]> GenerateImportTemplate()
