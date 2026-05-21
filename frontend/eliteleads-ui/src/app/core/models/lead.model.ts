@@ -13,7 +13,7 @@ export interface Lead {
   statusName?: string;
   sourceId?: number;
   sourceName?: string;
-  ownerId: number;
+  ownerId?: number;
   ownerName?: string;
   createdAt?: string;
   updatedAt?: string;
