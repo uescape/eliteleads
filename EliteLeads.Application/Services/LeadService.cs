@@ -270,6 +270,8 @@ public class LeadService : ILeadService
         if (dto.LeadIds == null || dto.LeadIds.Count == 0)
             return ApiResponse<int>.Fail("No leads specified.");
 
+        // OwnerId existence is expected to be validated by the caller (controller) before reaching this method
+
         // Bulk update via ExecuteUpdateAsync — no entity materialisation
         var count = await _context.Leads
             .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
@@ -283,7 +285,7 @@ public class LeadService : ILeadService
 
         // Fire notifications (non-fatal)
         var leads = await _context.Leads
-            .Where(l => dto.LeadIds.Contains(l.LeadId))
+            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
             .Select(l => new { l.LeadId, l.FirstName, l.LastName, l.AgencyId })
             .AsNoTracking()
             .ToListAsync();
