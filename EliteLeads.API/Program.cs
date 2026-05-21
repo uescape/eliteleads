@@ -179,6 +179,7 @@ builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
 builder.Services.AddScoped<ISourceDetectionService, SourceDetectionService>();
 builder.Services.AddScoped<ILeadTaggingService, LeadTaggingService>();
 builder.Services.AddScoped<ILeadTagService, LeadTagService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
