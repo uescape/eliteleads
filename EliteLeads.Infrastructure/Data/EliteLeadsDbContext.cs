@@ -63,6 +63,8 @@ namespace EliteLeads.Infrastructure.Data
         public virtual DbSet<LeadTag> LeadTags { get; set; }
         public virtual DbSet<LeadAcquisitionTag> LeadAcquisitionTags { get; set; }
 
+        public virtual DbSet<Notification> Notifications { get; set; }
+
         public virtual DbSet<ApiKey> ApiKeys { get; set; }
 
         public virtual DbSet<ApiKeyAudit> ApiKeyAudits { get; set; }
@@ -1097,6 +1099,18 @@ namespace EliteLeads.Infrastructure.Data
             {
                 entity.HasKey(e => e.MappingId);
                 entity.ToTable("SourceMappings");
+            });
+
+            // ── Notification ──────────────────────────────────────────────────
+            builder.Entity<Notification>(e =>
+            {
+                e.HasKey(n => n.NotificationId);
+                e.HasIndex(n => new { n.UserId, n.IsRead });
+                e.HasIndex(n => n.CreatedAt);
+                e.HasOne(n => n.User)
+                 .WithMany()
+                 .HasForeignKey(n => n.UserId)
+                 .OnDelete(DeleteBehavior.Cascade);
             });
 
             // ── Lead: performance indexes ─────────────────────────────────────
