@@ -349,7 +349,7 @@ public class LeadService : ILeadService
                     ReferredBy = row.Cell(24).GetValue<string>(),
                     CompanyId = company.CompanyId,
                     StatusId = 1,
-                    OwnerId = currentUserId,
+                    OwnerId = null,
                     AgencyId = agencyId,
                     CreatedBy = currentUserId,
                     CreatedAt = DateTime.UtcNow,
