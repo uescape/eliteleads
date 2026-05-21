@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using EliteLeads.API.BackgroundServices;
+using EliteLeads.API.BackgroundServices.Jobs;
 using Hangfire;
 using Hangfire.SqlServer;
 using EliteLeads.API.Middleware;
@@ -181,6 +182,9 @@ builder.Services.AddScoped<ILeadTaggingService, LeadTaggingService>();
 builder.Services.AddScoped<ILeadTagService, LeadTagService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
+// ── Hangfire Jobs ─────────────────────────────────────────────────────────
+builder.Services.AddTransient<NotificationCleanupJob>();
+
 // ── Controllers & Swagger ─────────────────────────────────────────────────
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -267,6 +271,11 @@ RecurringJob.AddOrUpdate<IWebhookEventService>(
     "process-pending-webhooks",
     svc => svc.ProcessPendingEventsAsync(50),
     "*/30 * * * * *");   // every 30 seconds (second-precision Cron)
+
+RecurringJob.AddOrUpdate<NotificationCleanupJob>(
+    "notification-cleanup",
+    job => job.RunAsync(),
+    Cron.Daily);
 
 // Note: Individual import jobs are enqueued on demand via IBackgroundJobService.EnqueueImport.
 // No recurring scan needed — Hangfire processes the queue automatically.
