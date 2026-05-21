@@ -99,6 +99,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPost("bulk-assign")]
+    [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> BulkAssign([FromBody] BulkAssignDto dto)
     {
         var userId = GetCurrentUserId();
