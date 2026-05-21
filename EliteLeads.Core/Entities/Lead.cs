@@ -23,7 +23,7 @@ public partial class Lead
 
     public long? SourceId { get; set; }
 
-    public long OwnerId { get; set; }
+    public long? OwnerId { get; set; }
 
     public string? Notes { get; set; }
 
@@ -86,7 +86,7 @@ public partial class Lead
 
     public virtual ApplicationUser? ModifiedByNavigation { get; set; }
 
-    public virtual ApplicationUser Owner { get; set; } = null!;
+    public virtual ApplicationUser? Owner { get; set; }
 
     public virtual Lookup? Source { get; set; }
 

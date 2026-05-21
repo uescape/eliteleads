@@ -19,7 +19,7 @@ public class LeadResponseDto
     public string? StatusName { get; set; }
     public long? SourceId { get; set; }
     public string? SourceName { get; set; }
-    public long OwnerId { get; set; }
+    public long? OwnerId { get; set; }
     public string? OwnerName { get; set; }
 
     public string? MobilePhone { get; set; }

@@ -1035,7 +1035,7 @@ namespace EliteLeads.API.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
-                    b.Property<long>("OwnerId")
+                    b.Property<long?>("OwnerId")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Phone")
@@ -2853,7 +2853,6 @@ namespace EliteLeads.API.Migrations
                     b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "Owner")
                         .WithMany("LeadOwners")
                         .HasForeignKey("OwnerId")
-                        .IsRequired()
                         .HasConstraintName("FkLeadsUsersOwner");
 
                     b.HasOne("EliteLeads.Domain.Entities.Lookup", "Source")
