@@ -183,6 +183,7 @@
           [pTooltip]="themeService.activeMode() === 'dark' ? 'Switch to Light' : 'Switch to Dark'"
           tooltipPosition="bottom"
         />
+        <app-notification-bell />
         <button class="profile-trigger-btn" (click)="profileMenu.toggle($event)">
           <span class="profile-avatar">{{ getUserInitials() }}</span>
           @if (!isMobile && currentUser) {
