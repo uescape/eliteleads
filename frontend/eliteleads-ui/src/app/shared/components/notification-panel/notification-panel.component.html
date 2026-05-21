@@ -8,7 +8,7 @@
   <ng-template #header>
     <div class="np-header">
       <span class="font-semibold text-lg">Notifications</span>
-      @if (notifications.some(n => !n.isRead)) {
+      @if (hasUnread) {
         <p-button label="Mark all read" severity="secondary" [text]="true" size="small" (onClick)="markAllRead()" />
       }
     </div>

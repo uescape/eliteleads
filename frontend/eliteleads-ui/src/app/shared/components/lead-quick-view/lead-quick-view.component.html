@@ -52,7 +52,7 @@
         </div>
         <div class="qv-row">
           <i class="pi pi-map-marker qv-icon"></i>
-          <span>{{ [lead.city, lead.country].filter(Boolean).join(', ') || '—' }}</span>
+          <span>{{ getLocation(lead) }}</span>
         </div>
         @if (lead.linkedInUrl) {
           <div class="qv-row">

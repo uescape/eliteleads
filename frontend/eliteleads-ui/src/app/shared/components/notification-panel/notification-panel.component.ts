@@ -58,6 +58,10 @@ export class NotificationPanelComponent implements OnChanges {
     });
   }
 
+  get hasUnread(): boolean {
+    return this.notifications.some(n => !n.isRead);
+  }
+
   markAllRead(): void {
     this.notifService.markAllAsRead().subscribe(() => {
       this.notifications.forEach(n => n.isRead = true);

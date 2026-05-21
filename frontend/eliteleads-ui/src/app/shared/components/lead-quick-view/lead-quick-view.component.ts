@@ -64,4 +64,8 @@ export class LeadQuickViewComponent implements OnChanges {
     if (rating === 'Cold') return 'info';
     return 'secondary';
   }
+
+  getLocation(lead: Lead): string {
+    return [lead.city, lead.country].filter(v => !!v).join(', ') || '—';
+  }
 }
