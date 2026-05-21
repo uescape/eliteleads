@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, interval, Subscription, switchMap, startWith } from 'rxjs';
+import { BehaviorSubject, interval, of, Subscription, switchMap, startWith } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { NotificationDto, NotificationPage } from '../models/notification.model';
 
@@ -18,10 +19,13 @@ export class NotificationService implements OnDestroy {
     if (this.pollSub) return;
     this.pollSub = interval(60_000).pipe(
       startWith(0),
-      switchMap(() => this.http.get<any>(`${this.apiUrl}/unread-count`))
+      switchMap(() =>
+        this.http.get<any>(`${this.apiUrl}/unread-count`).pipe(
+          catchError(() => of(null))
+        )
+      )
     ).subscribe({
-      next: (res) => this.unreadCount$.next(res.data ?? 0),
-      error: () => {}
+      next: (res) => { if (res) this.unreadCount$.next(res.data ?? 0); }
     });
   }
 

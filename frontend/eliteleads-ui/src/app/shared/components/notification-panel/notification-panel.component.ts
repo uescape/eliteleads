@@ -36,8 +36,9 @@ export class NotificationPanelComponent implements OnChanges {
     this.notifService.getNotifications(this.page, 20).subscribe({
       next: (res) => {
         const items = res.data?.items ?? [];
+        const total = res.data?.totalCount ?? 0;
         this.notifications = reset ? items : [...this.notifications, ...items];
-        this.hasMore = items.length === 20;
+        this.hasMore = (this.page * 20) < total;
         this.loading = false;
       },
       error: () => { this.loading = false; }

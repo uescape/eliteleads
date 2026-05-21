@@ -170,15 +170,19 @@ public class CampaignService : ICampaignService
 
         if (campaign.CreatedBy != userId)
         {
-            await _notificationService.CreateAsync(
-                userId:     campaign.CreatedBy,
-                agencyId:   campaign.AgencyId,
-                type:       "CampaignUpdated",
-                title:      "Lead added to your campaign",
-                message:    $"A lead was added to \"{campaign.Name}\"",
-                entityType: "Campaign",
-                entityId:   campaign.CampaignId
-            );
+            try
+            {
+                await _notificationService.CreateAsync(
+                    userId:     campaign.CreatedBy,
+                    agencyId:   campaign.AgencyId,
+                    type:       "CampaignUpdated",
+                    title:      "Lead added to your campaign",
+                    message:    $"A lead was added to \"{campaign.Name}\"",
+                    entityType: "Campaign",
+                    entityId:   campaign.CampaignId
+                );
+            }
+            catch { /* notification failure must not fail the business operation */ }
         }
 
         return ApiResponse.Ok("Lead added to campaign.");

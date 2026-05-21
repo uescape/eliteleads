@@ -147,15 +147,19 @@ public class LeadWorkflowService : ILeadWorkflowService
 
         if (acquisition.OwnerId != userId && acquisition.AgencyId.HasValue)
         {
-            await _notificationService.CreateAsync(
-                userId:     acquisition.OwnerId,
-                agencyId:   acquisition.AgencyId.Value,
-                type:       "StageChanged",
-                title:      "Lead moved to new stage",
-                message:    $"{acquisition.FirstName} {acquisition.LastName} moved to \"{newStage.StageName}\"",
-                entityType: "Lead",
-                entityId:   acquisition.AcquisitionId
-            );
+            try
+            {
+                await _notificationService.CreateAsync(
+                    userId:     acquisition.OwnerId,
+                    agencyId:   acquisition.AgencyId.Value,
+                    type:       "StageChanged",
+                    title:      "Lead moved to new stage",
+                    message:    $"{acquisition.FirstName} {acquisition.LastName} moved to \"{newStage.StageName}\"",
+                    entityType: "Lead",
+                    entityId:   acquisition.AcquisitionId
+                );
+            }
+            catch { /* notification failure must not fail the business operation */ }
         }
 
         return ApiResponse.Ok("Stage updated.");
@@ -307,15 +311,19 @@ public class LeadWorkflowService : ILeadWorkflowService
         if (dto.AssignedToUserId != 0 && dto.AssignedToUserId != userId && acquisition.AgencyId.HasValue)
         {
             var leadName = $"{acquisition.FirstName} {acquisition.LastName}".Trim();
-            await _notificationService.CreateAsync(
-                userId:     dto.AssignedToUserId,
-                agencyId:   acquisition.AgencyId.Value,
-                type:       "TaskAssigned",
-                title:      "New task assigned to you",
-                message:    $"\"{task.Title}\" for lead {leadName}",
-                entityType: "Task",
-                entityId:   task.TaskId
-            );
+            try
+            {
+                await _notificationService.CreateAsync(
+                    userId:     dto.AssignedToUserId,
+                    agencyId:   acquisition.AgencyId.Value,
+                    type:       "TaskAssigned",
+                    title:      "New task assigned to you",
+                    message:    $"\"{task.Title}\" for lead {leadName}",
+                    entityType: "Task",
+                    entityId:   task.TaskId
+                );
+            }
+            catch { /* notification failure must not fail the business operation */ }
         }
 
         var created = await _context.LeadTasks
