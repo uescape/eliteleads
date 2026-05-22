@@ -12,6 +12,7 @@ import {
   LeadStatus,
   LeadSource,
   ImportResult,
+  BulkAssignRequest,
 } from '../models/lead.model';
 
 @Injectable({ providedIn: 'root' })
@@ -31,6 +32,7 @@ export class LeadService {
     if (params.leadRating)       httpParams = httpParams.set('leadRating', params.leadRating);
     if (params.doNotCall != null) httpParams = httpParams.set('doNotCall', params.doNotCall.toString());
     if (params.doNotEmail != null) httpParams = httpParams.set('doNotEmail', params.doNotEmail.toString());
+    if (params.unassignedOnly) httpParams = httpParams.set('unassignedOnly', 'true');
     if (params.country)          httpParams = httpParams.set('country', params.country);
     if (params.industry)         httpParams = httpParams.set('industry', params.industry);
     if (params.minScore != null) httpParams = httpParams.set('minScore', params.minScore.toString());
@@ -66,6 +68,10 @@ export class LeadService {
       `${this.apiUrl}/${leadId}/assign/${ownerId}`,
       {},
     );
+  }
+
+  bulkAssign(dto: BulkAssignRequest): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.apiUrl}/bulk-assign`, dto);
   }
 
   downloadTemplate(): Observable<Blob> {

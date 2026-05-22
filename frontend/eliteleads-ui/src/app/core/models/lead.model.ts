@@ -95,10 +95,16 @@ export interface LeadSearchParams {
   maxScore?: number;
   doNotCall?: boolean;
   doNotEmail?: boolean;
+  unassignedOnly?: boolean;
   page?: number;
   pageSize?: number;
   sortBy?: string;
   sortDesc?: boolean;
+}
+
+export interface BulkAssignRequest {
+  leadIds: number[];
+  ownerId: number;
 }
 
 export interface PagedResult<T> {
