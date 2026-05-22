@@ -1,0 +1,114 @@
+<p-toast />
+
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Lead Inbox</span>
+        @if (totalRecords > 0) {
+          <p-badge [value]="totalRecords.toString()" severity="warn" />
+        }
+      </div>
+      @if (selectedLeads.length > 0) {
+        <div class="app-card-actions bulk-assign-bar">
+          <span class="bulk-label">{{ selectedLeads.length }} selected</span>
+          <p-select
+            [options]="ownerOptions"
+            [(ngModel)]="bulkOwnerId"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Assign to team member..."
+            [showClear]="true"
+            styleClass="bulk-owner-select"
+          />
+          <p-button
+            label="Assign"
+            icon="pi pi-user-plus"
+            [loading]="assigning"
+            [disabled]="!bulkOwnerId"
+            (onClick)="assignBulk()"
+          />
+        </div>
+      }
+    </div>
+
+    <div class="app-card-body--flush">
+      <p-table
+        [value]="leads"
+        [(selection)]="selectedLeads"
+        [lazy]="true"
+        [paginator]="true"
+        [rows]="rows"
+        [first]="first"
+        [totalRecords]="totalRecords"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onPageChange($event)"
+        dataKey="leadId"
+        styleClass="p-datatable-sm p-datatable-striped"
+      >
+        <ng-template #header>
+          <tr>
+            <th style="width: 3rem"><p-tableHeaderCheckbox /></th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Company</th>
+            <th>Source</th>
+            <th>Created</th>
+            <th style="width: 18rem">Assign To</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-lead>
+          <tr>
+            <td><p-tableCheckbox [value]="lead" /></td>
+            <td>
+              <a class="lead-name-link" (click)="openQuickView(lead.leadId)">
+                {{ lead.firstName }} {{ lead.lastName }}
+              </a>
+            </td>
+            <td>{{ lead.email || '—' }}</td>
+            <td>{{ lead.phone || '—' }}</td>
+            <td>{{ lead.companyName || '—' }}</td>
+            <td>{{ lead.sourceName || '—' }}</td>
+            <td>{{ lead.createdAt | date:'shortDate' }}</td>
+            <td>
+              <div class="row-assign">
+                <p-select
+                  [options]="ownerOptions"
+                  [(ngModel)]="assignToMap[lead.leadId]"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Pick owner..."
+                  [showClear]="true"
+                  styleClass="w-full"
+                />
+                <p-button
+                  icon="pi pi-check"
+                  severity="success"
+                  [text]="true"
+                  [rounded]="true"
+                  pTooltip="Assign this lead"
+                  [disabled]="!assignToMap[lead.leadId]"
+                  (onClick)="assignSingle(lead)"
+                />
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="8" class="text-center" style="padding: 2rem;">
+              <i class="pi pi-check-circle" style="font-size:2rem; color: var(--p-green-500)"></i>
+              <p style="margin-top:0.5rem; color: var(--p-text-muted-color)">All leads are assigned — inbox is empty.</p>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>
+
+<app-lead-quick-view [(visible)]="quickViewVisible" [leadId]="quickViewLeadId" />
