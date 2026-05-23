@@ -22,6 +22,7 @@ import { PanelModule } from 'primeng/panel';
 import { ChipModule } from 'primeng/chip';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { MessageService, ConfirmationService } from 'primeng/api';
+import { getAvatarGradient, getInitials } from '../../../../core/utils/avatar.util';
 import { WorkflowService } from '../../../../core/services/workflow.service';
 import { UserService } from '../../../../core/services/user.service';
 import { LeadTagService } from '../../../../core/services/lead-tag.service';
@@ -100,6 +101,10 @@ export class LeadDetailComponent implements OnInit, OnDestroy {
   savingDeal = false;
   dealForm: UpdateAcquiredLeadDto = {};
 
+  activeTab: number | string = 0;
+  getAvatarGradient = getAvatarGradient;
+  getInitials = getInitials;
+
   constructor(
     private route: ActivatedRoute,
     private location: Location,
@@ -115,6 +120,7 @@ export class LeadDetailComponent implements OnInit, OnDestroy {
     this.loadLead();
     this.loadStages();
     this.loadUsers();
+    this.loadActivities();
   }
 
   ngOnDestroy(): void {
@@ -377,6 +383,45 @@ export class LeadDetailComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update tags' });
+      }
+    });
+  }
+
+  switchToActivityTab(): void {
+    this.activeTab = 2;
+    if (!this.activitiesLoaded && !this.loadingActivities) {
+      this.loadActivities();
+    }
+  }
+
+  editLead(): void {
+    this.activeTab = 1;
+  }
+
+  openReassignDialog(): void {
+    this.activeTab = 1;
+  }
+
+  confirmArchive(): void {
+    this.confirmationService.confirm({
+      message: `Archive ${this.lead?.firstName} ${this.lead?.lastName}? This will move them to the Lost stage.`,
+      header: 'Confirm Archive',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Archive',
+      rejectLabel: 'Cancel',
+      accept: () => {
+        const lostStage = this.stages.find(s => s.isLost);
+        if (!lostStage || !this.lead) return;
+        this.workflowService.moveToStage(this.acquisitionId, lostStage.stageId)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: (res) => {
+              if (res.success) {
+                this.messageService.add({ severity: 'info', summary: 'Archived', detail: 'Lead moved to Lost stage' });
+                this.goBack();
+              }
+            }
+          });
       }
     });
   }
