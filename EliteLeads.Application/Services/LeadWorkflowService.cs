@@ -196,8 +196,10 @@ public class LeadWorkflowService : ILeadWorkflowService
         await _context.SaveChangesAsync();
 
         var updated = await _context.LeadAcquisitions
+            .Include(a => a.Lead)
             .Include(a => a.Owner)
             .Include(a => a.PipelineStage)
+            .Include(a => a.Source)
             .Include(a => a.Tags).ThenInclude(t => t.Tag)
             .AsNoTracking()
             .FirstAsync(a => a.AcquisitionId == acquisitionId);
