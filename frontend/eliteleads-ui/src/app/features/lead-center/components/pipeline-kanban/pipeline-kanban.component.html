@@ -33,7 +33,8 @@
 
             @if (collapsed[i]) {
               <!-- Collapsed column -->
-              <div class="kanban-column kanban-column--collapsed" (click)="toggleCollapse(i)">
+              <div class="kanban-column kanban-column--collapsed" (click)="toggleCollapse(i)"
+                   tabindex="0" (keydown.enter)="toggleCollapse(i)" role="button" [attr.aria-label]="'Expand ' + col.stageName">
                 <div class="collapsed-bar" [style.background]="col.color"></div>
                 <div class="collapsed-content">
                   <span class="collapsed-label">{{ col.stageName }}</span>
@@ -89,14 +90,18 @@
                             }
                           </div>
                           <div class="card-hover-actions">
-                            <a [href]="'tel:' + lead.phone" class="hover-btn" title="Call"
-                               (click)="$event.stopPropagation()">
-                              <i class="pi pi-phone"></i>
-                            </a>
-                            <a [href]="'mailto:' + lead.email" class="hover-btn" title="Email"
-                               (click)="$event.stopPropagation()">
-                              <i class="pi pi-envelope"></i>
-                            </a>
+                            @if (lead.phone) {
+                              <a [href]="'tel:' + lead.phone" class="hover-btn" title="Call"
+                                 (click)="$event.stopPropagation()">
+                                <i class="pi pi-phone"></i>
+                              </a>
+                            }
+                            @if (lead.email) {
+                              <a [href]="'mailto:' + lead.email" class="hover-btn" title="Email"
+                                 (click)="$event.stopPropagation()">
+                                <i class="pi pi-envelope"></i>
+                              </a>
+                            }
                             <button class="hover-btn" title="Open Lead"
                                     (click)="openLead(lead); $event.stopPropagation()">
                               <i class="pi pi-arrow-up-right"></i>
