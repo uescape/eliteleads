@@ -2,60 +2,156 @@
 
 <div class="page-wrapper">
   <div class="app-card">
-    <div class="app-card-header">
-      <div class="app-card-title">
-        <span class="title">Pipeline</span>
+
+    <!-- Board header -->
+    <div class="app-card-header board-header">
+      <div>
+        <div class="app-card-title"><span class="title">Pipeline</span></div>
+        @if (!loading) {
+          <div class="board-meta">
+            {{ columns.length }} stages &middot; {{ totalLeads }} leads &middot;
+            {{ totalValue | currency:'USD':'symbol':'1.0-0' }} total
+          </div>
+        }
+      </div>
+      <div class="app-card-actions">
+        <p-button label="Add Lead" icon="pi pi-plus" [routerLink]="['/leads/inbox']" />
       </div>
     </div>
+
     <div class="app-card-body--flush">
 
       @if (loading) {
         <div class="kanban-loading">
           @for (i of [1, 2, 3, 4]; track i) {
-            <p-skeleton width="260px" height="400px" borderRadius="12px" />
+            <p-skeleton width="295px" height="400px" borderRadius="12px" />
           }
         </div>
       } @else {
         <div class="kanban-board" cdkDropListGroup>
-          @for (col of columns; track (col.stageId ?? -1); let i = $index) {
-            <div class="kanban-column">
-              <div class="column-header" [style.borderTopColor]="col.color">
-                <span class="column-name">{{ col.stageName }}</span>
-                <span class="column-count">{{ col.leads.length }}</span>
-              </div>
+          @for (col of columns; track col.stageId ?? -1; let i = $index) {
 
-              <div
-                class="column-drop-zone"
-                [id]="'column-' + i"
-                cdkDropList
-                [cdkDropListData]="col.leads"
-                [cdkDropListConnectedTo]="connectedLists"
-                [cdkDropListDisabled]="moving"
-                (cdkDropListDropped)="onDrop($event, col)"
-              >
-                @for (lead of col.leads; track lead.acquisitionId) {
-                  <div class="lead-card" cdkDrag (click)="openLead(lead)">
-                    <div class="card-drag-handle" cdkDragHandle>
-                      <i class="pi pi-bars"></i>
-                    </div>
-                    <div class="card-body">
-                      <div class="card-name">{{ lead.firstName }} {{ lead.lastName }}</div>
-                      @if (lead.title) {
-                        <div class="card-title">{{ lead.title }}</div>
-                      }
-                      <div class="card-meta">
-                        <span class="card-owner">{{ lead.ownerName }}</span>
-                        <span class="card-date">{{ lead.acquiredAt | date:'shortDate' }}</span>
+            @if (collapsed[i]) {
+              <!-- Collapsed column -->
+              <div class="kanban-column kanban-column--collapsed" (click)="toggleCollapse(i)">
+                <div class="collapsed-bar" [style.background]="col.color"></div>
+                <div class="collapsed-content">
+                  <span class="collapsed-label">{{ col.stageName }}</span>
+                  <span class="collapsed-count">{{ col.leads.length }}</span>
+                </div>
+              </div>
+            } @else {
+              <!-- Expanded column -->
+              <div class="kanban-column" [style.borderTopColor]="col.color">
+
+                <!-- Column header -->
+                <div class="column-header">
+                  <div class="column-header-left">
+                    <span class="column-name">{{ col.stageName }}</span>
+                    <span class="column-count">{{ col.leads.length }}</span>
+                  </div>
+                  <div class="column-header-right">
+                    <span class="column-value">{{ getTotalValue(col) | currency:'USD':'symbol':'1.0-0' }}</span>
+                    <button class="collapse-btn" (click)="toggleCollapse(i); $event.stopPropagation()" title="Collapse">−</button>
+                  </div>
+                </div>
+
+                <!-- Progress bar -->
+                <div class="column-progress">
+                  <div class="progress-fill" [style.width.%]="getProgressPercent(col)" [style.background]="col.color"></div>
+                </div>
+
+                <!-- Drop zone -->
+                <div
+                  class="column-drop-zone"
+                  [id]="'column-' + i"
+                  cdkDropList
+                  [cdkDropListData]="col.leads"
+                  [cdkDropListConnectedTo]="connectedLists"
+                  [cdkDropListDisabled]="moving"
+                  (cdkDropListDropped)="onDrop($event, col)"
+                >
+                  @for (lead of col.leads; track lead.acquisitionId) {
+                    <div class="lead-card" cdkDrag (click)="openLead(lead)">
+                      <div class="card-drag-handle" cdkDragHandle><i class="pi pi-bars"></i></div>
+                      <div class="card-body">
+
+                        <!-- Top row: avatar + name + hover actions -->
+                        <div class="card-top-row">
+                          <div class="card-avatar"
+                            [style.background]="getAvatarGradient((lead.firstName ?? '') + (lead.lastName ?? ''))">
+                            {{ getInitials(lead.firstName, lead.lastName) }}
+                          </div>
+                          <div class="card-name-block">
+                            <div class="card-name">{{ lead.firstName }} {{ lead.lastName }}</div>
+                            @if (lead.title) {
+                              <div class="card-subtitle">{{ lead.title }}</div>
+                            }
+                          </div>
+                          <div class="card-hover-actions">
+                            <a [href]="'tel:' + lead.phone" class="hover-btn" title="Call"
+                               (click)="$event.stopPropagation()">
+                              <i class="pi pi-phone"></i>
+                            </a>
+                            <a [href]="'mailto:' + lead.email" class="hover-btn" title="Email"
+                               (click)="$event.stopPropagation()">
+                              <i class="pi pi-envelope"></i>
+                            </a>
+                            <button class="hover-btn" title="Open Lead"
+                                    (click)="openLead(lead); $event.stopPropagation()">
+                              <i class="pi pi-arrow-up-right"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- Company row -->
+                        @if (lead.companyName) {
+                          <div class="card-company">
+                            <i class="pi pi-building"></i> {{ lead.companyName }}
+                          </div>
+                        }
+
+                        <!-- Score + rating row -->
+                        <div class="card-score-row">
+                          <div class="score-bar-mini">
+                            <div class="score-fill-mini" [style.width.%]="lead.leadScore ?? 0"></div>
+                          </div>
+                          <span class="score-num">{{ lead.leadScore ?? 0 }}</span>
+                          <span [class]="'chip chip-' + (lead.leadRating ?? 'Cold').toLowerCase()">
+                            {{ (lead.leadRating ?? 'Cold').toUpperCase() }}
+                          </span>
+                        </div>
+
+                        <!-- Footer divider + owner + date -->
+                        <div class="card-footer-divider"></div>
+                        <div class="card-footer">
+                          <div class="owner-pill">
+                            <div class="owner-avatar-xs"
+                              [style.background]="getAvatarGradient(lead.ownerName ?? '')">
+                              {{ (lead.ownerName ?? '?')[0].toUpperCase() }}
+                            </div>
+                            <span class="owner-name">{{ lead.ownerName || '—' }}</span>
+                          </div>
+                          <span class="card-date">{{ lead.acquiredAt | date:'MMM d' }}</span>
+                        </div>
+
                       </div>
                     </div>
-                  </div>
-                }
+                  }
 
-                @if (col.leads.length === 0) {
-                  <div class="empty-column">Drop leads here</div>
-                }
+                  @if (col.leads.length === 0) {
+                    <div class="empty-column">Drop leads here</div>
+                  }
+                </div>
+
+                <!-- Add lead button -->
+                <a class="add-lead-btn" [routerLink]="['/leads/inbox']">
+                  + Add lead to {{ col.stageName }}
+                </a>
+
               </div>
-            </div>
+            }
+
           }
         </div>
       }
