@@ -32,14 +32,18 @@ public class LeadWorkflowService : ILeadWorkflowService
 
         var query = user.AgencyId.HasValue
             ? _context.LeadAcquisitions
+                .Include(a => a.Lead)
                 .Include(a => a.Owner)
                 .Include(a => a.PipelineStage)
+                .Include(a => a.Source)
                 .Include(a => a.Tags).ThenInclude(t => t.Tag)
                 .Where(a => a.AgencyId == user.AgencyId && a.IsDeleted != true)
                 .AsNoTracking()
             : _context.LeadAcquisitions
+                .Include(a => a.Lead)
                 .Include(a => a.Owner)
                 .Include(a => a.PipelineStage)
+                .Include(a => a.Source)
                 .Include(a => a.Tags).ThenInclude(t => t.Tag)
                 .Where(a => a.OwnerId == userId && a.IsDeleted != true)
                 .AsNoTracking();
@@ -64,8 +68,10 @@ public class LeadWorkflowService : ILeadWorkflowService
         long acquisitionId, long userId)
     {
         var acquisition = await _context.LeadAcquisitions
+            .Include(a => a.Lead)
             .Include(a => a.Owner)
             .Include(a => a.PipelineStage)
+            .Include(a => a.Source)
             .Include(a => a.Tags).ThenInclude(t => t.Tag)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
@@ -499,6 +505,19 @@ public class LeadWorkflowService : ILeadWorkflowService
         LostReason = a.LostReason,
         LastContactedAt = a.LastContactedAt,
         NextFollowUpAt = a.NextFollowUpAt,
+        // Lead enrichment
+        LeadRating = a.Lead?.LeadRating,
+        LeadScore = a.Lead?.LeadScore,
+        CompanyName = a.Lead?.CompanyName,
+        SourceName = a.Source?.DisplayText,
+        MobilePhone = a.Lead?.MobilePhone,
+        LinkedInUrl = a.Lead?.LinkedInUrl,
+        City = a.Lead?.City,
+        State = a.Lead?.State,
+        Country = a.Lead?.Country,
+        Industry = a.Lead?.Industry,
+        Department = a.Lead?.Department,
+        Website = a.Lead?.Website,
         Tags = a.Tags.Select(t => new LeadTagDto
         {
             TagId = t.TagId,

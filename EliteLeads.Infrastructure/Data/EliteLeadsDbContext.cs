@@ -455,6 +455,12 @@ namespace EliteLeads.Infrastructure.Data
 
                 entity.HasIndex(e => new { e.AgencyId, e.ExpectedCloseDate }, "IX_LeadAcquisition_ExpectedCloseDate");
                 entity.HasIndex(e => new { e.AgencyId, e.NextFollowUpAt }, "IX_LeadAcquisition_NextFollowUpAt");
+
+                entity.HasOne(d => d.Lead)
+                    .WithMany()
+                    .HasForeignKey(d => d.LeadId)
+                    .IsRequired(false)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             builder.Entity<LeadAcquisitionHistory>(entity =>

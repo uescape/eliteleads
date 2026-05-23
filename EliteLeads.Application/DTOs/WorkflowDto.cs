@@ -28,6 +28,20 @@ public class AcquiredLeadResponseDto
     public DateTime? LastContactedAt { get; set; }
     public DateTime? NextFollowUpAt { get; set; }
     public List<LeadTagDto> Tags { get; set; } = new();
+
+    // Lead enrichment — populated from linked Lead record via LeadId
+    public string? LeadRating { get; set; }    // Cold | Warm | Hot
+    public int? LeadScore { get; set; }
+    public string? CompanyName { get; set; }
+    public string? SourceName { get; set; }
+    public string? MobilePhone { get; set; }
+    public string? LinkedInUrl { get; set; }
+    public string? City { get; set; }
+    public string? State { get; set; }
+    public string? Country { get; set; }
+    public string? Industry { get; set; }
+    public string? Department { get; set; }
+    public string? Website { get; set; }
 }
 
 public class PipelineStageResponseDto

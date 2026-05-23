@@ -10,6 +10,7 @@ namespace EliteLeads.Domain.Entities
         [Key]
         public long AcquisitionId { get; set; }
         public long? LeadId { get; set; }
+        public virtual Lead? Lead { get; set; }
 
         public string? FirstName { get; set; }
 
