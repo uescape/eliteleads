@@ -21,9 +21,9 @@ public class LeadsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> Search([FromQuery] LeadSearchDto search)
+    public async Task<IActionResult> Search([FromQuery] LeadSearchDto dto)
     {
-        var result = await _leadService.SearchLeadsAsync(search);
+        var result = await _leadService.SearchLeadsAsync(dto);
         if (result.Success && result.Data != null)
         {
             var userId = GetCurrentUserId();
@@ -108,9 +108,9 @@ public class LeadsController : ControllerBase
     }
 
     [HttpGet("export")]
-    public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto search)
+    public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto dto)
     {
-        var bytes = await _leadService.ExportLeadsToExcelAsync(search);
+        var bytes = await _leadService.ExportLeadsToExcelAsync(dto);
         return File(bytes,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"EliteLeads_Export_{DateTime.UtcNow:yyyyMMdd}.xlsx");
