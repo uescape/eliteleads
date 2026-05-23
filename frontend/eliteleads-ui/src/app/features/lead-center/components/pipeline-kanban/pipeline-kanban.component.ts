@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { CommonModule, CurrencyPipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { getAvatarGradient, getInitials } from '../../../../core/utils/avatar.util';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { CdkDragDrop, DragDropModule, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
@@ -33,6 +34,8 @@ export interface KanbanColumn {
     TagModule,
     ToastModule,
     ButtonModule,
+    RouterLink,
+    CurrencyPipe,
   ],
   providers: [MessageService],
   templateUrl: './pipeline-kanban.component.html',
@@ -43,6 +46,9 @@ export class PipelineKanbanComponent implements OnInit, OnDestroy {
   connectedLists: string[] = [];
   loading = true;
   moving = false;
+  collapsed: boolean[] = [];
+  getAvatarGradient = getAvatarGradient;
+  getInitials = getInitials;
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -125,6 +131,27 @@ export class PipelineKanbanComponent implements OnInit, OnDestroy {
       })),
     ];
     this.connectedLists = this.columns.map((_, i) => `column-${i}`);
+    this.collapsed = this.columns.map(() => false);
+  }
+
+  get totalLeads(): number {
+    return this.columns.reduce((s, c) => s + c.leads.length, 0);
+  }
+
+  get totalValue(): number {
+    return this.columns.reduce((s, c) => s + this.getTotalValue(c), 0);
+  }
+
+  getTotalValue(col: any): number {
+    return col.leads.reduce((s: number, l: any) => s + (l.estimatedValue ?? 0), 0);
+  }
+
+  getProgressPercent(col: any): number {
+    return Math.min(col.leads.length / 10, 1) * 100;
+  }
+
+  toggleCollapse(index: number): void {
+    this.collapsed[index] = !this.collapsed[index];
   }
 
   onDrop(event: CdkDragDrop<AcquiredLeadResponseDto[]>, targetColumn: KanbanColumn): void {
