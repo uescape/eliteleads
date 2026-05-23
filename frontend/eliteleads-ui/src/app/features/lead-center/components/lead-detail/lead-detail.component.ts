@@ -18,7 +18,6 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
-import { PanelModule } from 'primeng/panel';
 import { ChipModule } from 'primeng/chip';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { MessageService, ConfirmationService } from 'primeng/api';
@@ -57,7 +56,6 @@ import { User } from '../../../../core/models/user.model';
     ConfirmDialogModule,
     InputTextModule,
     TooltipModule,
-    PanelModule,
     ChipModule,
     MultiSelectModule,
   ],
