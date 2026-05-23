@@ -49,6 +49,7 @@ export class PipelineKanbanComponent implements OnInit, OnDestroy {
   collapsed: boolean[] = [];
   getAvatarGradient = getAvatarGradient;
   getInitials = getInitials;
+  private readonly COLUMN_CAPACITY = 10;
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -142,12 +143,12 @@ export class PipelineKanbanComponent implements OnInit, OnDestroy {
     return this.columns.reduce((s, c) => s + this.getTotalValue(c), 0);
   }
 
-  getTotalValue(col: any): number {
-    return col.leads.reduce((s: number, l: any) => s + (l.estimatedValue ?? 0), 0);
+  getTotalValue(col: KanbanColumn): number {
+    return col.leads.reduce((s: number, l: AcquiredLeadResponseDto) => s + (l.estimatedValue ?? 0), 0);
   }
 
-  getProgressPercent(col: any): number {
-    return Math.min(col.leads.length / 10, 1) * 100;
+  getProgressPercent(col: KanbanColumn): number {
+    return Math.min(col.leads.length / this.COLUMN_CAPACITY, 1) * 100;
   }
 
   toggleCollapse(index: number): void {
