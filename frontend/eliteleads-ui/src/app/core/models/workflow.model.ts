@@ -23,7 +23,19 @@ export interface AcquiredLeadResponseDto {
   lostReason?: string;
   lastContactedAt?: string;
   nextFollowUpAt?: string;
-  // Tags
+  // Lead enrichment
+  leadRating?: 'Cold' | 'Warm' | 'Hot';
+  leadScore?: number;
+  companyName?: string;
+  sourceName?: string;
+  mobilePhone?: string;
+  linkedInUrl?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  industry?: string;
+  department?: string;
+  website?: string;
   tags: import('./lead-tag.model').LeadTagModel[];
 }
 
