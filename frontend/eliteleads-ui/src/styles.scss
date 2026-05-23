@@ -100,7 +100,6 @@ body .p-component {
 
 // ── Page wrapper ──────────────────────────────────────────────────────────
 .page-wrapper {
-  max-width: 1400px;
   margin: 0 auto;
   padding: 1.5rem;
 
@@ -111,7 +110,6 @@ body .p-component {
 // ── App card shell ────────────────────────────────────────────────────────
 .app-card {
   border-radius: 12px;
-  background: var(--card-bg);
   border: 1px solid var(--el-content-border);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -128,7 +126,6 @@ body .p-component {
   padding: 1.125rem 1.5rem;
   border-bottom: 1px solid var(--el-content-border);
   flex-wrap: wrap;
-  background: var(--card-bg);
 }
 
 .app-card-title {
@@ -304,7 +301,6 @@ body .p-component {
 // ── Table ─────────────────────────────────────────────────────────────────
 .p-datatable {
   .p-datatable-header {
-    background: var(--card-bg);
     border-color: var(--el-content-border);
     padding: 1rem 1.25rem;
   }
@@ -322,7 +318,6 @@ body .p-component {
   }
 
   .p-datatable-tbody > tr {
-    background: var(--card-bg);
     color: var(--el-content-text);
     border-color: var(--el-content-border);
     transition: background 0.15s ease;
@@ -344,12 +339,10 @@ body .p-component {
   }
 
   .p-datatable-tfoot > tr > td {
-    background: var(--card-bg);
     border-color: var(--el-content-border);
   }
 
   .p-paginator {
-    background: var(--card-bg);
     border-color: var(--el-content-border);
     padding: 0.5rem 1rem;
   }
@@ -358,20 +351,17 @@ body .p-component {
 // ── Dialog ────────────────────────────────────────────────────────────────
 .p-dialog {
   .p-dialog-header {
-    background: var(--card-bg);
     border-bottom: 1px solid var(--el-content-border);
     padding: 1.125rem 1.5rem;
     color: var(--el-content-text);
   }
 
   .p-dialog-content {
-    background: var(--card-bg);
     color: var(--el-content-text);
     padding: 1.25rem 1.5rem;
   }
 
   .p-dialog-footer {
-    background: var(--card-bg);
     border-top: 1px solid var(--el-content-border);
     padding: 0.875rem 1.5rem;
   }
@@ -381,7 +371,6 @@ body .p-component {
 .p-select-overlay,
 .p-multiselect-overlay,
 .p-datepicker-panel {
-  background: var(--card-bg) !important;
   border: 1px solid var(--el-content-border) !important;
   box-shadow: var(--shadow-lg) !important;
   color: var(--el-content-text) !important;
@@ -389,7 +378,6 @@ body .p-component {
 
 .p-select-list-container,
 .p-multiselect-list-wrapper {
-  background: var(--card-bg);
 }
 
 .p-select-option,
@@ -469,9 +457,9 @@ body .p-component {
 
 // ── Confirm dialog ────────────────────────────────────────────────────────
 .p-confirmdialog {
-  .p-dialog-header { background: var(--card-bg); }
-  .p-dialog-content { background: var(--card-bg); color: var(--el-content-text); }
-  .p-dialog-footer { background: var(--card-bg); }
+  .p-dialog-header {  }
+  .p-dialog-content {  color: var(--el-content-text); }
+  .p-dialog-footer {  }
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────
@@ -514,4 +502,48 @@ body .p-component {
   font-size: 0.75rem;
   padding: 0.375rem 0.625rem;
   border-radius: 6px;
+}
+
+// ── Lead Center shared: chips + score bars + row avatars ──────────────────
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.chip-hot   { background: #fef3c7; color: #d97706; }
+.chip-warm  { background: #fce7f3; color: #be185d; }
+.chip-cold  { background: #eff6ff; color: #3b82f6; }
+.chip-stage { background: #eef2ff; color: #6366f1; }
+
+.score-bar-mini {
+  flex: 1;
+  height: 3px;
+  background: var(--surface-ground);
+  border-radius: 2px;
+  overflow: hidden;
+
+  .score-fill-mini {
+    height: 100%;
+    background: #6366f1;
+    border-radius: 2px;
+  }
+}
+
+.row-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
 }
