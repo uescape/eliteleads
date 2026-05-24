@@ -79,7 +79,7 @@
             <div class="owner-row-sidebar">
               <div class="owner-avatar-sm"
                 [style.background]="getAvatarGradient(lead.ownerName ?? '')">
-                {{ (lead.ownerName ?? '?')[0].toUpperCase() }}
+                {{ (lead.ownerName || '?')[0].toUpperCase() }}
               </div>
               <span class="stat-value">{{ lead.ownerName || '—' }}</span>
             </div>
@@ -164,7 +164,7 @@
                 <div class="info-field">
                   <div class="info-label">LinkedIn</div>
                   @if (lead.linkedInUrl) {
-                    <a [href]="lead.linkedInUrl" target="_blank" class="info-value info-value--link">
+                    <a [href]="lead.linkedInUrl" target="_blank" rel="noopener noreferrer" class="info-value info-value--link">
                       {{ lead.linkedInUrl }}
                     </a>
                   } @else {
@@ -203,7 +203,7 @@
                 <div class="info-field">
                   <div class="info-label">Website</div>
                   @if (lead.website) {
-                    <a [href]="lead.website" target="_blank" class="info-value info-value--link">{{ lead.website }}</a>
+                    <a [href]="lead.website" target="_blank" rel="noopener noreferrer" class="info-value info-value--link">{{ lead.website }}</a>
                   } @else {
                     <div class="info-value">—</div>
                   }
@@ -280,7 +280,7 @@
             <div class="info-section">
               <div class="info-section-title">Tags</div>
               <div class="tags-row mb-2">
-                @for (tag of lead.tags; track tag.tagId) {
+                @for (tag of (lead.tags ?? []); track tag.tagId) {
                   <p-chip [label]="tag.name"
                     [style]="{ 'background-color': tag.color || '#6366f1', 'color': '#fff' }" />
                 }
