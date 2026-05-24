@@ -79,7 +79,7 @@
                 </div>
                 <div class="lead-cell-info">
                   <a class="lead-name-link" (click)="openQuickView(lead.leadId)">
-                    {{ lead.firstName }} {{ lead.lastName }}
+                    {{ lead.firstName ?? '' }} {{ lead.lastName ?? '' }}
                   </a>
                   @if (lead.title) {
                     <div class="lead-job-title">{{ lead.title }}</div>
