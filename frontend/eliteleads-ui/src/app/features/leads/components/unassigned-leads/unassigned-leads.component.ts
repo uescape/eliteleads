@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { getAvatarGradient, getInitials } from '../../../../core/utils/avatar.util';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -45,6 +46,10 @@ export class UnassignedLeadsComponent implements OnInit, OnDestroy {
   // Quick-view
   quickViewLeadId: number | null = null;
   quickViewVisible = false;
+
+  // Avatar helpers
+  getAvatarGradient = getAvatarGradient;
+  getInitials = getInitials;
 
   private loadTrigger$ = new Subject<void>();
   private destroy$ = new Subject<void>();

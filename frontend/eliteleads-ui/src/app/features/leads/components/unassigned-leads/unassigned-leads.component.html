@@ -8,25 +8,34 @@
         @if (totalRecords > 0) {
           <p-badge [value]="totalRecords.toString()" severity="warn" />
         }
+        <span class="inbox-subtitle">Imported leads with no owner — assign to move them into the pipeline</span>
       </div>
+
+      <!-- Bulk assign bar (visible only when rows selected) -->
       @if (selectedLeads.length > 0) {
-        <div class="app-card-actions bulk-assign-bar">
-          <span class="bulk-label">{{ selectedLeads.length }} selected</span>
+        <div class="app-card-actions bulk-bar">
+          <span class="bulk-count">{{ selectedLeads.length }} selected</span>
           <p-select
             [options]="ownerOptions"
             [(ngModel)]="bulkOwnerId"
             optionLabel="label"
             optionValue="value"
-            placeholder="Assign to team member..."
+            placeholder="Assign to owner..."
             [showClear]="true"
-            styleClass="bulk-owner-select"
+            [style]="{ 'min-width': '180px' }"
           />
           <p-button
-            label="Assign"
+            label="Assign All"
             icon="pi pi-user-plus"
             [loading]="assigning"
             [disabled]="!bulkOwnerId"
             (onClick)="assignBulk()"
+          />
+          <p-button
+            label="Clear"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="selectedLeads = []; bulkOwnerId = null"
           />
         </div>
       }
@@ -50,12 +59,12 @@
         <ng-template #header>
           <tr>
             <th style="width: 3rem"><p-tableHeaderCheckbox /></th>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Phone</th>
+            <th>Lead</th>
             <th>Company</th>
+            <th style="width: 9rem">Score</th>
+            <th style="width: 6rem">Rating</th>
             <th>Source</th>
-            <th>Created</th>
+            <th style="width: 7rem">Added</th>
             <th style="width: 18rem">Assign To</th>
           </tr>
         </ng-template>
@@ -64,15 +73,36 @@
           <tr>
             <td><p-tableCheckbox [value]="lead" /></td>
             <td>
-              <a class="lead-name-link" (click)="openQuickView(lead.leadId)">
-                {{ lead.firstName }} {{ lead.lastName }}
-              </a>
+              <div class="lead-cell">
+                <div class="row-avatar" [style.background]="getAvatarGradient((lead.firstName ?? '') + (lead.lastName ?? ''))">
+                  {{ getInitials(lead.firstName, lead.lastName) }}
+                </div>
+                <div class="lead-cell-info">
+                  <a class="lead-name-link" (click)="openQuickView(lead.leadId)">
+                    {{ lead.firstName }} {{ lead.lastName }}
+                  </a>
+                  @if (lead.title) {
+                    <div class="lead-job-title">{{ lead.title }}</div>
+                  }
+                </div>
+              </div>
             </td>
-            <td>{{ lead.email || '—' }}</td>
-            <td>{{ lead.phone || '—' }}</td>
-            <td>{{ lead.companyName || '—' }}</td>
-            <td>{{ lead.sourceName || '—' }}</td>
-            <td>{{ lead.createdAt | date:'shortDate' }}</td>
+            <td class="cell-muted">{{ lead.companyName || '—' }}</td>
+            <td>
+              <div class="score-cell">
+                <div class="score-bar-mini" style="width: 48px">
+                  <div class="score-fill-mini" [style.width.%]="lead.leadScore ?? 0"></div>
+                </div>
+                <span class="score-cell-num">{{ lead.leadScore ?? 0 }}</span>
+              </div>
+            </td>
+            <td>
+              @if (lead.leadRating) {
+                <span [class]="'chip chip-' + lead.leadRating.toLowerCase()">{{ lead.leadRating.toUpperCase() }}</span>
+              } @else { — }
+            </td>
+            <td class="cell-muted">{{ lead.sourceName || '—' }}</td>
+            <td class="cell-muted">{{ lead.createdAt | date:'shortDate' }}</td>
             <td>
               <div class="row-assign">
                 <p-select
@@ -100,9 +130,12 @@
 
         <ng-template #emptymessage>
           <tr>
-            <td colspan="8" class="text-center" style="padding: 2rem;">
-              <i class="pi pi-check-circle" style="font-size:2rem; color: var(--p-green-500)"></i>
-              <p style="margin-top:0.5rem; color: var(--p-text-muted-color)">All leads are assigned — inbox is empty.</p>
+            <td colspan="8">
+              <div class="empty-state">
+                <i class="pi pi-check-circle empty-icon empty-icon--green"></i>
+                <div class="empty-heading">Inbox is clear</div>
+                <div class="empty-sub">All imported leads have been assigned to a team member.</div>
+              </div>
             </td>
           </tr>
         </ng-template>
