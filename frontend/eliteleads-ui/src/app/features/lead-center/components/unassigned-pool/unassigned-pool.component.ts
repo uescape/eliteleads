@@ -13,6 +13,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
 import { WorkflowService } from '../../../../core/services/workflow.service';
 import { AcquiredLeadResponseDto, PipelineStageResponseDto } from '../../../../core/models/workflow.model';
+import { getAvatarGradient, getInitials } from '../../../../core/utils/avatar.util';
 
 @Component({
   selector: 'app-unassigned-pool',
@@ -38,6 +39,9 @@ export class UnassignedPoolComponent implements OnInit, OnDestroy {
   selectedStages: { [acquisitionId: number]: number | null } = {};
   loading = true;
   private destroy$ = new Subject<void>();
+
+  getAvatarGradient = getAvatarGradient;
+  getInitials = getInitials;
 
   constructor(
     private workflowService: WorkflowService,

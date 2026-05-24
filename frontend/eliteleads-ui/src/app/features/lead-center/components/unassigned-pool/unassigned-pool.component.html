@@ -5,7 +5,10 @@
     <div class="app-card-header">
       <div class="app-card-title">
         <span class="title">Unassigned Pool</span>
-        <span class="subtitle">Acquired leads not yet placed in a pipeline stage</span>
+        @if (leads.length > 0) {
+          <span class="chip chip-stage pool-badge">{{ leads.length }} pending</span>
+        }
+        <span class="pool-subtitle">Leads acquired but not yet placed into a pipeline stage</span>
       </div>
     </div>
 
@@ -13,59 +16,89 @@
       @if (loading) {
         <p-skeleton width="100%" height="12rem" />
       } @else {
-        <div class="table-responsive">
-          <p-table [value]="leads" styleClass="p-datatable-sm p-datatable-striped">
-            <ng-template #header>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Owner</th>
-                <th>Acquired</th>
-                <th>Assign Stage</th>
-                <th>Actions</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-lead>
-              <tr>
-                <td>{{ lead.firstName }} {{ lead.lastName }}</td>
-                <td>{{ lead.email || '—' }}</td>
-                <td>{{ lead.ownerName || '—' }}</td>
-                <td>{{ lead.acquiredAt | date:'shortDate' }}</td>
-                <td>
-                  <div class="stage-assign-row">
-                    <p-select
-                      [(ngModel)]="selectedStages[lead.acquisitionId]"
-                      [options]="stageOptions"
-                      placeholder="Pick stage"
-                      styleClass="stage-select"
-                    />
-                    <p-button
-                      icon="pi pi-check"
-                      severity="success"
-                      size="small"
-                      [disabled]="!selectedStages[lead.acquisitionId]"
-                      (onClick)="assignStage(lead)"
-                    />
+        <p-table [value]="leads" styleClass="p-datatable-sm p-datatable-striped">
+          <ng-template #header>
+            <tr>
+              <th>Lead</th>
+              <th style="width: 12rem">Owner</th>
+              <th style="width: 9rem">Score</th>
+              <th style="width: 6rem">Rating</th>
+              <th style="width: 8rem">Acquired</th>
+              <th style="width: 20rem">Move to Stage</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-lead>
+            <tr>
+              <td>
+                <div class="lead-cell">
+                  <div class="row-avatar" [style.background]="getAvatarGradient((lead.firstName ?? '') + (lead.lastName ?? ''))">
+                    {{ getInitials(lead.firstName, lead.lastName) }}
                   </div>
-                </td>
-                <td>
-                  <p-button
-                    icon="pi pi-eye"
-                    [text]="true"
-                    severity="info"
-                    pTooltip="View Lead"
-                    (onClick)="viewLead(lead)"
+                  <div class="lead-cell-info">
+                    <a class="lead-name-link" (click)="viewLead(lead)">
+                      {{ lead.firstName ?? '' }} {{ lead.lastName ?? '' }}
+                    </a>
+                    <div class="lead-sub">
+                      {{ (lead.title && lead.companyName) ? (lead.title + ' · ' + lead.companyName) : (lead.title || lead.companyName || '—') }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="owner-cell">
+                  <div class="owner-dot" [style.background]="getAvatarGradient(lead.ownerName ?? '')">
+                    {{ (lead.ownerName || '?')[0].toUpperCase() }}
+                  </div>
+                  <span class="cell-muted">{{ lead.ownerName || '—' }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="score-cell">
+                  <div class="score-bar-mini" style="width: 48px">
+                    <div class="score-fill-mini" [style.width.%]="lead.leadScore ?? 0"></div>
+                  </div>
+                  <span class="score-cell-num">{{ lead.leadScore ?? 0 }}</span>
+                </div>
+              </td>
+              <td>
+                @if (lead.leadRating) {
+                  <span [class]="'chip chip-' + lead.leadRating.toLowerCase()">{{ lead.leadRating.toUpperCase() }}</span>
+                } @else { — }
+              </td>
+              <td class="cell-muted">{{ lead.acquiredAt | date:'shortDate' }}</td>
+              <td>
+                <div class="stage-assign-row">
+                  <p-select
+                    [(ngModel)]="selectedStages[lead.acquisitionId]"
+                    [options]="stageOptions"
+                    placeholder="Pick stage"
+                    [style]="{ 'min-width': '140px' }"
                   />
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template #emptymessage>
-              <tr>
-                <td colspan="6" class="text-center">No unassigned leads. All leads are placed in pipeline stages.</td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
+                  <p-button
+                    label="Move →"
+                    severity="primary"
+                    size="small"
+                    [disabled]="!selectedStages[lead.acquisitionId]"
+                    (onClick)="assignStage(lead)"
+                  />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="6">
+                <div class="empty-state">
+                  <i class="pi pi-send empty-icon empty-icon--indigo"></i>
+                  <div class="empty-heading">Pool is empty</div>
+                  <div class="empty-sub">All acquired leads have been placed into a pipeline stage.</div>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
       }
     </div>
   </div>

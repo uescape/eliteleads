@@ -7,3 +7,108 @@
     min-width: 160px;
   }
 }
+
+// ── Unassigned Pool redesign styles ────────────────────────────────────────
+
+.pool-badge {
+  margin-left: 0.4rem;
+}
+
+.pool-subtitle {
+  font-size: 0.78rem;
+  color: var(--text-color-secondary);
+  margin-left: 0.5rem;
+}
+
+.lead-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lead-cell-info {
+  min-width: 0;
+}
+
+.lead-sub {
+  font-size: 0.72rem;
+  color: var(--text-color-secondary);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.owner-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.owner-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.5rem;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.cell-muted {
+  font-size: 0.82rem;
+  color: var(--text-color-secondary);
+}
+
+.score-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.score-cell-num {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6366f1;
+  flex-shrink: 0;
+}
+
+.lead-name-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-color);
+  cursor: pointer;
+  transition: color 0.15s;
+
+  &:hover { color: #6366f1; }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.5rem 1rem;
+  gap: 0.5rem;
+}
+
+.empty-icon {
+  font-size: 2.5rem;
+  color: var(--text-color-secondary);
+
+  &--indigo { color: #6366f1; }
+}
+
+.empty-heading {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.empty-sub {
+  font-size: 0.82rem;
+  color: var(--text-color-secondary);
+}
