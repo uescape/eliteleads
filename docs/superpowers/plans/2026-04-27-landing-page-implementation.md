@@ -12,31 +12,32 @@
 
 ## File Map
 
-| File | Action |
-|---|---|
-| `src/app/layout/public-layout/public-layout.component.ts` | Create |
-| `src/app/layout/public-layout/public-layout.component.html` | Create |
-| `src/app/layout/public-layout/public-layout.component.scss` | Create |
-| `src/app/layout/public-layout/public-header/public-header.component.ts` | Create |
-| `src/app/layout/public-layout/public-header/public-header.component.html` | Create |
-| `src/app/layout/public-layout/public-header/public-header.component.scss` | Create |
-| `src/app/layout/public-layout/public-footer/public-footer.component.ts` | Create |
-| `src/app/layout/public-layout/public-footer/public-footer.component.html` | Create |
-| `src/app/layout/public-layout/public-footer/public-footer.component.scss` | Create |
-| `src/app/features/landing/landing.component.ts` | Rewrite |
-| `src/app/features/landing/landing.component.html` | Rewrite |
-| `src/app/features/landing/landing.component.scss` | Rewrite |
-| `src/app/features/pricing/pricing.component.ts` | Remove ThemeToggle |
-| `src/app/features/pricing/pricing.component.html` | Remove ThemeToggle tag |
-| `src/app/features/contact/contact.component.ts` | Remove ThemeToggle |
-| `src/app/features/contact/contact.component.html` | Remove ThemeToggle tag |
-| `src/app/app.routes.ts` | Nest public routes under PublicLayoutComponent |
+| File                                                                      | Action                                         |
+| ------------------------------------------------------------------------- | ---------------------------------------------- |
+| `src/app/layout/public-layout/public-layout.component.ts`                 | Create                                         |
+| `src/app/layout/public-layout/public-layout.component.html`               | Create                                         |
+| `src/app/layout/public-layout/public-layout.component.scss`               | Create                                         |
+| `src/app/layout/public-layout/public-header/public-header.component.ts`   | Create                                         |
+| `src/app/layout/public-layout/public-header/public-header.component.html` | Create                                         |
+| `src/app/layout/public-layout/public-header/public-header.component.scss` | Create                                         |
+| `src/app/layout/public-layout/public-footer/public-footer.component.ts`   | Create                                         |
+| `src/app/layout/public-layout/public-footer/public-footer.component.html` | Create                                         |
+| `src/app/layout/public-layout/public-footer/public-footer.component.scss` | Create                                         |
+| `src/app/features/landing/landing.component.ts`                           | Rewrite                                        |
+| `src/app/features/landing/landing.component.html`                         | Rewrite                                        |
+| `src/app/features/landing/landing.component.scss`                         | Rewrite                                        |
+| `src/app/features/pricing/pricing.component.ts`                           | Remove ThemeToggle                             |
+| `src/app/features/pricing/pricing.component.html`                         | Remove ThemeToggle tag                         |
+| `src/app/features/contact/contact.component.ts`                           | Remove ThemeToggle                             |
+| `src/app/features/contact/contact.component.html`                         | Remove ThemeToggle tag                         |
+| `src/app/app.routes.ts`                                                   | Nest public routes under PublicLayoutComponent |
 
 ---
 
 ## Task 1: Create PublicLayoutComponent shell
 
 **Files:**
+
 - Create: `src/app/layout/public-layout/public-layout.component.ts`
 - Create: `src/app/layout/public-layout/public-layout.component.html`
 - Create: `src/app/layout/public-layout/public-layout.component.scss`
@@ -44,18 +45,19 @@
 - [ ] **Step 1: Create the component TS**
 
 `src/app/layout/public-layout/public-layout.component.ts`:
+
 ```typescript
-import { Component } from '@angular/core';
-import { RouterModule } from '@angular/router';
-import { PublicHeaderComponent } from './public-header/public-header.component';
-import { PublicFooterComponent } from './public-footer/public-footer.component';
+import { Component } from "@angular/core";
+import { RouterModule } from "@angular/router";
+import { PublicHeaderComponent } from "./public-header/public-header.component";
+import { PublicFooterComponent } from "./public-footer/public-footer.component";
 
 @Component({
-  selector: 'app-public-layout',
+  selector: "app-public-layout",
   standalone: true,
   imports: [RouterModule, PublicHeaderComponent, PublicFooterComponent],
-  templateUrl: './public-layout.component.html',
-  styleUrl: './public-layout.component.scss'
+  templateUrl: "./public-layout.component.html",
+  styleUrl: "./public-layout.component.scss",
 })
 export class PublicLayoutComponent {}
 ```
@@ -63,6 +65,7 @@ export class PublicLayoutComponent {}
 - [ ] **Step 2: Create the template**
 
 `src/app/layout/public-layout/public-layout.component.html`:
+
 ```html
 <app-public-header></app-public-header>
 <main class="public-main">
@@ -74,6 +77,7 @@ export class PublicLayoutComponent {}
 - [ ] **Step 3: Create the styles**
 
 `src/app/layout/public-layout/public-layout.component.scss`:
+
 ```scss
 .public-main {
   min-height: calc(100vh - 64px - 280px);
@@ -81,6 +85,7 @@ export class PublicLayoutComponent {}
 ```
 
 - [ ] **Step 4: Commit**
+
 ```bash
 git add src/app/layout/public-layout/public-layout.component.*
 git commit -m "feat: add PublicLayoutComponent shell"
@@ -91,6 +96,7 @@ git commit -m "feat: add PublicLayoutComponent shell"
 ## Task 2: Create PublicHeaderComponent
 
 **Files:**
+
 - Create: `src/app/layout/public-layout/public-header/public-header.component.ts`
 - Create: `src/app/layout/public-layout/public-header/public-header.component.html`
 - Create: `src/app/layout/public-layout/public-header/public-header.component.scss`
@@ -98,21 +104,22 @@ git commit -m "feat: add PublicLayoutComponent shell"
 - [ ] **Step 1: Create the TS**
 
 `src/app/layout/public-layout/public-header/public-header.component.ts`:
+
 ```typescript
-import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { DrawerModule } from 'primeng/drawer';
-import { Subject, takeUntil } from 'rxjs';
-import { ThemeService } from '../../../core/services/theme.service';
+import { Component, HostListener, OnInit, OnDestroy } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { Router, RouterModule } from "@angular/router";
+import { ButtonModule } from "primeng/button";
+import { DrawerModule } from "primeng/drawer";
+import { Subject, takeUntil } from "rxjs";
+import { ThemeService } from "../../../core/services/theme.service";
 
 @Component({
-  selector: 'app-public-header',
+  selector: "app-public-header",
   standalone: true,
   imports: [CommonModule, RouterModule, ButtonModule, DrawerModule],
-  templateUrl: './public-header.component.html',
-  styleUrl: './public-header.component.scss'
+  templateUrl: "./public-header.component.html",
+  styleUrl: "./public-header.component.scss",
 })
 export class PublicHeaderComponent implements OnInit, OnDestroy {
   isScrolled = false;
@@ -120,11 +127,14 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
   isDarkMode = false;
   private destroy$ = new Subject<void>();
 
-  constructor(public themeService: ThemeService, private router: Router) {}
+  constructor(
+    public themeService: ThemeService,
+    private router: Router,
+  ) {}
 
   ngOnInit(): void {
-    this.themeService.theme$.pipe(takeUntil(this.destroy$)).subscribe(t => {
-      this.isDarkMode = t === 'dark';
+    this.themeService.theme$.pipe(takeUntil(this.destroy$)).subscribe((t) => {
+      this.isDarkMode = t === "dark";
     });
   }
 
@@ -133,7 +143,7 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  @HostListener('window:scroll')
+  @HostListener("window:scroll")
   onScroll(): void {
     this.isScrolled = window.scrollY > 20;
   }
@@ -148,14 +158,14 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
 
   navigateToAbout(): void {
     this.closeMobileMenu();
-    if (this.router.url === '/') {
-      const el = document.getElementById('about');
-      el?.scrollIntoView({ behavior: 'smooth' });
+    if (this.router.url === "/") {
+      const el = document.getElementById("about");
+      el?.scrollIntoView({ behavior: "smooth" });
     } else {
-      this.router.navigate(['/']).then(() => {
+      this.router.navigate(["/"]).then(() => {
         setTimeout(() => {
-          const el = document.getElementById('about');
-          el?.scrollIntoView({ behavior: 'smooth' });
+          const el = document.getElementById("about");
+          el?.scrollIntoView({ behavior: "smooth" });
         }, 300);
       });
     }
@@ -166,6 +176,7 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
 - [ ] **Step 2: Create the template**
 
 `src/app/layout/public-layout/public-header/public-header.component.html`:
+
 ```html
 <header class="public-header" [class.scrolled]="isScrolled">
   <div class="header-inner">
@@ -179,15 +190,31 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
 
     <!-- Desktop Nav -->
     <nav class="desktop-nav">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-link">Home</a>
-      <a routerLink="/pricing" routerLinkActive="active" class="nav-link">Pricing</a>
-      <a routerLink="/contact" routerLinkActive="active" class="nav-link">Contact</a>
-      <a class="nav-link" (click)="navigateToAbout()" style="cursor:pointer">About</a>
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{exact:true}"
+        class="nav-link"
+        >Home</a
+      >
+      <a routerLink="/pricing" routerLinkActive="active" class="nav-link"
+        >Pricing</a
+      >
+      <a routerLink="/contact" routerLinkActive="active" class="nav-link"
+        >Contact</a
+      >
+      <a class="nav-link" (click)="navigateToAbout()" style="cursor:pointer"
+        >About</a
+      >
     </nav>
 
     <!-- Actions -->
     <div class="header-actions">
-      <button class="theme-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'">
+      <button
+        class="theme-btn"
+        (click)="toggleTheme()"
+        [title]="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'"
+      >
         <i [class]="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"></i>
       </button>
       <a routerLink="/auth/login" class="btn-ghost">Login</a>
@@ -195,14 +222,22 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
     </div>
 
     <!-- Mobile Hamburger -->
-    <button class="hamburger" (click)="mobileMenuOpen = true" aria-label="Open menu">
+    <button
+      class="hamburger"
+      (click)="mobileMenuOpen = true"
+      aria-label="Open menu"
+    >
       <i class="pi pi-bars"></i>
     </button>
   </div>
 </header>
 
 <!-- Mobile Drawer -->
-<p-drawer [(visible)]="mobileMenuOpen" position="right" [style]="{width:'280px'}">
+<p-drawer
+  [(visible)]="mobileMenuOpen"
+  position="right"
+  [style]="{width:'280px'}"
+>
   <ng-template pTemplate="header">
     <span class="logo-text">EliteLeads</span>
   </ng-template>
@@ -210,18 +245,40 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
     <a routerLink="/" (click)="closeMobileMenu()" class="mobile-nav-link">
       <i class="pi pi-home"></i> Home
     </a>
-    <a routerLink="/pricing" (click)="closeMobileMenu()" class="mobile-nav-link">
+    <a
+      routerLink="/pricing"
+      (click)="closeMobileMenu()"
+      class="mobile-nav-link"
+    >
       <i class="pi pi-tag"></i> Pricing
     </a>
-    <a routerLink="/contact" (click)="closeMobileMenu()" class="mobile-nav-link">
+    <a
+      routerLink="/contact"
+      (click)="closeMobileMenu()"
+      class="mobile-nav-link"
+    >
       <i class="pi pi-envelope"></i> Contact
     </a>
-    <a (click)="navigateToAbout()" class="mobile-nav-link" style="cursor:pointer">
+    <a
+      (click)="navigateToAbout()"
+      class="mobile-nav-link"
+      style="cursor:pointer"
+    >
       <i class="pi pi-info-circle"></i> About
     </a>
     <div class="mobile-actions">
-      <a routerLink="/auth/login" (click)="closeMobileMenu()" class="btn-ghost w-full">Login</a>
-      <a routerLink="/auth/register" (click)="closeMobileMenu()" class="btn-primary w-full">Get Started</a>
+      <a
+        routerLink="/auth/login"
+        (click)="closeMobileMenu()"
+        class="btn-ghost w-full"
+        >Login</a
+      >
+      <a
+        routerLink="/auth/register"
+        (click)="closeMobileMenu()"
+        class="btn-primary w-full"
+        >Get Started</a
+      >
       <button class="theme-btn" (click)="toggleTheme()">
         <i [class]="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"></i>
         {{ isDarkMode ? 'Light Mode' : 'Dark Mode' }}
@@ -234,6 +291,7 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
 - [ ] **Step 3: Create the styles**
 
 `src/app/layout/public-layout/public-header/public-header.component.scss`:
+
 ```scss
 .public-header {
   position: sticky;
@@ -241,7 +299,10 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
   z-index: 1000;
   background: var(--bg-primary);
   border-bottom: 1px solid transparent;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background 0.3s ease;
 
   &.scrolled {
     border-bottom-color: var(--border-color);
@@ -270,7 +331,11 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
   .logo-icon {
     width: 36px;
     height: 36px;
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    background: linear-gradient(
+      135deg,
+      var(--primary-color),
+      var(--secondary-color)
+    );
     border-radius: 8px;
     display: flex;
     align-items: center;
@@ -308,9 +373,12 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
   font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
-  transition: color 0.2s, background 0.2s;
+  transition:
+    color 0.2s,
+    background 0.2s;
 
-  &:hover, &.active {
+  &:hover,
+  &.active {
     color: var(--primary-color);
     background: var(--bg-tertiary);
   }
@@ -345,7 +413,9 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
     color: var(--primary-color);
   }
 
-  i { font-size: 1rem; }
+  i {
+    font-size: 1rem;
+  }
 }
 
 .btn-ghost {
@@ -409,7 +479,9 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
     display: flex;
   }
 
-  i { font-size: 1.1rem; }
+  i {
+    font-size: 1.1rem;
+  }
 }
 
 .mobile-nav {
@@ -436,7 +508,9 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
     color: var(--primary-color);
   }
 
-  i { font-size: 1rem; }
+  i {
+    font-size: 1rem;
+  }
 }
 
 .mobile-actions {
@@ -455,10 +529,13 @@ export class PublicHeaderComponent implements OnInit, OnDestroy {
   }
 }
 
-.w-full { width: 100%; }
+.w-full {
+  width: 100%;
+}
 ```
 
 - [ ] **Step 4: Commit**
+
 ```bash
 git add src/app/layout/public-layout/public-header/
 git commit -m "feat: add PublicHeaderComponent with sticky nav, theme toggle, mobile drawer"
@@ -469,6 +546,7 @@ git commit -m "feat: add PublicHeaderComponent with sticky nav, theme toggle, mo
 ## Task 3: Create PublicFooterComponent
 
 **Files:**
+
 - Create: `src/app/layout/public-layout/public-footer/public-footer.component.ts`
 - Create: `src/app/layout/public-layout/public-footer/public-footer.component.html`
 - Create: `src/app/layout/public-layout/public-footer/public-footer.component.scss`
@@ -476,16 +554,17 @@ git commit -m "feat: add PublicHeaderComponent with sticky nav, theme toggle, mo
 - [ ] **Step 1: Create the TS**
 
 `src/app/layout/public-layout/public-footer/public-footer.component.ts`:
+
 ```typescript
-import { Component } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { Component } from "@angular/core";
+import { RouterModule } from "@angular/router";
 
 @Component({
-  selector: 'app-public-footer',
+  selector: "app-public-footer",
   standalone: true,
   imports: [RouterModule],
-  templateUrl: './public-footer.component.html',
-  styleUrl: './public-footer.component.scss'
+  templateUrl: "./public-footer.component.html",
+  styleUrl: "./public-footer.component.scss",
 })
 export class PublicFooterComponent {
   currentYear = new Date().getFullYear();
@@ -495,6 +574,7 @@ export class PublicFooterComponent {
 - [ ] **Step 2: Create the template**
 
 `src/app/layout/public-layout/public-footer/public-footer.component.html`:
+
 ```html
 <footer class="public-footer">
   <div class="footer-inner">
@@ -505,7 +585,9 @@ export class PublicFooterComponent {
           <span class="logo-icon"><i class="pi pi-bolt"></i></span>
           <span class="logo-text">EliteLeads</span>
         </div>
-        <p class="tagline">High-quality leads. Ready to convert. Built for agencies that close.</p>
+        <p class="tagline">
+          High-quality leads. Ready to convert. Built for agencies that close.
+        </p>
       </div>
 
       <!-- Product -->
@@ -543,6 +625,7 @@ export class PublicFooterComponent {
 - [ ] **Step 3: Create the styles**
 
 `src/app/layout/public-layout/public-footer/public-footer.component.scss`:
+
 ```scss
 .public-footer {
   background: var(--bg-secondary);
@@ -582,12 +665,19 @@ export class PublicFooterComponent {
     .logo-icon {
       width: 32px;
       height: 32px;
-      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      background: linear-gradient(
+        135deg,
+        var(--primary-color),
+        var(--secondary-color)
+      );
       border-radius: 7px;
       display: flex;
       align-items: center;
       justify-content: center;
-      i { color: #fff; font-size: 1rem; }
+      i {
+        color: #fff;
+        font-size: 1rem;
+      }
     }
 
     .logo-text {
@@ -647,6 +737,7 @@ export class PublicFooterComponent {
 ```
 
 - [ ] **Step 4: Commit**
+
 ```bash
 git add src/app/layout/public-layout/public-footer/
 git commit -m "feat: add PublicFooterComponent with 4-column grid"
@@ -657,6 +748,7 @@ git commit -m "feat: add PublicFooterComponent with 4-column grid"
 ## Task 4: Wire public routes under PublicLayoutComponent
 
 **Files:**
+
 - Modify: `src/app/app.routes.ts`
 
 - [ ] **Step 1: Update app.routes.ts**
@@ -664,111 +756,160 @@ git commit -m "feat: add PublicFooterComponent with 4-column grid"
 Replace the three standalone public routes at the top with a nested structure:
 
 ```typescript
-import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth.guard';
-import { superAdminGuard } from './core/guards/super-admin.guard';
-import { roleGuard } from './core/guards/role.guard';
-import { LayoutComponent } from './layout/layout.component';
-import { PublicLayoutComponent } from './layout/public-layout/public-layout.component';
+import { Routes } from "@angular/router";
+import { authGuard } from "./core/guards/auth.guard";
+import { superAdminGuard } from "./core/guards/super-admin.guard";
+import { roleGuard } from "./core/guards/role.guard";
+import { LayoutComponent } from "./layout/layout.component";
+import { PublicLayoutComponent } from "./layout/public-layout/public-layout.component";
 
 export const routes: Routes = [
   // Public site (header + footer shell)
   {
-    path: '',
+    path: "",
     component: PublicLayoutComponent,
     children: [
       {
-        path: '',
-        loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent),
-        pathMatch: 'full'
+        path: "",
+        loadComponent: () =>
+          import("./features/landing/landing.component").then(
+            (m) => m.LandingComponent,
+          ),
+        pathMatch: "full",
       },
       {
-        path: 'pricing',
-        loadComponent: () => import('./features/pricing/pricing.component').then(m => m.PricingComponent)
+        path: "pricing",
+        loadComponent: () =>
+          import("./features/pricing/pricing.component").then(
+            (m) => m.PricingComponent,
+          ),
       },
       {
-        path: 'contact',
-        loadComponent: () => import('./features/contact/contact.component').then(m => m.ContactComponent)
-      }
-    ]
+        path: "contact",
+        loadComponent: () =>
+          import("./features/contact/contact.component").then(
+            (m) => m.ContactComponent,
+          ),
+      },
+    ],
   },
   // Auth
   {
-    path: 'auth',
-    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
+    path: "auth",
+    loadChildren: () =>
+      import("./features/auth/auth.routes").then((m) => m.AUTH_ROUTES),
   },
   // No-access
   {
-    path: 'no-access',
-    loadComponent: () => import('./features/auth/components/no-access/no-access.component').then(m => m.NoAccessComponent)
+    path: "no-access",
+    loadComponent: () =>
+      import("./features/auth/components/no-access/no-access.component").then(
+        (m) => m.NoAccessComponent,
+      ),
   },
   // Super Admin
   {
-    path: 'super-admin',
+    path: "super-admin",
     canActivate: [authGuard, superAdminGuard],
-    loadChildren: () => import('./features/super-admin/super-admin.routes').then(m => m.SUPER_ADMIN_ROUTES)
+    loadChildren: () =>
+      import("./features/super-admin/super-admin.routes").then(
+        (m) => m.SUPER_ADMIN_ROUTES,
+      ),
   },
   // Authenticated shell
   {
-    path: '',
+    path: "",
     component: LayoutComponent,
     canActivate: [authGuard],
     children: [
       {
-        path: 'insights',
+        path: "insights",
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep', 'Viewer'], breadcrumbs: [] },
-        loadChildren: () => import('./features/insights/insights.routes').then(m => m.INSIGHTS_ROUTES)
+        data: {
+          roles: ["Admin", "Sales Manager", "Sales Rep", "Viewer"],
+          breadcrumbs: [],
+        },
+        loadChildren: () =>
+          import("./features/insights/insights.routes").then(
+            (m) => m.INSIGHTS_ROUTES,
+          ),
       },
       {
-        path: 'leads',
+        path: "leads",
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Sales Manager', 'Sales Rep'], breadcrumbs: [{ label: 'Leads' }] },
-        loadChildren: () => import('./features/lead-center/lead-center.routes').then(m => m.LEAD_CENTER_ROUTES)
+        data: {
+          roles: ["Admin", "Sales Manager", "Sales Rep"],
+          breadcrumbs: [{ label: "Leads" }],
+        },
+        loadChildren: () =>
+          import("./features/lead-center/lead-center.routes").then(
+            (m) => m.LEAD_CENTER_ROUTES,
+          ),
       },
       {
-        path: 'inventory',
+        path: "inventory",
         canActivate: [roleGuard],
-        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Inventory' }] },
-        loadChildren: () => import('./features/inventory/inventory.routes').then(m => m.INVENTORY_ROUTES)
+        data: { roles: ["Admin"], breadcrumbs: [{ label: "Inventory" }] },
+        loadChildren: () =>
+          import("./features/inventory/inventory.routes").then(
+            (m) => m.INVENTORY_ROUTES,
+          ),
       },
       {
-        path: 'data',
+        path: "data",
         canActivate: [roleGuard],
-        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Data' }] },
-        loadChildren: () => import('./features/data/data.routes').then(m => m.DATA_ROUTES)
+        data: { roles: ["Admin"], breadcrumbs: [{ label: "Data" }] },
+        loadChildren: () =>
+          import("./features/data/data.routes").then((m) => m.DATA_ROUTES),
       },
       {
-        path: 'agencies',
+        path: "agencies",
         canActivate: [roleGuard],
-        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Agencies' }] },
-        loadChildren: () => import('./features/agencies/agencies.routes').then(m => m.AGENCIES_ROUTES)
+        data: { roles: ["Admin"], breadcrumbs: [{ label: "Agencies" }] },
+        loadChildren: () =>
+          import("./features/agencies/agencies.routes").then(
+            (m) => m.AGENCIES_ROUTES,
+          ),
       },
       {
-        path: 'admin',
+        path: "admin",
         canActivate: [roleGuard],
-        data: { roles: ['Admin'], breadcrumbs: [{ label: 'Admin' }] },
-        loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
+        data: { roles: ["Admin"], breadcrumbs: [{ label: "Admin" }] },
+        loadChildren: () =>
+          import("./features/admin/admin.routes").then((m) => m.ADMIN_ROUTES),
       },
       {
-        path: 'help',
-        loadComponent: () => import('./features/help/help.component').then(m => m.HelpComponent),
-        data: { breadcrumbs: [{ label: 'Help' }] }
+        path: "help",
+        loadComponent: () =>
+          import("./features/help/help.component").then((m) => m.HelpComponent),
+        data: { breadcrumbs: [{ label: "Help" }] },
       },
       {
-        path: 'profile',
-        loadComponent: () => import('./features/admin/components/profile/profile.component').then(m => m.ProfileComponent)
+        path: "profile",
+        loadComponent: () =>
+          import("./features/admin/components/profile/profile.component").then(
+            (m) => m.ProfileComponent,
+          ),
       },
-      { path: 'dashboard', redirectTo: '/insights/dashboard', pathMatch: 'full' },
-      { path: 'companies', redirectTo: '/agencies/directory', pathMatch: 'full' },
-      { path: '', redirectTo: '/insights/dashboard', pathMatch: 'full' }
-    ]
+      {
+        path: "dashboard",
+        redirectTo: "/insights/dashboard",
+        pathMatch: "full",
+      },
+      {
+        path: "companies",
+        redirectTo: "/agencies/directory",
+        pathMatch: "full",
+      },
+      { path: "", redirectTo: "/insights/dashboard", pathMatch: "full" },
+    ],
   },
-  { path: '**', redirectTo: '' }
+  { path: "**", redirectTo: "" },
 ];
 ```
 
 - [ ] **Step 2: Commit**
+
 ```bash
 git add src/app/app.routes.ts
 git commit -m "feat: nest public routes under PublicLayoutComponent shell"
@@ -779,6 +920,7 @@ git commit -m "feat: nest public routes under PublicLayoutComponent shell"
 ## Task 5: Remove ThemeToggle from Pricing and Contact pages
 
 **Files:**
+
 - Modify: `src/app/features/pricing/pricing.component.ts`
 - Modify: `src/app/features/pricing/pricing.component.html`
 - Modify: `src/app/features/contact/contact.component.ts`
@@ -787,30 +929,30 @@ git commit -m "feat: nest public routes under PublicLayoutComponent shell"
 - [ ] **Step 1: Update pricing.component.ts** — remove ThemeToggleComponent import
 
 ```typescript
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component } from "@angular/core";
+import { CommonModule } from "@angular/common";
 
 @Component({
-  selector: 'app-pricing',
+  selector: "app-pricing",
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './pricing.component.html',
-  styleUrls: ['./pricing.component.scss']
+  templateUrl: "./pricing.component.html",
+  styleUrls: ["./pricing.component.scss"],
 })
 export class PricingComponent {
-  billingType: 'monthly' | 'annual' = 'monthly';
-  proPriceMonthly = '$99';
-  proPriceAnnual = '$95.20';
-  proBillingNote = '/month';
+  billingType: "monthly" | "annual" = "monthly";
+  proPriceMonthly = "$99";
+  proPriceAnnual = "$95.20";
+  proBillingNote = "/month";
 
-  setBilling(type: 'monthly' | 'annual'): void {
+  setBilling(type: "monthly" | "annual"): void {
     this.billingType = type;
-    if (type === 'annual') {
+    if (type === "annual") {
       this.proPriceMonthly = this.proPriceAnnual;
-      this.proBillingNote = '/month (billed $1,142.40/year)';
+      this.proBillingNote = "/month (billed $1,142.40/year)";
     } else {
-      this.proPriceMonthly = '$99';
-      this.proBillingNote = '/month';
+      this.proPriceMonthly = "$99";
+      this.proBillingNote = "/month";
     }
   }
 }
@@ -823,22 +965,22 @@ Delete the first line `<app-theme-toggle></app-theme-toggle>` from the file.
 - [ ] **Step 3: Update contact.component.ts** — remove ThemeToggleComponent import
 
 ```typescript
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { ContactService } from '../../core/services/contact.service';
+import { Component } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+import { ContactService } from "../../core/services/contact.service";
 
 @Component({
-  selector: 'app-contact',
+  selector: "app-contact",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './contact.component.html',
-  styleUrls: ['./contact.component.scss']
+  templateUrl: "./contact.component.html",
+  styleUrls: ["./contact.component.scss"],
 })
 export class ContactComponent {
-  name = '';
-  email = '';
-  message = '';
+  name = "";
+  email = "";
+  message = "";
   submitted = false;
   loading = false;
   errors: Record<string, string> = {};
@@ -850,26 +992,41 @@ export class ContactComponent {
     this.errors = {};
     if (!this.validateForm()) return;
     this.loading = true;
-    this.contactService.submitForm({ name: this.name, email: this.email, message: this.message }).subscribe({
-      next: () => {
-        this.submitted = true;
-        this.loading = false;
-        this.name = ''; this.email = ''; this.message = '';
-        setTimeout(() => { this.submitted = false; }, 5000);
-      },
-      error: () => {
-        this.loading = false;
-        this.errors['submit'] = 'Failed to send message. Please try again.';
-      }
-    });
+    this.contactService
+      .submitForm({ name: this.name, email: this.email, message: this.message })
+      .subscribe({
+        next: () => {
+          this.submitted = true;
+          this.loading = false;
+          this.name = "";
+          this.email = "";
+          this.message = "";
+          setTimeout(() => {
+            this.submitted = false;
+          }, 5000);
+        },
+        error: () => {
+          this.loading = false;
+          this.errors["submit"] = "Failed to send message. Please try again.";
+        },
+      });
   }
 
   private validateForm(): boolean {
     let isValid = true;
-    if (!this.name.trim()) { this.errors['name'] = 'Please enter your name'; isValid = false; }
+    if (!this.name.trim()) {
+      this.errors["name"] = "Please enter your name";
+      isValid = false;
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!this.email.trim() || !emailRegex.test(this.email)) { this.errors['email'] = 'Please enter a valid email'; isValid = false; }
-    if (!this.message.trim()) { this.errors['message'] = 'Please enter a message'; isValid = false; }
+    if (!this.email.trim() || !emailRegex.test(this.email)) {
+      this.errors["email"] = "Please enter a valid email";
+      isValid = false;
+    }
+    if (!this.message.trim()) {
+      this.errors["message"] = "Please enter a message";
+      isValid = false;
+    }
     return isValid;
   }
 }
@@ -880,6 +1037,7 @@ export class ContactComponent {
 Delete the first line `<app-theme-toggle></app-theme-toggle>` from the file.
 
 - [ ] **Step 5: Commit**
+
 ```bash
 git add src/app/features/pricing/ src/app/features/contact/
 git commit -m "refactor: remove floating ThemeToggle from pricing and contact pages"
@@ -890,6 +1048,7 @@ git commit -m "refactor: remove floating ThemeToggle from pricing and contact pa
 ## Task 6: Rewrite LandingComponent
 
 **Files:**
+
 - Modify: `src/app/features/landing/landing.component.ts`
 - Modify: `src/app/features/landing/landing.component.html`
 - Modify: `src/app/features/landing/landing.component.scss`
@@ -897,45 +1056,103 @@ git commit -m "refactor: remove floating ThemeToggle from pricing and contact pa
 - [ ] **Step 1: Rewrite landing.component.ts**
 
 ```typescript
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Component } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { RouterModule } from "@angular/router";
 
 @Component({
-  selector: 'app-landing',
+  selector: "app-landing",
   standalone: true,
   imports: [CommonModule, RouterModule],
-  templateUrl: './landing.component.html',
-  styleUrls: ['./landing.component.scss']
+  templateUrl: "./landing.component.html",
+  styleUrls: ["./landing.component.scss"],
 })
 export class LandingComponent {
   features = [
-    { icon: 'pi-bolt', title: 'High-Quality Leads', description: 'Access pre-qualified, verified leads that are ready to convert. No tire-kickers, no wasted time.' },
-    { icon: 'pi-chart-bar', title: 'Organize & Prioritize', description: 'Manage your entire sales pipeline with custom stages, tasks, and full activity tracking.' },
-    { icon: 'pi-users', title: 'Team Collaboration', description: 'Assign leads, share notes, and track progress with your entire team in real-time.' },
-    { icon: 'pi-trending-up', title: 'Real Insights', description: 'See which leads convert, which sources perform best, and optimize your entire sales cycle.' }
+    {
+      icon: "pi-bolt",
+      title: "High-Quality Leads",
+      description:
+        "Access pre-qualified, verified leads that are ready to convert. No tire-kickers, no wasted time.",
+    },
+    {
+      icon: "pi-chart-bar",
+      title: "Organize & Prioritize",
+      description:
+        "Manage your entire sales pipeline with custom stages, tasks, and full activity tracking.",
+    },
+    {
+      icon: "pi-users",
+      title: "Team Collaboration",
+      description:
+        "Assign leads, share notes, and track progress with your entire team in real-time.",
+    },
+    {
+      icon: "pi-trending-up",
+      title: "Real Insights",
+      description:
+        "See which leads convert, which sources perform best, and optimize your entire sales cycle.",
+    },
   ];
 
   steps = [
-    { number: '01', icon: 'pi-upload', title: 'Import Your Leads', description: 'Bring in leads via CSV upload, REST API, or live webhooks. Duplicate detection runs automatically.' },
-    { number: '02', icon: 'pi-sliders-v', title: 'Manage Your Pipeline', description: 'Custom pipeline stages, task assignments, activity logs — everything in one dashboard.' },
-    { number: '03', icon: 'pi-chart-line', title: 'Convert & Grow', description: 'Turn insights into action. Launch campaigns, tap the marketplace, and scale your agency.' }
+    {
+      number: "01",
+      icon: "pi-upload",
+      title: "Import Your Leads",
+      description:
+        "Bring in leads via CSV upload, REST API, or live webhooks. Duplicate detection runs automatically.",
+    },
+    {
+      number: "02",
+      icon: "pi-sliders-v",
+      title: "Manage Your Pipeline",
+      description:
+        "Custom pipeline stages, task assignments, activity logs — everything in one dashboard.",
+    },
+    {
+      number: "03",
+      icon: "pi-chart-line",
+      title: "Convert & Grow",
+      description:
+        "Turn insights into action. Launch campaigns, tap the marketplace, and scale your agency.",
+    },
   ];
 
   testimonials = [
-    { initials: 'MK', name: 'Marcus K.', company: 'Apex Sales Group', quote: 'EliteLeads cut our lead qualification time in half. The pipeline view alone is worth the price.' },
-    { initials: 'SR', name: 'Sarah R.', company: 'Momentum Agency', quote: 'We went from spreadsheets to a proper CRM overnight. The CSV import and dedup features are exceptional.' },
-    { initials: 'JT', name: 'James T.', company: 'Vantage Partners', quote: 'The webhook integrations let us push leads from our forms directly into EliteLeads. Seamless.' }
+    {
+      initials: "MK",
+      name: "Marcus K.",
+      company: "Apex Sales Group",
+      quote:
+        "EliteLeads cut our lead qualification time in half. The pipeline view alone is worth the price.",
+    },
+    {
+      initials: "SR",
+      name: "Sarah R.",
+      company: "Momentum Agency",
+      quote:
+        "We went from spreadsheets to a proper CRM overnight. The CSV import and dedup features are exceptional.",
+    },
+    {
+      initials: "JT",
+      name: "James T.",
+      company: "Vantage Partners",
+      quote:
+        "The webhook integrations let us push leads from our forms directly into EliteLeads. Seamless.",
+    },
   ];
 
   stats = [
-    { value: '10K+', label: 'Leads Managed' },
-    { value: '500+', label: 'Agencies' },
-    { value: '99.9%', label: 'Uptime' }
+    { value: "10K+", label: "Leads Managed" },
+    { value: "500+", label: "Agencies" },
+    { value: "99.9%", label: "Uptime" },
   ];
 
   scrollToHowItWorks(): void {
-    document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
+    document
+      .getElementById("how-it-works")
+      ?.scrollIntoView({ behavior: "smooth" });
   }
 }
 ```
@@ -950,8 +1167,11 @@ export class LandingComponent {
     <div class="hero-badge">
       <i class="pi pi-verified"></i> Trusted by 500+ agencies worldwide
     </div>
-    <h1>High-quality leads.<br>Ready to convert.</h1>
-    <p>Pre-qualified, verified leads and a complete sales pipeline — built for agencies that close.</p>
+    <h1>High-quality leads.<br />Ready to convert.</h1>
+    <p>
+      Pre-qualified, verified leads and a complete sales pipeline — built for
+      agencies that close.
+    </p>
     <div class="hero-actions">
       <a routerLink="/auth/register" class="cta-primary">
         <i class="pi pi-arrow-right"></i> Get Started Free
@@ -1037,11 +1257,25 @@ export class LandingComponent {
     <div class="about-text">
       <span class="about-label">About EliteLeads</span>
       <h2>Built for agencies that refuse to settle</h2>
-      <p>EliteLeads was built by sales veterans who were tired of fragmented tools, stale data, and CRMs that slowed teams down. We set out to build the system we always wanted — one that treats lead quality as seriously as your team does.</p>
+      <p>
+        EliteLeads was built by sales veterans who were tired of fragmented
+        tools, stale data, and CRMs that slowed teams down. We set out to build
+        the system we always wanted — one that treats lead quality as seriously
+        as your team does.
+      </p>
       <ul class="about-list">
-        <li><i class="pi pi-check-circle"></i> Every lead pre-qualified and verified before it reaches your pipeline</li>
-        <li><i class="pi pi-check-circle"></i> Full audit trail from first touch to closed deal</li>
-        <li><i class="pi pi-check-circle"></i> API-first architecture — integrates with any tool you already use</li>
+        <li>
+          <i class="pi pi-check-circle"></i> Every lead pre-qualified and
+          verified before it reaches your pipeline
+        </li>
+        <li>
+          <i class="pi pi-check-circle"></i> Full audit trail from first touch
+          to closed deal
+        </li>
+        <li>
+          <i class="pi pi-check-circle"></i> API-first architecture — integrates
+          with any tool you already use
+        </li>
       </ul>
     </div>
     <div class="about-stats">
@@ -1087,7 +1321,9 @@ export class LandingComponent {
 .section {
   padding: 5rem 1.5rem;
 
-  @media (max-width: 768px) { padding: 3.5rem 1rem; }
+  @media (max-width: 768px) {
+    padding: 3.5rem 1rem;
+  }
 }
 
 .section-inner {
@@ -1106,7 +1342,9 @@ export class LandingComponent {
     margin: 0 0 0.75rem;
     line-height: 1.2;
 
-    @media (max-width: 768px) { font-size: 1.75rem; }
+    @media (max-width: 768px) {
+      font-size: 1.75rem;
+    }
   }
 
   p {
@@ -1134,16 +1372,28 @@ export class LandingComponent {
 .hero-bg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-color) 0%,
+    var(--secondary-color) 100%
+  );
   z-index: 0;
 
   &::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(circle at 15% 85%, rgba(255,255,255,0.12) 0%, transparent 45%),
-      radial-gradient(circle at 85% 15%, rgba(255,255,255,0.07) 0%, transparent 45%);
+      radial-gradient(
+        circle at 15% 85%,
+        rgba(255, 255, 255, 0.12) 0%,
+        transparent 45%
+      ),
+      radial-gradient(
+        circle at 85% 15%,
+        rgba(255, 255, 255, 0.07) 0%,
+        transparent 45%
+      );
   }
 }
 
@@ -1159,8 +1409,8 @@ export class LandingComponent {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: rgba(255,255,255,0.15);
-  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   color: #fff;
   padding: 0.375rem 1rem;
   border-radius: 100px;
@@ -1169,7 +1419,9 @@ export class LandingComponent {
   margin-bottom: 1.75rem;
   backdrop-filter: blur(4px);
 
-  i { font-size: 0.85rem; }
+  i {
+    font-size: 0.85rem;
+  }
 }
 
 .hero-content h1 {
@@ -1180,18 +1432,24 @@ export class LandingComponent {
   margin: 0 0 1.25rem;
   letter-spacing: -0.03em;
 
-  @media (max-width: 768px) { font-size: 2.5rem; }
-  @media (max-width: 480px) { font-size: 2rem; }
+  @media (max-width: 768px) {
+    font-size: 2.5rem;
+  }
+  @media (max-width: 480px) {
+    font-size: 2rem;
+  }
 }
 
 .hero-content p {
   font-size: 1.2rem;
-  color: rgba(255,255,255,0.9);
+  color: rgba(255, 255, 255, 0.9);
   max-width: 560px;
   margin: 0 auto 2.25rem;
   line-height: 1.65;
 
-  @media (max-width: 768px) { font-size: 1rem; }
+  @media (max-width: 768px) {
+    font-size: 1rem;
+  }
 }
 
 .hero-actions {
@@ -1217,12 +1475,12 @@ export class LandingComponent {
   border: none;
   cursor: pointer;
   transition: all 0.25s;
-  box-shadow: 0 4px 20px rgba(249,115,22,0.45);
+  box-shadow: 0 4px 20px rgba(249, 115, 22, 0.45);
 
   &:hover {
     background: #ea580c;
     transform: translateY(-2px);
-    box-shadow: 0 8px 28px rgba(249,115,22,0.55);
+    box-shadow: 0 8px 28px rgba(249, 115, 22, 0.55);
   }
 }
 
@@ -1231,18 +1489,18 @@ export class LandingComponent {
   align-items: center;
   gap: 0.5rem;
   padding: 0.875rem 2rem;
-  background: rgba(255,255,255,0.15);
+  background: rgba(255, 255, 255, 0.15);
   color: #fff;
   font-size: 1rem;
   font-weight: 600;
   border-radius: 10px;
-  border: 1px solid rgba(255,255,255,0.35);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   cursor: pointer;
   transition: all 0.25s;
   backdrop-filter: blur(4px);
 
   &:hover {
-    background: rgba(255,255,255,0.25);
+    background: rgba(255, 255, 255, 0.25);
     transform: translateY(-2px);
   }
 }
@@ -1259,7 +1517,7 @@ export class LandingComponent {
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
-    color: rgba(255,255,255,0.9);
+    color: rgba(255, 255, 255, 0.9);
 
     strong {
       font-size: 1.75rem;
@@ -1319,7 +1577,11 @@ export class LandingComponent {
 .feature-icon-wrap {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  background: linear-gradient(
+    135deg,
+    var(--primary-color),
+    var(--secondary-color)
+  );
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -1341,7 +1603,10 @@ export class LandingComponent {
   grid-template-columns: repeat(3, 1fr);
   gap: 2rem;
 
-  @media (max-width: 768px) { grid-template-columns: 1fr; gap: 1.5rem; }
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
 }
 
 .step-card {
@@ -1373,7 +1638,10 @@ export class LandingComponent {
     justify-content: center;
     margin-bottom: 1.25rem;
 
-    i { font-size: 1.4rem; color: var(--primary-color); }
+    i {
+      font-size: 1.4rem;
+      color: var(--primary-color);
+    }
   }
 
   h3 {
@@ -1401,12 +1669,14 @@ export class LandingComponent {
   grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
 
-  @media (max-width: 900px) { grid-template-columns: 1fr; }
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .testimonial-card {
   padding: 2rem;
-  background: var(--card-bg);
+
   border-radius: 14px;
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-sm);
@@ -1418,7 +1688,13 @@ export class LandingComponent {
 .testimonial-quote {
   flex: 1;
 
-  i { font-size: 1.5rem; color: var(--primary-color); opacity: 0.5; margin-bottom: 0.75rem; display: block; }
+  i {
+    font-size: 1.5rem;
+    color: var(--primary-color);
+    opacity: 0.5;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
 
   p {
     font-size: 0.95rem;
@@ -1438,7 +1714,11 @@ export class LandingComponent {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    background: linear-gradient(
+      135deg,
+      var(--primary-color),
+      var(--secondary-color)
+    );
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1472,7 +1752,10 @@ export class LandingComponent {
   gap: 4rem;
   align-items: center;
 
-  @media (max-width: 900px) { grid-template-columns: 1fr; gap: 2.5rem; }
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
 }
 
 .about-label {
@@ -1518,7 +1801,12 @@ export class LandingComponent {
     color: var(--text-secondary);
     line-height: 1.5;
 
-    i { color: var(--success-color); font-size: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
+    i {
+      color: var(--success-color);
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
   }
 }
 
@@ -1561,7 +1849,11 @@ export class LandingComponent {
 
 // ── Pricing CTA ───────────────────────────────────────────────────────────
 .pricing-cta-section {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-color) 0%,
+    var(--secondary-color) 100%
+  );
   padding: 4rem 1.5rem;
 }
 
@@ -1581,7 +1873,7 @@ export class LandingComponent {
 
   p {
     font-size: 1rem;
-    color: rgba(255,255,255,0.85);
+    color: rgba(255, 255, 255, 0.85);
     margin: 0;
   }
 }
@@ -1639,6 +1931,7 @@ export class LandingComponent {
 ```
 
 - [ ] **Step 4: Commit**
+
 ```bash
 git add src/app/features/landing/
 git commit -m "feat: rewrite LandingComponent with 7 professional sections"
@@ -1649,14 +1942,17 @@ git commit -m "feat: rewrite LandingComponent with 7 professional sections"
 ## Task 7: Build verification
 
 - [ ] **Step 1: Build the Angular app**
+
 ```bash
 cd frontend/eliteleads-ui && npm run build -- --configuration=development
 ```
+
 Expected: `Application bundle generation complete.` with 0 errors.
 
 - [ ] **Step 2: Fix any build errors**, then re-run until clean.
 
 - [ ] **Step 3: Final commit if any fixes applied**
+
 ```bash
 git add -A
 git commit -m "fix: resolve build issues in landing page redesign"

@@ -4,7 +4,8 @@
 
 **Goal:** Enhance user experience across authenticated app with breadcrumb navigation, advanced lead filtering, consistent super admin styling, and in-app help documentation.
 
-**Architecture:** 
+**Architecture:**
+
 - Breadcrumbs: Service-based route tracking injected into layout
 - Lead Filters: Angular component with multi-select dropdowns and search box
 - Super Admin UI: PrimeNG Sakai component refactor with consistent styling
@@ -28,6 +29,7 @@
 ## Task 1: Breadcrumb Navigation
 
 **Files:**
+
 - Create: `frontend/eliteleads-ui/src/app/shared/services/breadcrumb.service.ts`
 - Create: `frontend/eliteleads-ui/src/app/shared/components/breadcrumb/breadcrumb.component.ts`
 - Create: `frontend/eliteleads-ui/src/app/shared/components/breadcrumb/breadcrumb.component.html`
@@ -41,8 +43,8 @@
 ```typescript
 // frontend/eliteleads-ui/src/app/shared/services/breadcrumb.service.ts
 
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Injectable } from "@angular/core";
+import { BehaviorSubject, Observable } from "rxjs";
 
 export interface Breadcrumb {
   label: string;
@@ -51,11 +53,11 @@ export interface Breadcrumb {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root",
 })
 export class BreadcrumbService {
   private breadcrumbs$ = new BehaviorSubject<Breadcrumb[]>([
-    { label: 'Home', url: '/insights/dashboard', icon: 'pi pi-home' }
+    { label: "Home", url: "/insights/dashboard", icon: "pi pi-home" },
   ]);
 
   constructor() {}
@@ -67,15 +69,15 @@ export class BreadcrumbService {
   setBreadcrumbs(breadcrumbs: Breadcrumb[]): void {
     // Always include Home as first breadcrumb
     const withHome = [
-      { label: 'Home', url: '/insights/dashboard', icon: 'pi pi-home' },
-      ...breadcrumbs
+      { label: "Home", url: "/insights/dashboard", icon: "pi pi-home" },
+      ...breadcrumbs,
     ];
     this.breadcrumbs$.next(withHome);
   }
 
   reset(): void {
     this.breadcrumbs$.next([
-      { label: 'Home', url: '/insights/dashboard', icon: 'pi pi-home' }
+      { label: "Home", url: "/insights/dashboard", icon: "pi pi-home" },
     ]);
   }
 }
@@ -86,18 +88,21 @@ export class BreadcrumbService {
 ```typescript
 // frontend/eliteleads-ui/src/app/shared/components/breadcrumb/breadcrumb.component.ts
 
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { BreadcrumbModule } from 'primeng/breadcrumb';
-import { BreadcrumbService, Breadcrumb } from '../../services/breadcrumb.service';
+import { Component, OnInit } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { RouterModule } from "@angular/router";
+import { BreadcrumbModule } from "primeng/breadcrumb";
+import {
+  BreadcrumbService,
+  Breadcrumb,
+} from "../../services/breadcrumb.service";
 
 @Component({
-  selector: 'app-breadcrumb',
+  selector: "app-breadcrumb",
   standalone: true,
   imports: [CommonModule, RouterModule, BreadcrumbModule],
-  templateUrl: './breadcrumb.component.html',
-  styleUrls: ['./breadcrumb.component.scss']
+  templateUrl: "./breadcrumb.component.html",
+  styleUrls: ["./breadcrumb.component.scss"],
 })
 export class BreadcrumbComponent implements OnInit {
   breadcrumbs: Breadcrumb[] = [];
@@ -105,7 +110,7 @@ export class BreadcrumbComponent implements OnInit {
   constructor(private breadcrumbService: BreadcrumbService) {}
 
   ngOnInit(): void {
-    this.breadcrumbService.getBreadcrumbs().subscribe(breadcrumbs => {
+    this.breadcrumbService.getBreadcrumbs().subscribe((breadcrumbs) => {
       this.breadcrumbs = breadcrumbs;
     });
   }
@@ -120,13 +125,28 @@ export class BreadcrumbComponent implements OnInit {
 <div class="breadcrumb-container">
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb-list">
-      <li *ngFor="let crumb of breadcrumbs; let last = last" class="breadcrumb-item">
-        <a *ngIf="!last && crumb.url" [routerLink]="crumb.url" class="breadcrumb-link">
-          <i *ngIf="crumb.icon" [class]="crumb.icon" class="breadcrumb-icon"></i>
+      <li
+        *ngFor="let crumb of breadcrumbs; let last = last"
+        class="breadcrumb-item"
+      >
+        <a
+          *ngIf="!last && crumb.url"
+          [routerLink]="crumb.url"
+          class="breadcrumb-link"
+        >
+          <i
+            *ngIf="crumb.icon"
+            [class]="crumb.icon"
+            class="breadcrumb-icon"
+          ></i>
           {{ crumb.label }}
         </a>
         <span *ngIf="last" class="breadcrumb-current">
-          <i *ngIf="crumb.icon" [class]="crumb.icon" class="breadcrumb-icon"></i>
+          <i
+            *ngIf="crumb.icon"
+            [class]="crumb.icon"
+            class="breadcrumb-icon"
+          ></i>
           {{ crumb.label }}
         </span>
         <span *ngIf="!last" class="breadcrumb-separator">/</span>
@@ -143,7 +163,7 @@ export class BreadcrumbComponent implements OnInit {
 
 .breadcrumb-container {
   padding: 12px 20px;
-  background: var(--card-bg);
+
   border-bottom: 1px solid var(--border);
   margin-bottom: 20px;
 }
@@ -195,14 +215,14 @@ export class BreadcrumbComponent implements OnInit {
 ```typescript
 // frontend/eliteleads-ui/src/app/layout/layout.component.ts (modify imports)
 
-import { BreadcrumbComponent } from '../shared/components/breadcrumb/breadcrumb.component';
+import { BreadcrumbComponent } from "../shared/components/breadcrumb/breadcrumb.component";
 
 @Component({
   // ... existing config
   imports: [
     // ... existing imports
-    BreadcrumbComponent
-  ]
+    BreadcrumbComponent,
+  ],
 })
 export class LayoutComponent {
   // ... existing code
@@ -221,40 +241,45 @@ export class LayoutComponent {
 // frontend/eliteleads-ui/src/app/app.routes.ts (add data property to routes)
 
 export const routes: Routes = [
-  { path: '', component: LandingComponent },
-  { path: 'pricing', component: PricingComponent },
-  { path: 'contact', component: ContactComponent },
+  { path: "", component: LandingComponent },
+  { path: "pricing", component: PricingComponent },
+  { path: "contact", component: ContactComponent },
   {
-    path: 'auth',
+    path: "auth",
     component: AuthLayoutComponent,
     children: [
-      { path: 'login', component: LoginComponent },
-      { path: 'register', component: RegisterComponent }
-    ]
+      { path: "login", component: LoginComponent },
+      { path: "register", component: RegisterComponent },
+    ],
   },
   {
-    path: 'insights',
+    path: "insights",
     component: LayoutComponent,
     canActivate: [AuthGuard],
     children: [
-      { 
-        path: 'dashboard', 
+      {
+        path: "dashboard",
         component: InsightsComponent,
-        data: { breadcrumbs: [] }
+        data: { breadcrumbs: [] },
       },
       {
-        path: 'leads',
+        path: "leads",
         component: LeadsComponent,
-        data: { breadcrumbs: [{ label: 'Leads' }] }
+        data: { breadcrumbs: [{ label: "Leads" }] },
       },
       {
-        path: 'leads/pipeline',
+        path: "leads/pipeline",
         component: PipelineComponent,
-        data: { breadcrumbs: [{ label: 'Leads', url: '/insights/leads' }, { label: 'Pipeline' }] }
+        data: {
+          breadcrumbs: [
+            { label: "Leads", url: "/insights/leads" },
+            { label: "Pipeline" },
+          ],
+        },
       },
       // Add breadcrumb data to all other routes similarly
-    ]
-  }
+    ],
+  },
 ];
 ```
 
@@ -263,31 +288,29 @@ export const routes: Routes = [
 ```typescript
 // Create in frontend/eliteleads-ui/src/app/shared/services/breadcrumb-resolver.service.ts
 
-import { Injectable } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
-import { filter } from 'rxjs/operators';
-import { BreadcrumbService } from './breadcrumb.service';
+import { Injectable } from "@angular/core";
+import { Router, NavigationEnd } from "@angular/router";
+import { filter } from "rxjs/operators";
+import { BreadcrumbService } from "./breadcrumb.service";
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root",
 })
 export class BreadcrumbResolverService {
   constructor(
     private router: Router,
-    private breadcrumbService: BreadcrumbService
+    private breadcrumbService: BreadcrumbService,
   ) {
     this.initializeBreadcrumbs();
   }
 
   private initializeBreadcrumbs(): void {
     this.router.events
-      .pipe(
-        filter(event => event instanceof NavigationEnd)
-      )
+      .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         const route = this.router.routerState.root.firstChild;
-        if (route?.data && route.data['breadcrumbs']) {
-          this.breadcrumbService.setBreadcrumbs(route.data['breadcrumbs']);
+        if (route?.data && route.data["breadcrumbs"]) {
+          this.breadcrumbService.setBreadcrumbs(route.data["breadcrumbs"]);
         } else {
           this.breadcrumbService.reset();
         }
@@ -301,14 +324,14 @@ export class BreadcrumbResolverService {
 ```typescript
 // frontend/eliteleads-ui/src/app/app.component.ts (add to providers)
 
-import { BreadcrumbResolverService } from './shared/services/breadcrumb-resolver.service';
+import { BreadcrumbResolverService } from "./shared/services/breadcrumb-resolver.service";
 
 @Component({
   // ... existing config
   providers: [
     // ... existing providers
-    BreadcrumbResolverService
-  ]
+    BreadcrumbResolverService,
+  ],
 })
 export class AppComponent {
   // ... existing code
@@ -339,6 +362,7 @@ git commit -m "feat: add breadcrumb navigation to all nested pages"
 ## Task 2: Advanced Lead Search & Filters
 
 **Files:**
+
 - Create: `frontend/eliteleads-ui/src/app/features/leads/components/lead-filters/lead-filters.component.ts`
 - Create: `frontend/eliteleads-ui/src/app/features/leads/components/lead-filters/lead-filters.component.html`
 - Create: `frontend/eliteleads-ui/src/app/features/leads/components/lead-filters/lead-filters.component.scss`
@@ -351,8 +375,8 @@ git commit -m "feat: add breadcrumb navigation to all nested pages"
 ```typescript
 // frontend/eliteleads-ui/src/app/shared/services/lead-filter.service.ts
 
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Injectable } from "@angular/core";
+import { BehaviorSubject, Observable } from "rxjs";
 
 export interface LeadFilters {
   searchText?: string;
@@ -364,12 +388,26 @@ export interface LeadFilters {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root",
 })
 export class LeadFilterService {
   private filters$ = new BehaviorSubject<LeadFilters>({});
-  private pipelineStages = ['New', 'Contacted', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'];
-  private sources = ['Website', 'Referral', 'Direct', 'Marketplace', 'Campaign'];
+  private pipelineStages = [
+    "New",
+    "Contacted",
+    "Qualified",
+    "Proposal",
+    "Negotiation",
+    "Won",
+    "Lost",
+  ];
+  private sources = [
+    "Website",
+    "Referral",
+    "Direct",
+    "Marketplace",
+    "Campaign",
+  ];
 
   constructor() {}
 
@@ -400,7 +438,11 @@ export class LeadFilterService {
 
   hasActiveFilters(): boolean {
     const filters = this.filters$.value;
-    return Object.keys(filters).some(key => filters[key as keyof LeadFilters] !== undefined && filters[key as keyof LeadFilters] !== '');
+    return Object.keys(filters).some(
+      (key) =>
+        filters[key as keyof LeadFilters] !== undefined &&
+        filters[key as keyof LeadFilters] !== "",
+    );
   }
 }
 ```
@@ -410,18 +452,21 @@ export class LeadFilterService {
 ```typescript
 // frontend/eliteleads-ui/src/app/features/leads/components/lead-filters/lead-filters.component.ts
 
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { MultiSelectModule } from 'primeng/multiselect';
-import { CalendarModule } from 'primeng/calendar';
-import { InputTextModule } from 'primeng/inputtext';
-import { ButtonModule } from 'primeng/button';
-import { DropdownModule } from 'primeng/dropdown';
-import { LeadFilterService, LeadFilters } from '../../../../shared/services/lead-filter.service';
+import { Component, OnInit, Output, EventEmitter } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+import { MultiSelectModule } from "primeng/multiselect";
+import { CalendarModule } from "primeng/calendar";
+import { InputTextModule } from "primeng/inputtext";
+import { ButtonModule } from "primeng/button";
+import { DropdownModule } from "primeng/dropdown";
+import {
+  LeadFilterService,
+  LeadFilters,
+} from "../../../../shared/services/lead-filter.service";
 
 @Component({
-  selector: 'app-lead-filters',
+  selector: "app-lead-filters",
   standalone: true,
   imports: [
     CommonModule,
@@ -430,20 +475,20 @@ import { LeadFilterService, LeadFilters } from '../../../../shared/services/lead
     CalendarModule,
     InputTextModule,
     ButtonModule,
-    DropdownModule
+    DropdownModule,
   ],
-  templateUrl: './lead-filters.component.html',
-  styleUrls: ['./lead-filters.component.scss']
+  templateUrl: "./lead-filters.component.html",
+  styleUrls: ["./lead-filters.component.scss"],
 })
 export class LeadFiltersComponent implements OnInit {
   @Output() filtersChanged = new EventEmitter<LeadFilters>();
 
-  searchText: string = '';
+  searchText: string = "";
   selectedStages: string[] = [];
-  selectedOwner: string = '';
+  selectedOwner: string = "";
   startDate: Date | null = null;
   endDate: Date | null = null;
-  selectedSource: string = '';
+  selectedSource: string = "";
 
   pipelineStages: string[] = [];
   sources: string[] = [];
@@ -462,9 +507,9 @@ export class LeadFiltersComponent implements OnInit {
   loadOwners(): void {
     // TODO: Load from API - for now mock data
     this.owners = [
-      { label: 'John Doe', value: 'john-doe' },
-      { label: 'Jane Smith', value: 'jane-smith' },
-      { label: 'Bob Johnson', value: 'bob-johnson' }
+      { label: "John Doe", value: "john-doe" },
+      { label: "Jane Smith", value: "jane-smith" },
+      { label: "Bob Johnson", value: "bob-johnson" },
     ];
   }
 
@@ -475,7 +520,7 @@ export class LeadFiltersComponent implements OnInit {
       owner: this.selectedOwner || undefined,
       startDate: this.startDate || undefined,
       endDate: this.endDate || undefined,
-      source: this.selectedSource || undefined
+      source: this.selectedSource || undefined,
     };
 
     this.filterService.setFilters(filters);
@@ -483,12 +528,12 @@ export class LeadFiltersComponent implements OnInit {
   }
 
   clearFilters(): void {
-    this.searchText = '';
+    this.searchText = "";
     this.selectedStages = [];
-    this.selectedOwner = '';
+    this.selectedOwner = "";
     this.startDate = null;
     this.endDate = null;
-    this.selectedSource = '';
+    this.selectedSource = "";
 
     this.filterService.clearFilters();
     this.filtersChanged.emit({});
@@ -624,7 +669,6 @@ export class LeadFiltersComponent implements OnInit {
 // frontend/eliteleads-ui/src/app/features/leads/components/lead-filters/lead-filters.component.scss
 
 .lead-filters-container {
-  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 16px;
@@ -716,15 +760,18 @@ export class LeadFiltersComponent implements OnInit {
 ```typescript
 // Modify frontend/eliteleads-ui/src/app/features/leads/leads.component.ts
 
-import { LeadFiltersComponent } from './components/lead-filters/lead-filters.component';
-import { LeadFilterService, LeadFilters } from '../../shared/services/lead-filter.service';
+import { LeadFiltersComponent } from "./components/lead-filters/lead-filters.component";
+import {
+  LeadFilterService,
+  LeadFilters,
+} from "../../shared/services/lead-filter.service";
 
 @Component({
   // ... existing config
   imports: [
     // ... existing imports
-    LeadFiltersComponent
-  ]
+    LeadFiltersComponent,
+  ],
 })
 export class LeadsComponent implements OnInit {
   leads: any[] = [];
@@ -732,25 +779,25 @@ export class LeadsComponent implements OnInit {
 
   constructor(
     private leadService: LeadService,
-    private filterService: LeadFilterService
+    private filterService: LeadFilterService,
   ) {}
 
   ngOnInit(): void {
     this.loadLeads();
-    this.filterService.getFilters().subscribe(filters => {
+    this.filterService.getFilters().subscribe((filters) => {
       this.applyFilters(filters);
     });
   }
 
   loadLeads(): void {
-    this.leadService.getLeads().subscribe(leads => {
+    this.leadService.getLeads().subscribe((leads) => {
       this.leads = leads;
       this.filteredLeads = leads;
     });
   }
 
   applyFilters(filters: LeadFilters): void {
-    this.filteredLeads = this.leads.filter(lead => {
+    this.filteredLeads = this.leads.filter((lead) => {
       if (filters.searchText) {
         const search = filters.searchText.toLowerCase();
         const matchesSearch =
@@ -795,7 +842,9 @@ export class LeadsComponent implements OnInit {
 ```html
 <!-- Modify frontend/eliteleads-ui/src/app/features/leads/leads.component.html -->
 
-<app-lead-filters (filtersChanged)="onFiltersChanged($event)"></app-lead-filters>
+<app-lead-filters
+  (filtersChanged)="onFiltersChanged($event)"
+></app-lead-filters>
 
 <!-- Lead table showing filteredLeads instead of leads -->
 <p-table [value]="filteredLeads" ...>
@@ -831,11 +880,13 @@ git commit -m "feat: add advanced lead search and filtering with multi-select fi
 ## Task 3: Super Admin UI Redesign
 
 **Files:**
+
 - Modify: `frontend/eliteleads-ui/src/app/features/admin/super-admin/*` (all pages)
 - Create: `frontend/eliteleads-ui/src/app/features/admin/super-admin/shared/super-admin-layout.component.ts`
 - Modify: All .scss files to use PrimeNG Sakai patterns
 
 **Note:** This is a larger refactor. Focus on:
+
 1. Replace custom HTML tables with p-table
 2. Replace custom cards with p-card
 3. Use consistent colors from CSS variables
@@ -847,13 +898,13 @@ git commit -m "feat: add advanced lead search and filtering with multi-select fi
 ```typescript
 // frontend/eliteleads-ui/src/app/features/admin/super-admin/shared/super-admin-layout.component.ts
 
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { CardModule } from 'primeng/card';
+import { Component } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { RouterModule } from "@angular/router";
+import { CardModule } from "primeng/card";
 
 @Component({
-  selector: 'app-super-admin-layout',
+  selector: "app-super-admin-layout",
   standalone: true,
   imports: [CommonModule, RouterModule, CardModule],
   template: `
@@ -865,30 +916,31 @@ import { CardModule } from 'primeng/card';
       <router-outlet></router-outlet>
     </div>
   `,
-  styles: [`
-    .super-admin-container {
-      padding: 24px;
-      max-width: 1400px;
-      margin: 0 auto;
-    }
-
-    .super-admin-header {
-      margin-bottom: 32px;
-
-      h1 {
-        font-size: 28px;
-        font-weight: 700;
-        color: var(--text-primary);
-        margin: 0 0 8px 0;
+  styles: [
+    `
+      .super-admin-container {
+        padding: 24px;
+        margin: 0 auto;
       }
 
-      p {
-        color: var(--text-secondary);
-        font-size: 14px;
-        margin: 0;
+      .super-admin-header {
+        margin-bottom: 32px;
+
+        h1 {
+          font-size: 28px;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin: 0 0 8px 0;
+        }
+
+        p {
+          color: var(--text-secondary);
+          font-size: 14px;
+          margin: 0;
+        }
       }
-    }
-  `]
+    `,
+  ],
 })
 export class SuperAdminLayoutComponent {}
 ```
@@ -898,18 +950,18 @@ export class SuperAdminLayoutComponent {}
 ```typescript
 // Existing file: frontend/eliteleads-ui/src/app/features/admin/super-admin/subscription-plans/subscription-plans.component.ts
 
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { TableModule } from 'primeng/table';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { CardModule } from 'primeng/card';
-import { FormsModule } from '@angular/forms';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
+import { Component, OnInit } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { TableModule } from "primeng/table";
+import { ButtonModule } from "primeng/button";
+import { DialogModule } from "primeng/dialog";
+import { CardModule } from "primeng/card";
+import { FormsModule } from "@angular/forms";
+import { InputTextModule } from "primeng/inputtext";
+import { InputNumberModule } from "primeng/inputnumber";
 
 @Component({
-  selector: 'app-subscription-plans',
+  selector: "app-subscription-plans",
   standalone: true,
   imports: [
     CommonModule,
@@ -919,10 +971,10 @@ import { InputNumberModule } from 'primeng/inputnumber';
     CardModule,
     FormsModule,
     InputTextModule,
-    InputNumberModule
+    InputNumberModule,
   ],
-  templateUrl: './subscription-plans.component.html',
-  styleUrls: ['./subscription-plans.component.scss']
+  templateUrl: "./subscription-plans.component.html",
+  styleUrls: ["./subscription-plans.component.scss"],
 })
 export class SubscriptionPlansComponent implements OnInit {
   plans: any[] = [];
@@ -936,7 +988,7 @@ export class SubscriptionPlansComponent implements OnInit {
   }
 
   loadPlans(): void {
-    this.adminService.getSubscriptionPlans().subscribe(plans => {
+    this.adminService.getSubscriptionPlans().subscribe((plans) => {
       this.plans = plans;
     });
   }
@@ -947,14 +999,16 @@ export class SubscriptionPlansComponent implements OnInit {
   }
 
   savePlan(): void {
-    this.adminService.updateSubscriptionPlan(this.selectedPlan).subscribe(() => {
-      this.displayDialog = false;
-      this.loadPlans();
-    });
+    this.adminService
+      .updateSubscriptionPlan(this.selectedPlan)
+      .subscribe(() => {
+        this.displayDialog = false;
+        this.loadPlans();
+      });
   }
 
   deletePlan(plan: any): void {
-    if (confirm('Are you sure you want to delete this plan?')) {
+    if (confirm("Are you sure you want to delete this plan?")) {
       this.adminService.deleteSubscriptionPlan(plan.id).subscribe(() => {
         this.loadPlans();
       });
@@ -972,16 +1026,34 @@ export class SubscriptionPlansComponent implements OnInit {
   <ng-template pTemplate="header">
     <div class="card-header">
       <h2>Subscription Plans</h2>
-      <button pButton type="button" label="New Plan" icon="pi pi-plus" class="new-plan-btn"></button>
+      <button
+        pButton
+        type="button"
+        label="New Plan"
+        icon="pi pi-plus"
+        class="new-plan-btn"
+      ></button>
     </div>
   </ng-template>
 
-  <p-table [value]="plans" responsiveLayout="scroll" [rows]="10" [paginator]="true" styleClass="p-datatable-striped">
+  <p-table
+    [value]="plans"
+    responsiveLayout="scroll"
+    [rows]="10"
+    [paginator]="true"
+    styleClass="p-datatable-striped"
+  >
     <ng-template pTemplate="header">
       <tr>
-        <th pSortableColumn="name">Name <p-sortIcon field="name"></p-sortIcon></th>
-        <th pSortableColumn="price">Price <p-sortIcon field="price"></p-sortIcon></th>
-        <th pSortableColumn="maxLeads">Max Leads <p-sortIcon field="maxLeads"></p-sortIcon></th>
+        <th pSortableColumn="name">
+          Name <p-sortIcon field="name"></p-sortIcon>
+        </th>
+        <th pSortableColumn="price">
+          Price <p-sortIcon field="price"></p-sortIcon>
+        </th>
+        <th pSortableColumn="maxLeads">
+          Max Leads <p-sortIcon field="maxLeads"></p-sortIcon>
+        </th>
         <th>Actions</th>
       </tr>
     </ng-template>
@@ -991,8 +1063,20 @@ export class SubscriptionPlansComponent implements OnInit {
         <td>${{ plan.price }}</td>
         <td>{{ plan.maxLeads }}</td>
         <td>
-          <button pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text" (click)="editPlan(plan)"></button>
-          <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" (click)="deletePlan(plan)"></button>
+          <button
+            pButton
+            type="button"
+            icon="pi pi-pencil"
+            class="p-button-rounded p-button-text"
+            (click)="editPlan(plan)"
+          ></button>
+          <button
+            pButton
+            type="button"
+            icon="pi pi-trash"
+            class="p-button-rounded p-button-text p-button-danger"
+            (click)="deletePlan(plan)"
+          ></button>
         </td>
       </tr>
     </ng-template>
@@ -1000,7 +1084,12 @@ export class SubscriptionPlansComponent implements OnInit {
 </p-card>
 
 <!-- Edit Dialog -->
-<p-dialog [(visible)]="displayDialog" [header]="'Edit Plan'" [modal]="true" [style]="{ width: '50vw' }">
+<p-dialog
+  [(visible)]="displayDialog"
+  [header]="'Edit Plan'"
+  [modal]="true"
+  [style]="{ width: '50vw' }"
+>
   <div class="form-group">
     <label>Name</label>
     <input pInputText [(ngModel)]="selectedPlan.name" class="w-full" />
@@ -1008,17 +1097,37 @@ export class SubscriptionPlansComponent implements OnInit {
 
   <div class="form-group">
     <label>Price</label>
-    <p-inputNumber [(ngModel)]="selectedPlan.price" mode="currency" currency="USD" [useGrouping]="true"></p-inputNumber>
+    <p-inputNumber
+      [(ngModel)]="selectedPlan.price"
+      mode="currency"
+      currency="USD"
+      [useGrouping]="true"
+    ></p-inputNumber>
   </div>
 
   <div class="form-group">
     <label>Max Leads</label>
-    <p-inputNumber [(ngModel)]="selectedPlan.maxLeads" [useGrouping]="true"></p-inputNumber>
+    <p-inputNumber
+      [(ngModel)]="selectedPlan.maxLeads"
+      [useGrouping]="true"
+    ></p-inputNumber>
   </div>
 
   <ng-template pTemplate="footer">
-    <button pButton type="button" label="Cancel" (click)="displayDialog = false" class="p-button-text"></button>
-    <button pButton type="button" label="Save" (click)="savePlan()" icon="pi pi-check"></button>
+    <button
+      pButton
+      type="button"
+      label="Cancel"
+      (click)="displayDialog = false"
+      class="p-button-text"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Save"
+      (click)="savePlan()"
+      icon="pi pi-check"
+    ></button>
   </ng-template>
 </p-dialog>
 ```
@@ -1084,11 +1193,13 @@ export class SubscriptionPlansComponent implements OnInit {
 ### Step 3.5: Apply Same Pattern to Other Super Admin Pages
 
 Repeat Steps 3.2-3.4 for:
+
 - `marketplace-config.component.ts`
 - `masking-config.component.ts`
 - `agency-list.component.ts`
 
 Focus on:
+
 1. Use p-table instead of custom tables
 2. Use p-card for layouts
 3. Use p-dialog for modals
@@ -1119,6 +1230,7 @@ git commit -m "refactor: redesign Super Admin UI with PrimeNG Sakai components"
 ## Task 4: User Guide / Help Pages
 
 **Files:**
+
 - Create: `frontend/eliteleads-ui/src/app/features/help/help.component.ts`
 - Create: `frontend/eliteleads-ui/src/app/features/help/help.component.html`
 - Create: `frontend/eliteleads-ui/src/app/features/help/help.component.scss`
@@ -1130,7 +1242,7 @@ git commit -m "refactor: redesign Super Admin UI with PrimeNG Sakai components"
 ```typescript
 // frontend/eliteleads-ui/src/app/shared/services/help.service.ts
 
-import { Injectable } from '@angular/core';
+import { Injectable } from "@angular/core";
 
 export interface HelpTopic {
   id: string;
@@ -1143,16 +1255,16 @@ export interface HelpTopic {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root",
 })
 export class HelpService {
   private helpTopics: HelpTopic[] = [
     // Getting Started
     {
-      id: 'registration',
-      title: 'Registration & Profile Setup',
-      category: 'Getting Started',
-      description: 'Create your EliteLeads account and set up your profile',
+      id: "registration",
+      title: "Registration & Profile Setup",
+      category: "Getting Started",
+      description: "Create your EliteLeads account and set up your profile",
       content: `
         <h3>How to Register</h3>
         <ol>
@@ -1162,14 +1274,14 @@ export class HelpService {
           <li>Complete your profile with company name and phone</li>
         </ol>
       `,
-      keywords: ['register', 'signup', 'account', 'profile'],
-      icon: 'pi pi-user'
+      keywords: ["register", "signup", "account", "profile"],
+      icon: "pi pi-user",
     },
     {
-      id: 'team-invitation',
-      title: 'Invite Team Members',
-      category: 'Getting Started',
-      description: 'Add team members to your EliteLeads account',
+      id: "team-invitation",
+      title: "Invite Team Members",
+      category: "Getting Started",
+      description: "Add team members to your EliteLeads account",
       content: `
         <h3>How to Invite Team Members</h3>
         <ol>
@@ -1180,15 +1292,15 @@ export class HelpService {
           <li>Send invitation</li>
         </ol>
       `,
-      keywords: ['team', 'invite', 'member', 'user'],
-      icon: 'pi pi-users'
+      keywords: ["team", "invite", "member", "user"],
+      icon: "pi pi-users",
     },
     // Lead Management
     {
-      id: 'import-leads',
-      title: 'Import Leads',
-      category: 'Lead Management',
-      description: 'Add leads to your account via CSV upload or API',
+      id: "import-leads",
+      title: "Import Leads",
+      category: "Lead Management",
+      description: "Add leads to your account via CSV upload or API",
       content: `
         <h3>How to Import Leads</h3>
         <p>EliteLeads supports bulk lead import via CSV file.</p>
@@ -1201,14 +1313,14 @@ export class HelpService {
           <li>Review and confirm import</li>
         </ol>
       `,
-      keywords: ['import', 'upload', 'csv', 'bulk', 'leads'],
-      icon: 'pi pi-upload'
+      keywords: ["import", "upload", "csv", "bulk", "leads"],
+      icon: "pi pi-upload",
     },
     {
-      id: 'pipeline-management',
-      title: 'Manage Your Pipeline',
-      category: 'Lead Management',
-      description: 'Organize leads through stages and track progress',
+      id: "pipeline-management",
+      title: "Manage Your Pipeline",
+      category: "Lead Management",
+      description: "Organize leads through stages and track progress",
       content: `
         <h3>Pipeline Stages</h3>
         <p>The default pipeline includes these stages:</p>
@@ -1222,15 +1334,15 @@ export class HelpService {
           <li><strong>Lost</strong> - Deal lost</li>
         </ul>
       `,
-      keywords: ['pipeline', 'stage', 'kanban', 'workflow'],
-      icon: 'pi pi-sitemap'
+      keywords: ["pipeline", "stage", "kanban", "workflow"],
+      icon: "pi pi-sitemap",
     },
     // Campaigns
     {
-      id: 'create-campaign',
-      title: 'Create a Campaign',
-      category: 'Campaigns',
-      description: 'Launch marketing or sales campaigns',
+      id: "create-campaign",
+      title: "Create a Campaign",
+      category: "Campaigns",
+      description: "Launch marketing or sales campaigns",
       content: `
         <h3>How to Create a Campaign</h3>
         <ol>
@@ -1242,15 +1354,15 @@ export class HelpService {
           <li>Launch campaign</li>
         </ol>
       `,
-      keywords: ['campaign', 'create', 'launch', 'marketing'],
-      icon: 'pi pi-send'
+      keywords: ["campaign", "create", "launch", "marketing"],
+      icon: "pi pi-send",
     },
     // Marketplace
     {
-      id: 'browse-marketplace',
-      title: 'Browse the Marketplace',
-      category: 'Marketplace',
-      description: 'Find and purchase high-quality leads',
+      id: "browse-marketplace",
+      title: "Browse the Marketplace",
+      category: "Marketplace",
+      description: "Find and purchase high-quality leads",
       content: `
         <h3>How to Browse Leads</h3>
         <ol>
@@ -1261,15 +1373,15 @@ export class HelpService {
           <li>Click "Purchase" to add to your account</li>
         </ol>
       `,
-      keywords: ['marketplace', 'purchase', 'browse', 'leads'],
-      icon: 'pi pi-shopping-cart'
+      keywords: ["marketplace", "purchase", "browse", "leads"],
+      icon: "pi pi-shopping-cart",
     },
     // Reports & Analytics
     {
-      id: 'view-insights',
-      title: 'View Insights & Reports',
-      category: 'Reports',
-      description: 'Track performance metrics and analytics',
+      id: "view-insights",
+      title: "View Insights & Reports",
+      category: "Reports",
+      description: "Track performance metrics and analytics",
       content: `
         <h3>Available Reports</h3>
         <ul>
@@ -1279,9 +1391,9 @@ export class HelpService {
           <li><strong>Performance by Source</strong> - Which sources perform best</li>
         </ul>
       `,
-      keywords: ['insights', 'reports', 'analytics', 'dashboard'],
-      icon: 'pi pi-chart-bar'
-    }
+      keywords: ["insights", "reports", "analytics", "dashboard"],
+      icon: "pi pi-chart-bar",
+    },
   ];
 
   getTopics(): HelpTopic[] {
@@ -1289,24 +1401,24 @@ export class HelpService {
   }
 
   getTopicById(id: string): HelpTopic | undefined {
-    return this.helpTopics.find(t => t.id === id);
+    return this.helpTopics.find((t) => t.id === id);
   }
 
   getTopicsByCategory(category: string): HelpTopic[] {
-    return this.helpTopics.filter(t => t.category === category);
+    return this.helpTopics.filter((t) => t.category === category);
   }
 
   getCategories(): string[] {
-    return Array.from(new Set(this.helpTopics.map(t => t.category)));
+    return Array.from(new Set(this.helpTopics.map((t) => t.category)));
   }
 
   searchTopics(searchTerm: string): HelpTopic[] {
     const term = searchTerm.toLowerCase();
     return this.helpTopics.filter(
-      topic =>
+      (topic) =>
         topic.title.toLowerCase().includes(term) ||
         topic.description.toLowerCase().includes(term) ||
-        topic.keywords.some(k => k.toLowerCase().includes(term))
+        topic.keywords.some((k) => k.toLowerCase().includes(term)),
     );
   }
 }
@@ -1317,33 +1429,40 @@ export class HelpService {
 ```typescript
 // frontend/eliteleads-ui/src/app/features/help/help.component.ts
 
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule, ActivatedRoute } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { InputTextModule } from 'primeng/inputtext';
-import { CardModule } from 'primeng/card';
-import { AccordionModule } from 'primeng/accordion';
-import { HelpService, HelpTopic } from '../../shared/services/help.service';
+import { Component, OnInit } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { RouterModule, ActivatedRoute } from "@angular/router";
+import { FormsModule } from "@angular/forms";
+import { InputTextModule } from "primeng/inputtext";
+import { CardModule } from "primeng/card";
+import { AccordionModule } from "primeng/accordion";
+import { HelpService, HelpTopic } from "../../shared/services/help.service";
 
 @Component({
-  selector: 'app-help',
+  selector: "app-help",
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, InputTextModule, CardModule, AccordionModule],
-  templateUrl: './help.component.html',
-  styleUrls: ['./help.component.scss']
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    InputTextModule,
+    CardModule,
+    AccordionModule,
+  ],
+  templateUrl: "./help.component.html",
+  styleUrls: ["./help.component.scss"],
 })
 export class HelpComponent implements OnInit {
   allTopics: HelpTopic[] = [];
   filteredTopics: HelpTopic[] = [];
   categories: string[] = [];
-  selectedCategory: string = '';
-  searchTerm: string = '';
+  selectedCategory: string = "";
+  searchTerm: string = "";
   selectedTopic: HelpTopic | null = null;
 
   constructor(
     private helpService: HelpService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
@@ -1352,9 +1471,10 @@ export class HelpComponent implements OnInit {
     this.filteredTopics = this.allTopics;
 
     // Check if topic ID is in route
-    this.route.queryParams.subscribe(params => {
-      if (params['topic']) {
-        this.selectedTopic = this.helpService.getTopicById(params['topic']) || null;
+    this.route.queryParams.subscribe((params) => {
+      if (params["topic"]) {
+        this.selectedTopic =
+          this.helpService.getTopicById(params["topic"]) || null;
       }
     });
   }
@@ -1371,7 +1491,7 @@ export class HelpComponent implements OnInit {
   onSearch(): void {
     if (this.searchTerm.trim()) {
       this.filteredTopics = this.helpService.searchTopics(this.searchTerm);
-      this.selectedCategory = '';
+      this.selectedCategory = "";
     } else {
       this.filteredTopics = this.allTopics;
     }
@@ -1466,7 +1586,14 @@ export class HelpComponent implements OnInit {
 
       <!-- Topic Detail -->
       <div *ngIf="selectedTopic" class="topic-detail">
-        <button pButton type="button" label="Back" icon="pi pi-arrow-left" (click)="closeTopic()" class="back-btn"></button>
+        <button
+          pButton
+          type="button"
+          label="Back"
+          icon="pi pi-arrow-left"
+          (click)="closeTopic()"
+          class="back-btn"
+        ></button>
 
         <p-card>
           <ng-template pTemplate="header">
@@ -1553,7 +1680,7 @@ export class HelpComponent implements OnInit {
 .category-btn {
   padding: 12px 16px;
   border: 1px solid var(--border);
-  background: var(--card-bg);
+
   color: var(--text-primary);
   border-radius: 6px;
   cursor: pointer;
@@ -1714,7 +1841,7 @@ export class HelpComponent implements OnInit {
     position: sticky;
     top: 0;
     z-index: 10;
-    background: var(--card-bg);
+
     padding: 16px;
     border-radius: 8px;
   }
@@ -1775,12 +1902,12 @@ git commit -m "feat: add comprehensive user guide and help documentation"
 
 ## Success Criteria
 
-| Feature | Tests | Status |
-|---------|-------|--------|
-| Breadcrumbs | Navigation, styling, responsive | ⏳ Pending |
-| Lead Filters | Search, filters, responsive | ⏳ Pending |
-| Super Admin UI | PrimeNG components, styling | ⏳ Pending |
-| Help Pages | Search, categories, responsive | ⏳ Pending |
+| Feature        | Tests                           | Status     |
+| -------------- | ------------------------------- | ---------- |
+| Breadcrumbs    | Navigation, styling, responsive | ⏳ Pending |
+| Lead Filters   | Search, filters, responsive     | ⏳ Pending |
+| Super Admin UI | PrimeNG components, styling     | ⏳ Pending |
+| Help Pages     | Search, categories, responsive  | ⏳ Pending |
 
 ---
 
