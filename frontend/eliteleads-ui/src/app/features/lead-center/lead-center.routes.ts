@@ -12,6 +12,11 @@ export const LEAD_CENTER_ROUTES: Routes = [
     data: { breadcrumbs: [{ label: 'Pipeline' }] }
   },
   {
+    path: 'inbox',
+    loadComponent: () => import('../leads/components/unassigned-leads/unassigned-leads.component').then(m => m.UnassignedLeadsComponent),
+    data: { breadcrumbs: [{ label: 'Lead Inbox' }] }
+  },
+  {
     path: 'unassigned',
     loadComponent: () => import('./components/unassigned-pool/unassigned-pool.component').then(m => m.UnassignedPoolComponent),
     data: { breadcrumbs: [{ label: 'Unassigned' }] }
