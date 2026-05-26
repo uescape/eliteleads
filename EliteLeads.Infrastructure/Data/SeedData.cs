@@ -683,34 +683,40 @@ public static class SeedData
         const string menuName = "Lead Inbox";
         const string menuPath = "/leads/inbox";
 
-        if (await context.Menus.AnyAsync(m => m.MenuName == menuName))
-            return;
+        var menu = await context.Menus.FirstOrDefaultAsync(m => m.MenuName == menuName);
+        if (menu == null)
+        {
+            var parent = await context.Menus
+                .FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
+            if (parent == null) return;
 
-        var parent = await context.Menus
-            .FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
-        if (parent == null) return;
+            menu = new Menu
+            {
+                MenuName     = menuName,
+                MenuPath     = menuPath,
+                ParentMenuId = parent.MenuId,
+                DisplayOrder = 0,
+                Icon         = "pi pi-inbox"
+            };
+            context.Menus.Add(menu);
+            await context.SaveChangesAsync();
+        }
 
         var adminRole = await roleManager.FindByNameAsync("Admin");
         if (adminRole == null) return;
 
-        var menu = new Menu
+        var exists = await context.RoleMenus.AnyAsync(
+            rm => rm.RoleId == adminRole.Id && rm.MenuId == menu.MenuId);
+        if (!exists)
         {
-            MenuName     = menuName,
-            MenuPath     = menuPath,
-            ParentMenuId = parent.MenuId,
-            DisplayOrder = 0,
-            Icon         = "pi pi-inbox"
-        };
-        context.Menus.Add(menu);
-
-        context.RoleMenus.Add(new RoleMenu
-        {
-            RoleId    = adminRole.Id,
-            Menu      = menu,
-            GrantedAt = DateTime.UtcNow
-        });
-
-        await context.SaveChangesAsync();
+            context.RoleMenus.Add(new RoleMenu
+            {
+                RoleId    = adminRole.Id,
+                MenuId    = menu.MenuId,
+                GrantedAt = DateTime.UtcNow
+            });
+            await context.SaveChangesAsync();
+        }
     }
 
     private static async Task SeedCampaignsAsync(EliteLeadsDbContext context)
