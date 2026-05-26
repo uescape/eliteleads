@@ -118,7 +118,6 @@ export class LeadDetailComponent implements OnInit, OnDestroy {
     this.loadLead();
     this.loadStages();
     this.loadUsers();
-    this.loadActivities();
   }
 
   ngOnDestroy(): void {
