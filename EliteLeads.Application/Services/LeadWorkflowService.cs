@@ -212,8 +212,6 @@ public class LeadWorkflowService : ILeadWorkflowService
     public async Task<ApiResponse<List<ActivityResponseDto>>> GetActivitiesAsync(
         long acquisitionId, long userId)
     {
-        await _enforcement.CheckFeatureAsync(userId, PlanFeature.ActivityLog);
-
         var acquisition = await _context.LeadAcquisitions
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.AcquisitionId == acquisitionId && a.IsDeleted != true);
