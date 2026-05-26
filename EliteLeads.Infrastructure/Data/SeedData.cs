@@ -680,51 +680,46 @@ public static class SeedData
         EliteLeadsDbContext context,
         RoleManager<ApplicationRole> roleManager)
     {
-        // Step 1: ensure the menu record exists
-        var menu = await context.Menus.FirstOrDefaultAsync(m => m.MenuPath == "/leads/inbox");
-        if (menu == null)
-        {
-            var parent = await context.Menus
-                .FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
-            if (parent == null) return;
+        const string menuName = "Lead Inbox";
+        const string menuPath = "/leads/inbox";
 
-            menu = new Menu
-            {
-                MenuName     = "Lead Inbox",
-                MenuPath     = "/leads/inbox",
-                ParentMenuId = parent.MenuId,
-                DisplayOrder = 0,
-                Icon         = "pi pi-inbox"
-            };
-            context.Menus.Add(menu);
-            await context.SaveChangesAsync();
-        }
+        if (await context.Menus.AnyAsync(m => m.MenuName == menuName))
+            return;
 
-        // Step 2: ensure Admin role has this menu (idempotent)
+        var parent = await context.Menus
+            .FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
+        if (parent == null) return;
+
         var adminRole = await roleManager.FindByNameAsync("Admin");
         if (adminRole == null) return;
 
-        var exists = await context.RoleMenus.AnyAsync(
-            rm => rm.RoleId == adminRole.Id && rm.MenuId == menu.MenuId);
-        if (!exists)
+        var menu = new Menu
         {
-            context.RoleMenus.Add(new RoleMenu
-            {
-                RoleId    = adminRole.Id,
-                MenuId    = menu.MenuId,
-                GrantedAt = DateTime.UtcNow
-            });
-            await context.SaveChangesAsync();
-        }
+            MenuName     = menuName,
+            MenuPath     = menuPath,
+            ParentMenuId = parent.MenuId,
+            DisplayOrder = 0,
+            Icon         = "pi pi-inbox"
+        };
+        context.Menus.Add(menu);
+
+        context.RoleMenus.Add(new RoleMenu
+        {
+            RoleId    = adminRole.Id,
+            Menu      = menu,
+            GrantedAt = DateTime.UtcNow
+        });
+
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedCampaignsAsync(EliteLeadsDbContext context)
     {
-        if (await context.Campaigns.AnyAsync()) return;
-
         var admin = await context.Users
             .FirstOrDefaultAsync(u => u.Email == "admin@example.com");
         if (admin?.AgencyId == null) return;
+
+        if (await context.Campaigns.AnyAsync(c => c.AgencyId == admin.AgencyId.Value)) return;
 
         var campaigns = new List<Campaign>
         {
