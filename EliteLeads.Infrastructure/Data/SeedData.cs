@@ -20,7 +20,7 @@ public static class SeedData
         await SeedFieldMaskingConfigAsync(context);
         await SeedMenusAsync(context);
         await EnsureAgencyDashboardMenuAsync(context, roleManager);
-        await EnsureLeadInboxMenuAsync(context);
+        await EnsureLeadInboxMenuAsync(context, roleManager);
 
         var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
 
@@ -675,23 +675,46 @@ public static class SeedData
         await context.SaveChangesAsync();
     }
 
-    private static async Task EnsureLeadInboxMenuAsync(EliteLeadsDbContext context)
+    private static async Task EnsureLeadInboxMenuAsync(
+        EliteLeadsDbContext context,
+        RoleManager<ApplicationRole> roleManager)
     {
-        if (await context.Menus.AnyAsync(m => m.MenuPath == "/leads/inbox"))
-            return;
-
-        var parent = await context.Menus.FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
-        if (parent == null) return;
-
-        context.Menus.Add(new Menu
+        // Step 1: ensure the menu record exists
+        var menu = await context.Menus.FirstOrDefaultAsync(m => m.MenuPath == "/leads/inbox");
+        if (menu == null)
         {
-            MenuName     = "Lead Inbox",
-            MenuPath     = "/leads/inbox",
-            ParentMenuId = parent.MenuId,
-            DisplayOrder = 0,
-            Icon         = "pi pi-inbox"
-        });
-        await context.SaveChangesAsync();
+            var parent = await context.Menus
+                .FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
+            if (parent == null) return;
+
+            menu = new Menu
+            {
+                MenuName     = "Lead Inbox",
+                MenuPath     = "/leads/inbox",
+                ParentMenuId = parent.MenuId,
+                DisplayOrder = 0,
+                Icon         = "pi pi-inbox"
+            };
+            context.Menus.Add(menu);
+            await context.SaveChangesAsync();
+        }
+
+        // Step 2: ensure Admin role has this menu (idempotent)
+        var adminRole = await roleManager.FindByNameAsync("Admin");
+        if (adminRole == null) return;
+
+        var exists = await context.RoleMenus.AnyAsync(
+            rm => rm.RoleId == adminRole.Id && rm.MenuId == menu.MenuId);
+        if (!exists)
+        {
+            context.RoleMenus.Add(new RoleMenu
+            {
+                RoleId    = adminRole.Id,
+                MenuId    = menu.MenuId,
+                GrantedAt = DateTime.UtcNow
+            });
+            await context.SaveChangesAsync();
+        }
     }
 
     private static async Task SeedDefaultAgencyAsync(EliteLeadsDbContext context)
