@@ -95,7 +95,6 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.loadTasks(1);
     this.loadUsers();
   }
 
