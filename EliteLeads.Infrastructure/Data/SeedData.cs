@@ -134,6 +134,7 @@ public static class SeedData
 
         // Ensure SuperAdmin role and user exist independently (idempotent, never wipes existing data)
         await EnsureSuperAdminAsync(userManager, roleManager);
+        await SeedDefaultAgencyAsync(context);
     }
 
     private static async Task SeedLookupsAsync(EliteLeadsDbContext context)
@@ -690,6 +691,42 @@ public static class SeedData
             DisplayOrder = 0,
             Icon         = "pi pi-inbox"
         });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedDefaultAgencyAsync(EliteLeadsDbContext context)
+    {
+        // Already seeded if admin user has an AgencyId
+        var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@example.com");
+        if (admin == null || admin.AgencyId != null) return;
+
+        var proPlan = await context.SubscriptionPlans
+            .FirstOrDefaultAsync(p => p.PlanName == "Pro");
+        if (proPlan == null) return;
+
+        var agency = new Agency
+        {
+            AgencyName        = "EliteLeads Demo Agency",
+            OwnerUserId       = admin.Id,
+            SubscriptionPlanId = proPlan.PlanId,
+            SubscriptionStatus = "Active",
+            SubscriptionStart  = DateTime.UtcNow,
+            MaxUsers           = -1,
+            IsActive           = true,
+            CreatedAt          = DateTime.UtcNow
+        };
+        context.Agencies.Add(agency);
+        await context.SaveChangesAsync();
+
+        var seedEmails = new[] {
+            "admin@example.com", "manager1@example.com",
+            "rep1@example.com",  "rep2@example.com"
+        };
+        var users = await context.Users
+            .Where(u => seedEmails.Contains(u.Email!))
+            .ToListAsync();
+        foreach (var user in users)
+            user.AgencyId = agency.AgencyId;
         await context.SaveChangesAsync();
     }
 }
