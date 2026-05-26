@@ -135,6 +135,7 @@ public static class SeedData
         // Ensure SuperAdmin role and user exist independently (idempotent, never wipes existing data)
         await EnsureSuperAdminAsync(userManager, roleManager);
         await SeedDefaultAgencyAsync(context);
+        await SeedCampaignsAsync(context);
     }
 
     private static async Task SeedLookupsAsync(EliteLeadsDbContext context)
@@ -715,6 +716,58 @@ public static class SeedData
             });
             await context.SaveChangesAsync();
         }
+    }
+
+    private static async Task SeedCampaignsAsync(EliteLeadsDbContext context)
+    {
+        if (await context.Campaigns.AnyAsync()) return;
+
+        var admin = await context.Users
+            .FirstOrDefaultAsync(u => u.Email == "admin@example.com");
+        if (admin?.AgencyId == null) return;
+
+        var campaigns = new List<Campaign>
+        {
+            new()
+            {
+                AgencyId    = admin.AgencyId.Value,
+                Name        = "Q2 Enterprise Outreach",
+                Description = "Target enterprise accounts in the Q2 window.",
+                Status      = "Active",
+                StartDate   = new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
+                EndDate     = new DateTime(2026, 6, 30, 0, 0, 0, DateTimeKind.Utc),
+                CreatedBy   = admin.Id,
+                CreatedAt   = DateTime.UtcNow,
+                IsDeleted   = false
+            },
+            new()
+            {
+                AgencyId    = admin.AgencyId.Value,
+                Name        = "SMB Re-engagement",
+                Description = "Re-engage lapsed SMB prospects.",
+                Status      = "Active",
+                StartDate   = new DateTime(2026, 5, 1, 0, 0, 0, DateTimeKind.Utc),
+                EndDate     = new DateTime(2026, 7, 31, 0, 0, 0, DateTimeKind.Utc),
+                CreatedBy   = admin.Id,
+                CreatedAt   = DateTime.UtcNow,
+                IsDeleted   = false
+            },
+            new()
+            {
+                AgencyId    = admin.AgencyId.Value,
+                Name        = "Tech Sector Push",
+                Description = "Focused outreach to technology sector leads.",
+                Status      = "Draft",
+                StartDate   = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc),
+                EndDate     = new DateTime(2026, 8, 31, 0, 0, 0, DateTimeKind.Utc),
+                CreatedBy   = admin.Id,
+                CreatedAt   = DateTime.UtcNow,
+                IsDeleted   = false
+            }
+        };
+
+        await context.Campaigns.AddRangeAsync(campaigns);
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedDefaultAgencyAsync(EliteLeadsDbContext context)
