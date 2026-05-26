@@ -41,11 +41,13 @@
     </div>
 
     <div class="app-card-body--flush">
-      @if (loading) {
+      @if (loading && tasks.length === 0) {
         @for (_ of [1, 2, 3, 4, 5]; track _) {
           <p-skeleton height="2.5rem" styleClass="mb-2" />
         }
-      } @else {
+      }
+
+      <div [hidden]="loading && tasks.length === 0">
         <div class="table-responsive">
           <p-table
             [value]="tasks"
@@ -124,7 +126,7 @@
             </ng-template>
           </p-table>
         </div>
-      }
+      </div>
     </div>
   </div>
 
