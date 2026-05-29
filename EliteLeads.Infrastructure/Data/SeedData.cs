@@ -773,19 +773,30 @@ public static class SeedData
 
     private static async Task SeedDefaultAgencyAsync(EliteLeadsDbContext context)
     {
-        // Already seeded if admin user has an AgencyId
         var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@example.com");
-        if (admin == null || admin.AgencyId != null) return;
+        if (admin == null) return;
 
-        var proPlan = await context.SubscriptionPlans
-            .FirstOrDefaultAsync(p => p.PlanName == "Pro");
-        if (proPlan == null) return;
+        var teamPlan = await context.SubscriptionPlans
+            .FirstOrDefaultAsync(p => p.PlanName == "Team");
+        if (teamPlan == null) return;
+
+        if (admin.AgencyId != null)
+        {
+            // Agency already exists — ensure it's on the Team plan (idempotent upgrade)
+            var existing = await context.Agencies.FindAsync(admin.AgencyId.Value);
+            if (existing != null && existing.SubscriptionPlanId != teamPlan.PlanId)
+            {
+                existing.SubscriptionPlanId = teamPlan.PlanId;
+                await context.SaveChangesAsync();
+            }
+            return;
+        }
 
         var agency = new Agency
         {
-            AgencyName        = "EliteLeads Demo Agency",
-            OwnerUserId       = admin.Id,
-            SubscriptionPlanId = proPlan.PlanId,
+            AgencyName         = "EliteLeads Demo Agency",
+            OwnerUserId        = admin.Id,
+            SubscriptionPlanId = teamPlan.PlanId,
             SubscriptionStatus = "Active",
             SubscriptionStart  = DateTime.UtcNow,
             MaxUsers           = -1,
