@@ -21,3 +21,14 @@ export interface InventoryLogsPage {
   page: number;
   pageSize: number;
 }
+
+export interface LeadMapCountry {
+  country: string;
+  count: number;
+}
+
+export interface LeadMapData {
+  totalLeads: number;
+  leadsWithLocation: number;
+  byCountry: LeadMapCountry[];
+}

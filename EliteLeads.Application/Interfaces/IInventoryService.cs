@@ -12,4 +12,6 @@ public interface IInventoryService
     /// </summary>
     Task<ApiResponse<InventoryLogsPagedDto>> GetLogsAsync(
         string? type, string? search, int page, int pageSize, long userId);
+
+    Task<ApiResponse<LeadMapDataDto>> GetMapDataAsync(long userId);
 }

@@ -83,6 +83,7 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<ContactSubmission> ContactSubmissions { get; set; }
 
+        public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
@@ -1141,6 +1142,19 @@ namespace EliteLeads.Infrastructure.Data
                 // Recent leads: descending on CreatedAt
                 entity.HasIndex(e => new { e.AgencyId, e.CreatedAt })
                     .HasName("IX_Lead_AgencyId_CreatedAt");
+            });
+
+            // ── AuditLog ──────────────────────────────────────────────────────
+            builder.Entity<AuditLog>(entity =>
+            {
+                entity.HasKey(e => e.LogId);
+                entity.ToTable("AuditLogs");
+                entity.Property(e => e.EntityType).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.Action).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.Details).HasMaxLength(2000);
+                entity.Property(e => e.IpAddress).HasMaxLength(50);
+                entity.HasIndex(e => e.CreatedAt);
+                entity.HasIndex(e => new { e.AgencyId, e.CreatedAt });
             });
         }
     }

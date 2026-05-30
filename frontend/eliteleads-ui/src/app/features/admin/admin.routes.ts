@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-soon.component';
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -19,7 +18,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'audit',
-    component: ComingSoonComponent,
+    loadComponent: () => import('./components/audit-trail/audit-trail.component').then(m => m.AuditTrailComponent),
     data: { title: 'System Audit Trail', breadcrumbs: [{ label: 'Audit Trail' }] }
   },
   {

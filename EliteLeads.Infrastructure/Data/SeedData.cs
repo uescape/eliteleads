@@ -136,6 +136,8 @@ public static class SeedData
         await EnsureSuperAdminAsync(userManager, roleManager);
         await SeedDefaultAgencyAsync(context);
         await SeedCampaignsAsync(context);
+        await SeedCreditTransactionsAsync(context);
+        await SeedAuditLogsAsync(context);
     }
 
     private static async Task SeedLookupsAsync(EliteLeadsDbContext context)
@@ -815,6 +817,67 @@ public static class SeedData
             .ToListAsync();
         foreach (var user in users)
             user.AgencyId = agency.AgencyId;
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedCreditTransactionsAsync(EliteLeadsDbContext context)
+    {
+        if (await context.LeadCreditTransactions.AnyAsync()) return;
+
+        var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@example.com");
+        if (admin == null) return;
+
+        var agencyId = admin.AgencyId;
+        var baseTime = DateTime.UtcNow.AddDays(-30);
+
+        var transactions = new[]
+        {
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Earned", Credits = 500, Reason = "Initial credit grant on account creation", CreatedBy = admin.Id, CreatedAt = baseTime },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Earned", Credits = 200, Reason = "Referral bonus — referred new agency", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(3) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Spent",  Credits = -50, Reason = "Lead acquisition from marketplace", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(5) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Spent",  Credits = -30, Reason = "Lead acquisition from marketplace", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(7) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Earned", Credits = 100, Reason = "Monthly subscription credit top-up", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(10) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Spent",  Credits = -75, Reason = "Bulk lead acquisition — 3 leads", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(12) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Adjusted", Credits = 25, Reason = "Admin credit adjustment — billing correction", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(15) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Spent",  Credits = -50, Reason = "Lead acquisition from marketplace", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(18) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Earned", Credits = 50,  Reason = "Published 2 leads to marketplace", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(20) },
+            new LeadCreditTransaction { AgencyId = agencyId, UserId = admin.Id, Type = "Spent",  Credits = -25, Reason = "Lead acquisition from marketplace", CreatedBy = admin.Id, CreatedAt = baseTime.AddDays(25) },
+        };
+
+        context.LeadCreditTransactions.AddRange(transactions);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedAuditLogsAsync(EliteLeadsDbContext context)
+    {
+        if (await context.AuditLogs.AnyAsync()) return;
+
+        var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@example.com");
+        if (admin == null) return;
+
+        var agencyId = admin.AgencyId;
+        var baseTime = DateTime.UtcNow.AddDays(-14);
+
+        var logs = new[]
+        {
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "User",     EntityId = admin.Id.ToString(), Action = "Login",     Details = "Successful login from web application",                     IpAddress = "192.168.1.1",   CreatedAt = baseTime },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Lead",     EntityId = "1",                 Action = "Created",   Details = "New lead added: John Smith (Acme Corp)",                    IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddHours(1) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Campaign",  EntityId = "1",                 Action = "Created",   Details = "Campaign created: Q2 Enterprise Outreach",                  IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddHours(2) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Lead",     EntityId = "2",                 Action = "Updated",   Details = "Lead status changed: New → Contacted",                      IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddHours(4) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "ApiKey",   EntityId = "1",                 Action = "Created",   Details = "API key generated: Production Integration Key",              IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(1) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Webhook",  EntityId = "1",                 Action = "Configured", Details = "Webhook endpoint configured: https://api.example.com/hook", IpAddress = "192.168.1.100", CreatedAt = baseTime.AddDays(2) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "User",     EntityId = "2",                 Action = "Created",   Details = "New user created: manager1@example.com (Sales Manager role)", IpAddress = "192.168.1.1",  CreatedAt = baseTime.AddDays(2).AddHours(1) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Lead",     EntityId = "3",                 Action = "Exported",  Details = "Lead data exported to CSV — 47 records",                    IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(3) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Campaign",  EntityId = "2",                 Action = "Updated",   Details = "Campaign status changed: Active → Paused",                  IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(4) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Lead",     EntityId = "5",                 Action = "Deleted",   Details = "Lead soft-deleted: duplicate entry removed",                IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(5) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Agency",   EntityId = agencyId?.ToString(), Action = "Updated",  Details = "Agency subscription upgraded to Team plan",                  IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(6) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "User",     EntityId = "3",                 Action = "Updated",   Details = "User role changed: Sales Rep → Sales Manager",              IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(7) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "ApiKey",   EntityId = "1",                 Action = "Deleted",   Details = "API key revoked: Production Integration Key",               IpAddress = "192.168.1.50",  CreatedAt = baseTime.AddDays(9) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "Lead",     EntityId = "10",                Action = "Updated",   Details = "Lead assigned to new owner: rep1@example.com",             IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(11) },
+            new AuditLog { AgencyId = agencyId, UserId = admin.Id, EntityType = "User",     EntityId = admin.Id.ToString(), Action = "Login",     Details = "Successful login from web application",                     IpAddress = "192.168.1.1",   CreatedAt = baseTime.AddDays(13) },
+        };
+
+        context.AuditLogs.AddRange(logs);
         await context.SaveChangesAsync();
     }
 }

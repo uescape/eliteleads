@@ -1,0 +1,106 @@
+using System.Security.Claims;
+using EliteLeads.Application.DTOs;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace EliteLeads.API.Controllers;
+
+[ApiController]
+[Route("api/agencies")]
+[Authorize]
+public class AgenciesController : ControllerBase
+{
+    private readonly EliteLeadsDbContext _context;
+
+    public AgenciesController(EliteLeadsDbContext context)
+    {
+        _context = context;
+    }
+
+    private long GetCurrentUserId()
+    {
+        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return long.TryParse(claim, out var id) ? id : 0;
+    }
+
+    [HttpGet("commissions/summary")]
+    public async Task<IActionResult> GetCommissionSummary()
+    {
+        var userId = GetCurrentUserId();
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return Unauthorized(new { success = false, message = "User not found." });
+
+        var query = _context.LeadCreditTransactions.AsNoTracking();
+        query = user.AgencyId.HasValue
+            ? query.Where(t => t.AgencyId == user.AgencyId)
+            : query.Where(t => t.UserId == userId);
+
+        var transactions = await query.ToListAsync();
+
+        var summary = new CommissionSummaryDto
+        {
+            TotalEarned = transactions.Where(t => t.Type == "Earned").Sum(t => t.Credits),
+            TotalSpent = Math.Abs(transactions.Where(t => t.Type == "Spent").Sum(t => t.Credits)),
+            TotalAdjustments = transactions.Where(t => t.Type == "Adjusted").Sum(t => t.Credits),
+            NetCredits = transactions.Sum(t => t.Credits),
+            TransactionCount = transactions.Count
+        };
+
+        return Ok(new { success = true, data = summary, message = "" });
+    }
+
+    [HttpGet("commissions/transactions")]
+    public async Task<IActionResult> GetCommissionTransactions(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        var userId = GetCurrentUserId();
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return Unauthorized(new { success = false, message = "User not found." });
+
+        pageSize = Math.Min(pageSize, 50);
+        page = Math.Max(page, 1);
+
+        var query = _context.LeadCreditTransactions
+            .AsNoTracking()
+            .Include(t => t.CreatedByNavigation);
+
+        IQueryable<EliteLeads.Domain.Entities.LeadCreditTransaction> filtered = user.AgencyId.HasValue
+            ? query.Where(t => t.AgencyId == user.AgencyId)
+            : query.Where(t => t.UserId == userId);
+
+        var totalCount = await filtered.CountAsync();
+        var rawItems = await filtered
+            .OrderByDescending(t => t.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        var items = rawItems.Select(t => new CommissionTransactionDto
+        {
+            TransactionId = t.TransactionId,
+            Type = t.Type,
+            Credits = t.Credits,
+            Reason = t.Reason,
+            PerformedByName = t.CreatedByNavigation?.UserName,
+            CreatedAt = t.CreatedAt.ToString("O")
+        }).ToList();
+
+        return Ok(new
+        {
+            success = true,
+            data = new CommissionTransactionsPagedDto
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            },
+            message = ""
+        });
+    }
+}

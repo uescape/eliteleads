@@ -1,0 +1,28 @@
+namespace EliteLeads.Application.DTOs;
+
+public class CommissionSummaryDto
+{
+    public long TotalEarned { get; set; }
+    public long TotalSpent { get; set; }
+    public long TotalAdjustments { get; set; }
+    public long NetCredits { get; set; }
+    public int TransactionCount { get; set; }
+}
+
+public class CommissionTransactionDto
+{
+    public long TransactionId { get; set; }
+    public string Type { get; set; } = string.Empty;
+    public long Credits { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public string? PerformedByName { get; set; }
+    public string CreatedAt { get; set; } = string.Empty;
+}
+
+public class CommissionTransactionsPagedDto
+{
+    public List<CommissionTransactionDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+}

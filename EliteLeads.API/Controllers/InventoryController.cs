@@ -31,6 +31,13 @@ public class InventoryController : ControllerBase
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    [HttpGet("map-data")]
+    public async Task<IActionResult> GetMapData()
+    {
+        var result = await _inventory.GetMapDataAsync(GetCurrentUserId());
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
     private long GetCurrentUserId()
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);

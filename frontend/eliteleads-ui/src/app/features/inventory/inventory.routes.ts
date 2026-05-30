@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-soon.component';
 
 export const INVENTORY_ROUTES: Routes = [
   {
@@ -12,8 +11,11 @@ export const INVENTORY_ROUTES: Routes = [
   },
   {
     path: 'map',
-    component: ComingSoonComponent,
-    data: { title: 'Interactive Map', breadcrumbs: [{ label: 'Map' }] }
+    loadComponent: () =>
+      import('./components/interactive-map/interactive-map.component').then(
+        m => m.InteractiveMapComponent
+      ),
+    data: { title: 'Location Analytics', breadcrumbs: [{ label: 'Map' }] }
   },
   {
     path: 'logs',

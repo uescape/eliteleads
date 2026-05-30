@@ -1,0 +1,114 @@
+<p-toast />
+
+<div class="map-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <i class="pi pi-map-marker page-icon"></i>
+      <div>
+        <h2 class="page-title">Location Analytics</h2>
+        <p class="page-subtitle">Geographic distribution of your leads</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats strip -->
+  <div class="stats-strip" *ngIf="!loading && mapData">
+    <div class="stat-card">
+      <span class="stat-label">Total Leads</span>
+      <span class="stat-value">{{ mapData.totalLeads | number }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">With Location</span>
+      <span class="stat-value">{{ mapData.leadsWithLocation | number }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Coverage</span>
+      <span class="stat-value">{{ coveragePct }}%</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Countries</span>
+      <span class="stat-value">{{ mapData.byCountry.length }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">No Location</span>
+      <span class="stat-value muted">{{ unknownLeads | number }}</span>
+    </div>
+  </div>
+
+  <!-- Skeleton stats -->
+  <div class="stats-strip" *ngIf="loading">
+    <div class="stat-card" *ngFor="let i of [1,2,3,4,5]">
+      <p-skeleton height="1rem" width="60%" styleClass="mb-1" />
+      <p-skeleton height="1.5rem" width="40%" />
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="content-grid">
+    <!-- Chart -->
+    <div class="chart-panel card-panel">
+      <h3 class="panel-title">By Country</h3>
+      <div class="chart-wrap" *ngIf="!loading && chartData">
+        <p-chart type="doughnut" [data]="chartData" [options]="chartOptions" height="320" />
+      </div>
+      <div class="chart-wrap skeleton-center" *ngIf="loading">
+        <p-skeleton shape="circle" size="200px" />
+      </div>
+      <div class="empty-chart" *ngIf="!loading && !chartData">
+        <i class="pi pi-map-marker" style="font-size: 2rem; color: #6366f1"></i>
+        <p>No location data available yet.<br>Leads with Country field set will appear here.</p>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-panel card-panel">
+      <h3 class="panel-title">Top Countries</h3>
+      <p-table
+        [value]="topCountries"
+        [loading]="loading"
+        styleClass="p-datatable-sm"
+        *ngIf="!loading && topCountries.length > 0">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>#</th>
+            <th>Country</th>
+            <th>Leads</th>
+            <th>Share</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row let-i="rowIndex">
+          <tr>
+            <td class="rank">{{ i + 1 }}</td>
+            <td class="country-name">
+              <i class="pi pi-globe" style="margin-right: 6px; color: #6366f1"></i>
+              {{ row.country }}
+            </td>
+            <td class="count">{{ row.count | number }}</td>
+            <td class="share">
+              <div class="share-bar">
+                <div class="share-fill"
+                     [style.width.%]="mapData && mapData.leadsWithLocation ? (row.count / mapData.leadsWithLocation * 100) : 0">
+                </div>
+              </div>
+              <span class="share-pct">
+                {{ mapData && mapData.leadsWithLocation ? (row.count / mapData.leadsWithLocation * 100 | number:'1.0-1') : 0 }}%
+              </span>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <!-- Skeleton table -->
+      <div *ngIf="loading">
+        <p-skeleton height="2rem" styleClass="mb-2" *ngFor="let i of [1,2,3,4,5]" />
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-table" *ngIf="!loading && topCountries.length === 0">
+        <i class="pi pi-info-circle"></i>
+        <p>No country data found. Add location information to your leads to see the breakdown here.</p>
+      </div>
+    </div>
+  </div>
+</div>

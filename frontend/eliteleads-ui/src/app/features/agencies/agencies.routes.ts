@@ -14,7 +14,7 @@ export const AGENCIES_ROUTES: Routes = [
   },
   {
     path: 'commissions',
-    component: ComingSoonComponent,
+    loadComponent: () => import('./components/commission-manager/commission-manager.component').then(m => m.CommissionManagerComponent),
     data: { title: 'Commission Manager', breadcrumbs: [{ label: 'Commissions' }] }
   },
   {

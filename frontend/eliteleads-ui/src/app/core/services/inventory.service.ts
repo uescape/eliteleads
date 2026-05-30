@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
-import { InventoryLogsPage } from '../models/inventory.model';
+import { InventoryLogsPage, LeadMapData } from '../models/inventory.model';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
@@ -28,5 +28,9 @@ export class InventoryService {
       `${this.apiUrl}/logs`,
       { params: httpParams }
     );
+  }
+
+  getMapData(): Observable<ApiResponse<LeadMapData>> {
+    return this.http.get<ApiResponse<LeadMapData>>(`${this.apiUrl}/map-data`);
   }
 }

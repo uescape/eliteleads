@@ -334,6 +334,55 @@ namespace EliteLeads.API.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<long>("LogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("LogId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EntityId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("LogId");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AgencyId", "CreatedAt");
+
+                    b.ToTable("AuditLogs", (string)null);
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.Campaign", b =>
                 {
                     b.Property<long>("CampaignId")
@@ -1254,6 +1303,8 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("CampaignId");
 
                     b.HasIndex("CreatedByNavigationId");
+
+                    b.HasIndex("LeadId");
 
                     b.HasIndex("ModifiedByNavigationId");
 
@@ -2653,6 +2704,21 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("SubscriptionPlan");
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId");
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.Campaign", b =>
                 {
                     b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
@@ -2900,6 +2966,11 @@ namespace EliteLeads.API.Migrations
                         .WithMany()
                         .HasForeignKey("CreatedByNavigationId");
 
+                    b.HasOne("EliteLeads.Domain.Entities.Lead", "Lead")
+                        .WithMany()
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "ModifiedByNavigation")
                         .WithMany()
                         .HasForeignKey("ModifiedByNavigationId");
@@ -2932,6 +3003,8 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("CreatedByNavigation");
+
+                    b.Navigation("Lead");
 
                     b.Navigation("ModifiedByNavigation");
 

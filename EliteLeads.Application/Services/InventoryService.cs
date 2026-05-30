@@ -169,4 +169,33 @@ public class InventoryService : IInventoryService
             PageSize   = pageSize
         });
     }
+
+    public async Task<ApiResponse<LeadMapDataDto>> GetMapDataAsync(long userId)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return ApiResponse<LeadMapDataDto>.Fail("User not found.");
+
+        var query = _context.Leads.AsNoTracking()
+            .Where(l => l.IsDeleted != true
+                && (user.AgencyId.HasValue ? l.AgencyId == user.AgencyId : l.OwnerId == userId));
+
+        var totalLeads = await query.CountAsync();
+
+        var byCountry = await query
+            .Where(l => l.Country != null && l.Country != string.Empty)
+            .GroupBy(l => l.Country!)
+            .Select(g => new LeadMapCountryDto { Country = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count)
+            .ToListAsync();
+
+        var leadsWithLocation = byCountry.Sum(c => c.Count);
+
+        return ApiResponse<LeadMapDataDto>.Ok(new LeadMapDataDto
+        {
+            TotalLeads = totalLeads,
+            LeadsWithLocation = leadsWithLocation,
+            ByCountry = byCountry
+        });
+    }
 }

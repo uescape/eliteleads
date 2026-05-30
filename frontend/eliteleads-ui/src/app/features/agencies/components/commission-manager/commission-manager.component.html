@@ -1,0 +1,113 @@
+<p-toast />
+
+<div class="commission-container">
+  <div class="page-header">
+    <div class="page-header-left">
+      <i class="pi pi-dollar page-icon"></i>
+      <div>
+        <h2 class="page-title">Commission Manager</h2>
+        <p class="page-subtitle">Track credits earned, spent, and adjusted for your agency</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="summary-cards">
+    <ng-container *ngIf="!loadingSummary && summary">
+      <div class="summary-card earned">
+        <i class="pi pi-arrow-up-right card-icon"></i>
+        <span class="card-label">Total Earned</span>
+        <span class="card-value">{{ summary.totalEarned | number }}</span>
+        <span class="card-unit">credits</span>
+      </div>
+      <div class="summary-card spent">
+        <i class="pi pi-arrow-down-left card-icon"></i>
+        <span class="card-label">Total Spent</span>
+        <span class="card-value">{{ summary.totalSpent | number }}</span>
+        <span class="card-unit">credits</span>
+      </div>
+      <div class="summary-card adjusted">
+        <i class="pi pi-sync card-icon"></i>
+        <span class="card-label">Adjustments</span>
+        <span class="card-value">{{ summary.totalAdjustments | number }}</span>
+        <span class="card-unit">credits</span>
+      </div>
+      <div class="summary-card net" [class.positive]="summary.netCredits >= 0" [class.negative]="summary.netCredits < 0">
+        <i class="pi pi-wallet card-icon"></i>
+        <span class="card-label">Net Credits</span>
+        <span class="card-value">{{ summary.netCredits | number }}</span>
+        <span class="card-unit">credits</span>
+      </div>
+      <div class="summary-card transactions">
+        <i class="pi pi-list card-icon"></i>
+        <span class="card-label">Transactions</span>
+        <span class="card-value">{{ summary.transactionCount | number }}</span>
+        <span class="card-unit">total</span>
+      </div>
+    </ng-container>
+    <ng-container *ngIf="loadingSummary">
+      <div class="summary-card skeleton-card" *ngFor="let i of [1,2,3,4,5]">
+        <p-skeleton height="1rem" width="60%" styleClass="mb-2" />
+        <p-skeleton height="2rem" width="50%" />
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- Transactions table -->
+  <div class="table-panel">
+    <div class="table-header">
+      <h3 class="panel-title">Transaction History</h3>
+    </div>
+
+    <p-table
+      [value]="transactions"
+      [loading]="loadingTable"
+      styleClass="p-datatable-sm p-datatable-striped"
+      [rows]="pageSize">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Type</th>
+          <th>Credits</th>
+          <th>Reason</th>
+          <th>Performed By</th>
+          <th>Date</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-tx>
+        <tr>
+          <td>
+            <p-tag [value]="tx.type" [severity]="typeSeverity(tx.type)" />
+          </td>
+          <td class="credits" [class.positive]="tx.credits >= 0" [class.negative]="tx.credits < 0">
+            {{ creditDisplay(tx) }}
+          </td>
+          <td>{{ tx.reason }}</td>
+          <td>{{ tx.performedByName ?? '—' }}</td>
+          <td>{{ tx.createdAt | date:'MMM d, y, h:mm a' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <i class="pi pi-dollar"></i>
+              <p>No transactions yet. Credits will appear here as you earn and spend them.</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="loadingbody">
+        <tr *ngFor="let i of [1,2,3,4,5]">
+          <td *ngFor="let j of [1,2,3,4,5]"><p-skeleton /></td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <p-paginator
+      *ngIf="totalRecords > pageSize"
+      [rows]="pageSize"
+      [totalRecords]="totalRecords"
+      (onPageChange)="onPageChange($event)"
+      styleClass="paginator-slim" />
+  </div>
+</div>

@@ -23,3 +23,16 @@ public class InventoryLogsPagedDto
     public int Page { get; set; }
     public int PageSize { get; set; }
 }
+
+public class LeadMapCountryDto
+{
+    public string Country { get; set; } = string.Empty;
+    public int Count { get; set; }
+}
+
+public class LeadMapDataDto
+{
+    public int TotalLeads { get; set; }
+    public int LeadsWithLocation { get; set; }
+    public List<LeadMapCountryDto> ByCountry { get; set; } = new();
+}
