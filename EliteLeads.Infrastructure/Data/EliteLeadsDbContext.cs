@@ -85,6 +85,8 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
+        public virtual DbSet<PayoutRecord> PayoutRecords { get; set; }
+
         public virtual DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -1154,6 +1156,20 @@ namespace EliteLeads.Infrastructure.Data
                 entity.Property(e => e.Details).HasMaxLength(2000);
                 entity.Property(e => e.IpAddress).HasMaxLength(50);
                 entity.HasIndex(e => e.CreatedAt);
+                entity.HasIndex(e => new { e.AgencyId, e.CreatedAt });
+            });
+
+            // ── PayoutRecord ──────────────────────────────────────────────────
+            builder.Entity<PayoutRecord>(entity =>
+            {
+                entity.HasKey(e => e.PayoutId);
+                entity.ToTable("PayoutRecords");
+                entity.Property(e => e.Amount).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.Currency).IsRequired().HasMaxLength(10);
+                entity.Property(e => e.Status).IsRequired().HasMaxLength(50);
+                entity.Property(e => e.Period).IsRequired().HasMaxLength(50);
+                entity.Property(e => e.Method).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.Notes).HasMaxLength(500);
                 entity.HasIndex(e => new { e.AgencyId, e.CreatedAt });
             });
         }

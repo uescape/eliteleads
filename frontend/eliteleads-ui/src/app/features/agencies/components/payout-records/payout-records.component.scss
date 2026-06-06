@@ -1,0 +1,76 @@
+.payouts-container {
+  padding: 1.5rem;
+  max-width: 1400px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.page-icon {
+  font-size: 1.5rem;
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.1);
+  padding: 0.75rem;
+  border-radius: 12px;
+}
+
+.page-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: var(--text-color-secondary, #64748b);
+  font-size: 0.875rem;
+}
+
+.table-panel {
+  background: var(--surface-card, #fff);
+  border-radius: 12px;
+  border: 1px solid var(--surface-border, #e2e8f0);
+  padding: 1.5rem;
+}
+
+.period-cell {
+  font-weight: 600;
+}
+
+.amount-cell {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-color, #1e293b);
+}
+
+.notes-cell {
+  color: var(--text-color-secondary, #64748b);
+  font-size: 0.85rem;
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-color-secondary, #64748b);
+
+  i { font-size: 2rem; display: block; margin-bottom: 0.75rem; color: #6366f1; }
+  p { margin: 0; font-size: 0.875rem; }
+}
+
+:host ::ng-deep .status-filter.p-select {
+  min-width: 160px;
+}

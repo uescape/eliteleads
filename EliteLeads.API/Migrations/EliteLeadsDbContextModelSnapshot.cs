@@ -1940,6 +1940,57 @@ namespace EliteLeads.API.Migrations
                     b.ToTable("OutboundCredentials", (string)null);
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.PayoutRecord", b =>
+                {
+                    b.Property<long>("PayoutId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("PayoutId"));
+
+                    b.Property<long?>("AgencyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("PayoutId");
+
+                    b.HasIndex("AgencyId", "CreatedAt");
+
+                    b.ToTable("PayoutRecords", (string)null);
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.PipelineStage", b =>
                 {
                     b.Property<long>("StageId")
@@ -3294,6 +3345,15 @@ namespace EliteLeads.API.Migrations
                     b.Navigation("Agency");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.PayoutRecord", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.Agency", "Agency")
+                        .WithMany()
+                        .HasForeignKey("AgencyId");
+
+                    b.Navigation("Agency");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.PipelineStage", b =>

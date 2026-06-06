@@ -103,4 +103,60 @@ public class AgenciesController : ControllerBase
             message = ""
         });
     }
+
+    [HttpGet("payouts")]
+    public async Task<IActionResult> GetPayoutRecords(
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        var userId = GetCurrentUserId();
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return Unauthorized(new { success = false, message = "User not found." });
+
+        pageSize = Math.Min(pageSize, 50);
+        page = Math.Max(page, 1);
+
+        var query = _context.PayoutRecords.AsNoTracking();
+        query = user.AgencyId.HasValue
+            ? query.Where(p => p.AgencyId == user.AgencyId)
+            : query.Where(p => false);
+
+        if (!string.IsNullOrWhiteSpace(status))
+            query = query.Where(p => p.Status == status);
+
+        var totalCount = await query.CountAsync();
+        var rawItems = await query
+            .OrderByDescending(p => p.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        var items = rawItems.Select(p => new PayoutRecordDto
+        {
+            PayoutId = p.PayoutId,
+            Amount = p.Amount,
+            Currency = p.Currency,
+            Status = p.Status,
+            Period = p.Period,
+            Method = p.Method,
+            Notes = p.Notes,
+            CreatedAt = p.CreatedAt.ToString("O"),
+            ProcessedAt = p.ProcessedAt?.ToString("O")
+        }).ToList();
+
+        return Ok(new
+        {
+            success = true,
+            data = new PayoutRecordsPagedDto
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            },
+            message = ""
+        });
+    }
 }

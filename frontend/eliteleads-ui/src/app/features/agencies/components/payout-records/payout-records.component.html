@@ -1,0 +1,77 @@
+<p-toast />
+
+<div class="payouts-container">
+  <div class="page-header">
+    <div class="page-header-left">
+      <i class="pi pi-credit-card page-icon"></i>
+      <div>
+        <h2 class="page-title">Payout Records</h2>
+        <p class="page-subtitle">View all payouts issued to your agency</p>
+      </div>
+    </div>
+    <div class="page-header-right">
+      <p-select
+        [options]="statusOptions"
+        [(ngModel)]="selectedStatus"
+        optionLabel="label"
+        optionValue="value"
+        (onChange)="onStatusChange()"
+        styleClass="status-filter" />
+    </div>
+  </div>
+
+  <div class="table-panel">
+    <p-table
+      [value]="records"
+      [loading]="loading"
+      styleClass="p-datatable-sm p-datatable-striped"
+      [rows]="pageSize">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Period</th>
+          <th>Amount</th>
+          <th>Method</th>
+          <th>Status</th>
+          <th>Requested</th>
+          <th>Processed</th>
+          <th>Notes</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-r>
+        <tr>
+          <td class="period-cell">{{ r.period }}</td>
+          <td class="amount-cell">{{ amountDisplay(r) }}</td>
+          <td>{{ r.method }}</td>
+          <td>
+            <p-tag [value]="r.status" [severity]="statusSeverity(r.status)" />
+          </td>
+          <td>{{ r.createdAt | date:'MMM d, y' }}</td>
+          <td>{{ r.processedAt ? (r.processedAt | date:'MMM d, y') : '—' }}</td>
+          <td class="notes-cell">{{ r.notes ?? '—' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <i class="pi pi-credit-card"></i>
+              <p>No payout records found. Payouts will appear here once processed.</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="loadingbody">
+        <tr *ngFor="let i of [1,2,3,4,5]">
+          <td *ngFor="let j of [1,2,3,4,5,6,7]"><p-skeleton /></td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <p-paginator
+      *ngIf="totalRecords > pageSize"
+      [rows]="pageSize"
+      [totalRecords]="totalRecords"
+      (onPageChange)="onPageChange($event)"
+      styleClass="paginator-slim" />
+  </div>
+</div>

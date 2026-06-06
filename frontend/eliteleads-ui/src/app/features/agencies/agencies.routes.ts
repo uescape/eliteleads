@@ -19,7 +19,7 @@ export const AGENCIES_ROUTES: Routes = [
   },
   {
     path: 'payouts',
-    component: ComingSoonComponent,
+    loadComponent: () => import('./components/payout-records/payout-records.component').then(m => m.PayoutRecordsComponent),
     data: { title: 'Payout Records', breadcrumbs: [{ label: 'Payouts' }] }
   },
   { path: '', redirectTo: 'directory', pathMatch: 'full' }

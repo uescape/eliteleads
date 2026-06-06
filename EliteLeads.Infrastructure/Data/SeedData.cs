@@ -138,6 +138,7 @@ public static class SeedData
         await SeedCampaignsAsync(context);
         await SeedCreditTransactionsAsync(context);
         await SeedAuditLogsAsync(context);
+        await SeedPayoutRecordsAsync(context);
     }
 
     private static async Task SeedLookupsAsync(EliteLeadsDbContext context)
@@ -878,6 +879,32 @@ public static class SeedData
         };
 
         context.AuditLogs.AddRange(logs);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedPayoutRecordsAsync(EliteLeadsDbContext context)
+    {
+        if (await context.PayoutRecords.AnyAsync()) return;
+
+        var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@example.com");
+        if (admin?.AgencyId == null) return;
+
+        var agencyId = admin.AgencyId;
+        var now = DateTime.UtcNow;
+
+        var records = new[]
+        {
+            new PayoutRecord { AgencyId = agencyId, Amount = 1250.00m, Currency = "USD", Status = "Completed",  Period = "April 2026",    Method = "Bank Transfer", Notes = "Monthly referral earnings",               CreatedAt = now.AddDays(-45), ProcessedAt = now.AddDays(-43) },
+            new PayoutRecord { AgencyId = agencyId, Amount = 875.50m,  Currency = "USD", Status = "Completed",  Period = "March 2026",    Method = "Bank Transfer", Notes = "Q1 performance bonus included",           CreatedAt = now.AddDays(-75), ProcessedAt = now.AddDays(-73) },
+            new PayoutRecord { AgencyId = agencyId, Amount = 620.00m,  Currency = "USD", Status = "Completed",  Period = "February 2026", Method = "PayPal",        Notes = null,                                      CreatedAt = now.AddDays(-105), ProcessedAt = now.AddDays(-103) },
+            new PayoutRecord { AgencyId = agencyId, Amount = 430.75m,  Currency = "USD", Status = "Completed",  Period = "January 2026",  Method = "PayPal",        Notes = "Adjusted for credit dispute resolution",  CreatedAt = now.AddDays(-135), ProcessedAt = now.AddDays(-132) },
+            new PayoutRecord { AgencyId = agencyId, Amount = 1580.00m, Currency = "USD", Status = "Processing", Period = "May 2026",      Method = "Bank Transfer", Notes = "Processing — ETA 3–5 business days",      CreatedAt = now.AddDays(-5),  ProcessedAt = null },
+            new PayoutRecord { AgencyId = agencyId, Amount = 95.00m,   Currency = "USD", Status = "Failed",     Period = "March 2026",    Method = "Bank Transfer", Notes = "Bank routing number invalid — resubmit",  CreatedAt = now.AddDays(-80), ProcessedAt = null },
+            new PayoutRecord { AgencyId = agencyId, Amount = 310.00m,  Currency = "USD", Status = "Pending",    Period = "May 2026",      Method = "Bank Transfer", Notes = "Awaiting end-of-month processing",        CreatedAt = now.AddDays(-2),  ProcessedAt = null },
+            new PayoutRecord { AgencyId = agencyId, Amount = 2100.00m, Currency = "USD", Status = "Completed",  Period = "December 2025", Method = "Bank Transfer", Notes = "Year-end payout + annual bonus",           CreatedAt = now.AddDays(-165), ProcessedAt = now.AddDays(-162) },
+        };
+
+        context.PayoutRecords.AddRange(records);
         await context.SaveChangesAsync();
     }
 }
