@@ -139,6 +139,8 @@ public static class SeedData
         await SeedCreditTransactionsAsync(context);
         await SeedAuditLogsAsync(context);
         await SeedPayoutRecordsAsync(context);
+        await SeedDataIntegrationAsync(context);
+        await SeedLeadsWithLocationAsync(context);
     }
 
     private static async Task SeedLookupsAsync(EliteLeadsDbContext context)
@@ -905,6 +907,164 @@ public static class SeedData
         };
 
         context.PayoutRecords.AddRange(records);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedDataIntegrationAsync(EliteLeadsDbContext context)
+    {
+        var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@example.com");
+        if (admin == null) return;
+
+        var now = DateTime.UtcNow;
+
+        // ── API Keys ──────────────────────────────────────────────────────────
+        if (!await context.ApiKeys.AnyAsync(k => k.UserId == admin.Id))
+        {
+            context.ApiKeys.AddRange(
+                new ApiKey { AgencyId = admin.AgencyId, UserId = admin.Id, KeyName = "Production Integration", KeyPrefix = "el_prod_a1", KeyHash = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2", IsActive = true,  CreatedAt = now.AddDays(-90), LastUsedAt = now.AddDays(-1)  },
+                new ApiKey { AgencyId = admin.AgencyId, UserId = admin.Id, KeyName = "Development / Staging", KeyPrefix = "el_dev_b2",  KeyHash = "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3", IsActive = true,  CreatedAt = now.AddDays(-60), LastUsedAt = now.AddDays(-5)  },
+                new ApiKey { AgencyId = admin.AgencyId, UserId = admin.Id, KeyName = "Analytics Reporting",   KeyPrefix = "el_anl_c3",  KeyHash = "c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4", IsActive = false, CreatedAt = now.AddDays(-120), LastUsedAt = now.AddDays(-45) }
+            );
+            await context.SaveChangesAsync();
+        }
+
+        // ── Outbound Credentials ──────────────────────────────────────────────
+        if (!await context.OutboundCredentials.AnyAsync(c => c.UserId == admin.Id))
+        {
+            context.OutboundCredentials.AddRange(
+                new OutboundCredential { AgencyId = admin.AgencyId, UserId = admin.Id, ServiceName = "Salesforce CRM",      CredentialJson = "{\"clientId\":\"3MVG9...demo\",\"clientSecret\":\"••••••••\",\"instanceUrl\":\"https://demo.salesforce.com\"}",  IsActive = true,  CreatedAt = now.AddDays(-60), UpdatedAt = now.AddDays(-5)  },
+                new OutboundCredential { AgencyId = admin.AgencyId, UserId = admin.Id, ServiceName = "HubSpot Marketing",   CredentialJson = "{\"apiKey\":\"hspot-demo-key\",\"portalId\":\"12345678\"}",                                                         IsActive = true,  CreatedAt = now.AddDays(-30), UpdatedAt = now.AddDays(-2)  },
+                new OutboundCredential { AgencyId = admin.AgencyId, UserId = admin.Id, ServiceName = "Mailchimp Campaigns", CredentialJson = "{\"apiKey\":\"mc-demo-key\",\"server\":\"us14\",\"listId\":\"abc123\"}",                                              IsActive = false, CreatedAt = now.AddDays(-90), UpdatedAt = now.AddDays(-45) }
+            );
+            await context.SaveChangesAsync();
+        }
+
+        // ── Webhook Configs + Logs ────────────────────────────────────────────
+        // Patch any existing webhooks that were mistakenly seeded with AgencyId set
+        // (GetAllWebhooksAsync with null agencyId filters AgencyId == null)
+        var wrongWebhooks = await context.WebhookConfigs
+            .Where(w => w.UserId == admin.Id && w.AgencyId != null)
+            .ToListAsync();
+        if (wrongWebhooks.Count > 0)
+        {
+            foreach (var wh in wrongWebhooks) wh.AgencyId = null;
+            await context.SaveChangesAsync();
+        }
+
+        if (!await context.WebhookConfigs.AnyAsync(w => w.UserId == admin.Id))
+        {
+            var wh1 = new WebhookConfig
+            {
+                AgencyId = null, UserId = admin.Id,
+                Url = "https://hooks.zapier.com/hooks/catch/demo/lead-created",
+                EventTypes = "[\"lead.created\",\"lead.updated\"]",
+                Secret = "zap_secret_demo_1",
+                IsActive = true, CreatedAt = now.AddDays(-45), UpdatedAt = now.AddDays(-1)
+            };
+            var wh2 = new WebhookConfig
+            {
+                AgencyId = null, UserId = admin.Id,
+                Url = "https://api.yoursystem.com/webhooks/eliteleads",
+                EventTypes = "[\"lead.won\",\"lead.lost\"]",
+                Secret = string.Empty,
+                IsActive = true, CreatedAt = now.AddDays(-20), UpdatedAt = now.AddDays(-2)
+            };
+            context.WebhookConfigs.AddRange(wh1, wh2);
+            await context.SaveChangesAsync();
+
+            // Webhook logs linked to wh1
+            context.WebhookLogs.AddRange(
+                new WebhookLog { AgencyId = admin.AgencyId, UserId = admin.Id, WebhookConfigId = wh1.WebhookId, Direction = "Outbound", EventType = "lead.created", Payload = "{\"leadId\":101,\"firstName\":\"Alice\",\"lastName\":\"Chen\",\"status\":\"New\"}",              StatusCode = 200, IsSuccess = true,  CreatedAt = now.AddDays(-1)  },
+                new WebhookLog { AgencyId = admin.AgencyId, UserId = admin.Id, WebhookConfigId = wh1.WebhookId, Direction = "Outbound", EventType = "lead.updated", Payload = "{\"leadId\":101,\"status\":\"Contacted\"}",                                                      StatusCode = 200, IsSuccess = true,  CreatedAt = now.AddDays(-1).AddHours(2) },
+                new WebhookLog { AgencyId = admin.AgencyId, UserId = admin.Id, WebhookConfigId = wh1.WebhookId, Direction = "Outbound", EventType = "lead.created", Payload = "{\"leadId\":102,\"firstName\":\"James\",\"lastName\":\"Okafor\",\"status\":\"New\"}",            StatusCode = 200, IsSuccess = true,  CreatedAt = now.AddDays(-2)  },
+                new WebhookLog { AgencyId = admin.AgencyId, UserId = admin.Id, WebhookConfigId = wh1.WebhookId, Direction = "Outbound", EventType = "lead.created", Payload = "{\"leadId\":103,\"firstName\":\"Maria\",\"lastName\":\"Santos\",\"status\":\"New\"}",            StatusCode = 503, IsSuccess = false, CreatedAt = now.AddDays(-3)  },
+                new WebhookLog { AgencyId = admin.AgencyId, UserId = admin.Id, WebhookConfigId = wh2.WebhookId, Direction = "Outbound", EventType = "lead.won",     Payload = "{\"leadId\":95,\"dealValue\":12500,\"closedAt\":\"2026-05-20\"}",                              StatusCode = 201, IsSuccess = true,  CreatedAt = now.AddDays(-5)  },
+                new WebhookLog { AgencyId = admin.AgencyId, UserId = admin.Id, WebhookConfigId = wh2.WebhookId, Direction = "Outbound", EventType = "lead.lost",    Payload = "{\"leadId\":88,\"reason\":\"Budget constraints\"}",                                            StatusCode = 200, IsSuccess = true,  CreatedAt = now.AddDays(-7)  }
+            );
+            await context.SaveChangesAsync();
+        }
+
+        // ── Source Mappings ───────────────────────────────────────────────────
+        if (!await context.SourceMappings.AnyAsync(m => m.UserId == admin.Id))
+        {
+            context.SourceMappings.AddRange(
+                new SourceMapping { AgencyId = admin.AgencyId, UserId = admin.Id, MappingType = "inbound", Name = "Website Contact Form",    ConfigJson = "{\"endpoint\":\"/contact\",\"fieldMap\":{\"name\":\"firstName\",\"email\":\"email\",\"company\":\"companyName\"}}", CreatedAt = now.AddDays(-60), UpdatedAt = now.AddDays(-10) },
+                new SourceMapping { AgencyId = admin.AgencyId, UserId = admin.Id, MappingType = "inbound", Name = "LinkedIn Lead Gen Form",  ConfigJson = "{\"platform\":\"linkedin\",\"fieldMap\":{\"first_name\":\"firstName\",\"last_name\":\"lastName\",\"email\":\"email\",\"job_title\":\"title\"}}", CreatedAt = now.AddDays(-30), UpdatedAt = now.AddDays(-5) },
+                new SourceMapping { AgencyId = admin.AgencyId, UserId = admin.Id, MappingType = "outbound", Name = "Salesforce Lead Export", ConfigJson = "{\"object\":\"Lead\",\"fieldMap\":{\"firstName\":\"FirstName\",\"lastName\":\"LastName\",\"email\":\"Email\",\"companyName\":\"Company\"}}", CreatedAt = now.AddDays(-45), UpdatedAt = now.AddDays(-3) }
+            );
+            await context.SaveChangesAsync();
+        }
+    }
+
+    private static async Task SeedLeadsWithLocationAsync(EliteLeadsDbContext context)
+    {
+        var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@example.com");
+        if (admin?.AgencyId == null) return;
+
+        // Skip if location-enriched leads already exist for this agency
+        if (await context.Leads.AnyAsync(l => l.AgencyId == admin.AgencyId && l.Country != null && l.IsDeleted != true))
+            return;
+
+        var newStatus = await context.Lookups
+            .Where(l => l.TypeCode == "LEAD_STATUS" && l.ValueText == "NEW").Select(l => l.Id).FirstOrDefaultAsync();
+        var contactedStatus = await context.Lookups
+            .Where(l => l.TypeCode == "LEAD_STATUS" && l.ValueText == "CONTACTED").Select(l => l.Id).FirstOrDefaultAsync();
+        var qualifiedStatus = await context.Lookups
+            .Where(l => l.TypeCode == "LEAD_STATUS" && l.ValueText == "QUALIFIED").Select(l => l.Id).FirstOrDefaultAsync();
+
+        if (newStatus == 0) return; // lookups not seeded yet
+
+        var now = DateTime.UtcNow;
+        long aid = admin.AgencyId!.Value;
+        long uid = admin.Id;
+
+        Lead L(string first, string last, string email, string title, string company, string city, string state, string country,
+               string industry, string rating, int score, long statusId, int daysAgo) => new Lead
+        {
+            FirstName = first, LastName = last, Email = email, Title = title, CompanyName = company,
+            City = city, State = state, Country = country,
+            Industry = industry, LeadRating = rating, LeadScore = score,
+            StatusId = statusId, AgencyId = aid, OwnerId = uid, CreatedBy = uid,
+            CreatedAt = now.AddDays(-daysAgo), UpdatedAt = now.AddDays(-daysAgo),
+            IsDeleted = false, IsPublic = false
+        };
+
+        var leads = new[]
+        {
+            // United States (8)
+            L("Alice",   "Chen",       "alice.chen@novatech.io",       "VP of Engineering",      "NovaTech",          "San Francisco", "CA", "United States", "Technology",  "Hot",  88, qualifiedStatus, 12),
+            L("James",   "Okafor",     "j.okafor@pinnaclehealth.com",  "Chief Medical Officer",  "Pinnacle Health",   "New York",      "NY", "United States", "Healthcare",  "Warm", 72, contactedStatus, 20),
+            L("Maria",   "Santos",     "msantos@verdefinance.com",     "CFO",                    "Verde Finance",     "Chicago",       "IL", "United States", "Finance",     "Hot",  91, qualifiedStatus, 8),
+            L("David",   "Nguyen",     "d.nguyen@clearwavemfg.com",    "Operations Director",    "Clearwave Mfg",     "Houston",       "TX", "United States", "Manufacturing","Warm",65, contactedStatus, 25),
+            L("Emily",   "Blackwood",  "emily.b@horizonretail.com",    "Head of Partnerships",   "Horizon Retail",    "Seattle",       "WA", "United States", "Retail",      "Cold", 41, newStatus,       35),
+            L("Michael", "Torres",     "m.torres@apexconsulting.com",  "Managing Partner",       "Apex Consulting",   "Austin",        "TX", "United States", "Consulting",  "Hot",  85, qualifiedStatus, 5),
+            L("Sophie",  "Larkin",     "s.larkin@brightpath.edu",      "Director of IT",         "Brightpath Edu",    "Boston",        "MA", "United States", "Education",   "Warm", 60, contactedStatus, 18),
+            L("Brandon", "Ellis",      "b.ellis@elevatelegal.com",     "IT Manager",             "Elevate Legal",     "Miami",         "FL", "United States", "Legal",       "Cold", 38, newStatus,       42),
+
+            // United Kingdom (4)
+            L("Oliver",  "Hartley",    "o.hartley@ukventures.co.uk",   "Investment Director",    "UK Ventures",       "London",        "England",  "United Kingdom", "Finance",     "Hot",  82, qualifiedStatus, 15),
+            L("Charlotte","Whitmore",  "c.whitmore@healthbridgeuk.com","Clinical IT Lead",       "HealthBridge UK",   "Manchester",    "England",  "United Kingdom", "Healthcare",  "Warm", 68, contactedStatus, 22),
+            L("Harry",   "Pemberton",  "h.pemberton@britlextile.com",  "Supply Chain Manager",   "Britlex Textiles",  "Birmingham",    "England",  "United Kingdom", "Manufacturing","Cold",44, newStatus,       38),
+            L("Isla",    "MacGregor",  "i.macgregor@scotedtech.com",   "Head of Digital",        "ScotEdTech",        "Edinburgh",     "Scotland", "United Kingdom", "Education",   "Warm", 55, contactedStatus, 28),
+
+            // Canada (3)
+            L("Liam",    "Beaumont",   "l.beaumont@nordicsys.ca",      "CTO",                    "Nordic Systems",    "Toronto",       "ON", "Canada", "Technology",  "Hot",  79, qualifiedStatus, 10),
+            L("Ava",     "Tremblay",   "a.tremblay@quebecfinance.ca",  "Finance Controller",     "Québec Finance",    "Montreal",      "QC", "Canada", "Finance",     "Warm", 63, contactedStatus, 30),
+            L("Noah",    "Henderson",  "n.henderson@pacificretail.ca", "Marketing Director",     "Pacific Retail Co", "Vancouver",     "BC", "Canada", "Retail",      "Cold", 35, newStatus,       50),
+
+            // Australia (2)
+            L("Charlotte","Morrison",  "c.morrison@aushealth.com.au",  "Digital Health Lead",    "AusHealth Group",   "Sydney",        "NSW", "Australia", "Healthcare",  "Warm", 71, contactedStatus, 14),
+            L("Jack",    "Thornton",   "j.thornton@oztech.com.au",     "Solutions Architect",    "OzTech",            "Melbourne",     "VIC", "Australia", "Technology",  "Hot",  84, qualifiedStatus, 7),
+
+            // Germany (2)
+            L("Lukas",   "Schneider",  "l.schneider@techwerk.de",      "Head of Engineering",    "TechWerk GmbH",     "Berlin",        "Berlin",  "Germany", "Technology",  "Hot",  87, qualifiedStatus, 9),
+            L("Anna",    "Hoffmann",   "a.hoffmann@medfirst.de",       "IT Director",            "MedFirst AG",       "Munich",        "Bavaria", "Germany", "Healthcare",  "Warm", 66, contactedStatus, 19),
+
+            // United Arab Emirates (1)
+            L("Rania",   "Al-Farsi",   "r.alfarsi@gulfbizgroup.ae",    "Chief Digital Officer",  "Gulf Biz Group",    "Dubai",         "Dubai",   "United Arab Emirates", "Finance", "Hot", 90, qualifiedStatus, 6),
+        };
+
+        context.Leads.AddRange(leads);
         await context.SaveChangesAsync();
     }
 }
