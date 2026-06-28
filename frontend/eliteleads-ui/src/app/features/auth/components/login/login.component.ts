@@ -35,9 +35,18 @@ export class LoginComponent {
     private router: Router,
   ) {}
 
+  private isValidEmail(email: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
   onLogin(): void {
     if (!this.email || !this.password) {
-      this.errorMessage = 'Please enter email and password.';
+      this.errorMessage = 'Please enter your email and password.';
+      return;
+    }
+
+    if (!this.isValidEmail(this.email)) {
+      this.errorMessage = 'Please enter a valid email address.';
       return;
     }
 

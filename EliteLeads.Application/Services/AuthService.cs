@@ -110,6 +110,37 @@ public class AuthService : IAuthService
         return perms.ToList();
     }
 
+    public async Task<ApiResponse<string>> ForgotPasswordAsync(ForgotPasswordDto dto)
+    {
+        var user = await _userManager.FindByEmailAsync(dto.Email);
+        // Always return success to avoid email enumeration
+        if (user == null || user.IsActive == false)
+            return ApiResponse<string>.Ok(string.Empty, "If that email is registered, a reset link has been sent.");
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        // In production this token would be emailed. Returned here for demo/dev only.
+        return ApiResponse<string>.Ok(token, "If that email is registered, a reset link has been sent.");
+    }
+
+    public async Task<ApiResponse<string>> ResetPasswordAsync(ResetPasswordDto dto)
+    {
+        if (dto.NewPassword != dto.ConfirmPassword)
+            return ApiResponse<string>.Fail("Passwords do not match.");
+
+        var user = await _userManager.FindByEmailAsync(dto.Email);
+        if (user == null)
+            return ApiResponse<string>.Fail("Invalid reset request.");
+
+        var result = await _userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword);
+        if (!result.Succeeded)
+        {
+            var errors = result.Errors.Select(e => e.Description).ToList();
+            return ApiResponse<string>.Fail(errors.FirstOrDefault() ?? "Password reset failed.", errors);
+        }
+
+        return ApiResponse<string>.Ok(string.Empty, "Password reset successfully. You can now sign in.");
+    }
+
     private async Task<AuthResponseDto> GenerateAuthResponseAsync(ApplicationUser user)
     {
         var roles = await _userManager.GetRolesAsync(user);

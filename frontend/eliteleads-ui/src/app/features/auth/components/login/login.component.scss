@@ -188,6 +188,19 @@
   border-radius: 10px;
 }
 
+.forgot-link {
+  text-align: right;
+  margin-top: -0.5rem;
+
+  a {
+    font-size: 0.825rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+
+    &:hover { color: var(--primary-color); text-decoration: underline; }
+  }
+}
+
 .auth-footer-link {
   text-align: center;
   font-size: 0.875rem;
