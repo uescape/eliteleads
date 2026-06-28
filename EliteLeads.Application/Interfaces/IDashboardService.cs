@@ -5,5 +5,5 @@ namespace EliteLeads.Application.Interfaces;
 
 public interface IDashboardService
 {
-    Task<ApiResponse<DashboardDto>> GetDashboardAsync();
+    Task<ApiResponse<DashboardDto>> GetDashboardAsync(long? agencyId);
 }

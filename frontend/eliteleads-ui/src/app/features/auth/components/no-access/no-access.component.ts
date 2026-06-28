@@ -10,12 +10,16 @@ import { ButtonModule } from 'primeng/button';
   template: `
     <div class="no-access-wrapper">
       <div class="no-access-card">
-        <i class="pi pi-lock no-access-icon"></i>
-        <h2 class="no-access-title">No Access</h2>
+        <i class="pi pi-shield no-access-icon"></i>
+        <h2 class="no-access-title">Restricted Area</h2>
         <p class="no-access-message">
-          You don't have access to any screens.<br>Please contact your administrator.
+          You don't have permission to view this page.<br>
+          Your current role: <strong>{{ role }}</strong>
         </p>
-        <p-button label="Logout" icon="pi pi-sign-out" severity="secondary" (click)="logout()" />
+        <div class="no-access-actions">
+          <p-button label="Go to Dashboard" icon="pi pi-home" (click)="goHome()" />
+          <p-button label="Sign Out" icon="pi pi-sign-out" severity="secondary" (click)="logout()" />
+        </div>
       </div>
     </div>
   `,
@@ -33,10 +37,11 @@ import { ButtonModule } from 'primeng/button';
       background: var(--surface-card);
       border-radius: 12px;
       box-shadow: var(--card-shadow);
+      max-width: 420px;
     }
     .no-access-icon {
       font-size: 3rem;
-      color: var(--red-500);
+      color: var(--primary-color);
       margin-bottom: 1rem;
     }
     .no-access-title {
@@ -47,13 +52,27 @@ import { ButtonModule } from 'primeng/button';
     }
     .no-access-message {
       color: var(--text-color-secondary);
-      margin: 0 0 1.5rem;
+      margin: 0 0 1.75rem;
       line-height: 1.6;
+    }
+    .no-access-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
     }
   `]
 })
 export class NoAccessComponent {
-  constructor(private authService: AuthService, private router: Router) {}
+  role: string;
+
+  constructor(private authService: AuthService, private router: Router) {
+    this.role = this.authService.getUserRoles()[0] ?? 'Unknown';
+  }
+
+  goHome(): void {
+    this.router.navigate(['/insights/dashboard']);
+  }
 
   logout(): void {
     this.authService.logout();

@@ -14,41 +14,45 @@
           <div class="stat-tile">
             <div class="stat-label">TOTAL LEADS</div>
             <div class="stat-value">{{ dashboard.totalLeads }}</div>
-            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +12%</div>
           </div>
           <div class="stat-tile">
             <div class="stat-label">COMPANIES</div>
             <div class="stat-value">{{ dashboard.totalCompanies }}</div>
-            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +8%</div>
           </div>
           <div class="stat-tile">
             <div class="stat-label">ACTIVE USERS</div>
             <div class="stat-value">{{ dashboard.totalUsers }}</div>
-            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +5%</div>
           </div>
           <div class="stat-tile">
             <div class="stat-label">NEW THIS MONTH</div>
             <div class="stat-value">{{ dashboard.newLeadsThisMonth }}</div>
-            <div class="stat-sub"><i class="pi pi-arrow-up"></i> +24%</div>
           </div>
         </div>
 
-        @if (statusChartData || sourceChartData) {
-          <div class="charts-grid">
+        <div class="charts-grid">
+          <div class="chart-panel">
+            <div class="chart-label">Leads by Status</div>
             @if (statusChartData) {
-              <div class="chart-panel">
-                <div class="chart-label">Leads by Status</div>
-                <p-chart type="doughnut" [data]="statusChartData" [options]="chartOptions" height="260px" />
-              </div>
-            }
-            @if (sourceChartData) {
-              <div class="chart-panel">
-                <div class="chart-label">Leads by Source</div>
-                <p-chart type="doughnut" [data]="sourceChartData" [options]="chartOptions" height="260px" />
+              <p-chart type="doughnut" [data]="statusChartData" [options]="chartOptions" height="260px" />
+            } @else {
+              <div class="chart-empty">
+                <i class="pi pi-chart-pie"></i>
+                <span>No status data yet</span>
               </div>
             }
           </div>
-        }
+          <div class="chart-panel">
+            <div class="chart-label">Leads by Source</div>
+            @if (sourceChartData) {
+              <p-chart type="doughnut" [data]="sourceChartData" [options]="chartOptions" height="260px" />
+            } @else {
+              <div class="chart-empty">
+                <i class="pi pi-chart-bar"></i>
+                <span>No source data yet</span>
+              </div>
+            }
+          </div>
+        </div>
       </div>
     </div>
 

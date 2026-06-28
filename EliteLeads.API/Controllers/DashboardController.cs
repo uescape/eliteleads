@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using EliteLeads.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,9 @@ public class DashboardController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetDashboard()
     {
-        var result = await _dashboardService.GetDashboardAsync();
+        var agencyIdStr = User.FindFirstValue("AgencyId");
+        long? agencyId = long.TryParse(agencyIdStr, out var parsed) ? parsed : null;
+        var result = await _dashboardService.GetDashboardAsync(agencyId);
         return Ok(result);
     }
 }

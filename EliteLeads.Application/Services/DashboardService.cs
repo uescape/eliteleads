@@ -15,34 +15,46 @@ public class DashboardService : IDashboardService
         _context = context;
     }
 
-    public async Task<ApiResponse<DashboardDto>> GetDashboardAsync()
+    public async Task<ApiResponse<DashboardDto>> GetDashboardAsync(long? agencyId)
     {
+        // Users with no agency get an empty dashboard
+        if (agencyId == null)
+        {
+            return ApiResponse<DashboardDto>.Ok(new DashboardDto());
+        }
+
         var now = DateTime.UtcNow;
         var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        var totalLeads = await _context.Leads.CountAsync(l => l.IsDeleted != true);
-        var totalCompanies = await _context.Companies.CountAsync(c => c.IsDeleted != true);
-        var totalUsers = await _context.Users.CountAsync(u => u.IsActive == true);
-        var newLeadsThisMonth = await _context.Leads.CountAsync(l => l.IsDeleted != true && l.CreatedAt >= monthStart);
+        var leadsBase = _context.Leads.Where(l => l.IsDeleted != true && l.AgencyId == agencyId);
 
-        var leadsByStatus = await _context.Leads
-            .Where(l => l.IsDeleted != true && l.Status != null)
+        var totalLeads = await leadsBase.CountAsync();
+        // Companies don't have AgencyId — count via leads that belong to this agency
+        var totalCompanies = await _context.Leads
+            .Where(l => l.IsDeleted != true && l.AgencyId == agencyId && l.CompanyId != null)
+            .Select(l => l.CompanyId)
+            .Distinct()
+            .CountAsync();
+        var totalUsers = await _context.Users.CountAsync(u => u.IsActive == true && u.AgencyId == agencyId);
+        var newLeadsThisMonth = await leadsBase.CountAsync(l => l.CreatedAt >= monthStart);
+
+        var leadsByStatus = await leadsBase
+            .Where(l => l.Status != null)
             .GroupBy(l => l.Status!.DisplayText)
             .Select(g => new StatusCountDto { StatusName = g.Key, Count = g.Count() })
             .AsNoTracking()
             .ToListAsync();
 
-        var leadsBySource = await _context.Leads
-            .Where(l => l.IsDeleted != true && l.Source != null)
+        var leadsBySource = await leadsBase
+            .Where(l => l.Source != null)
             .GroupBy(l => l.Source!.DisplayText)
             .Select(g => new SourceCountDto { SourceName = g.Key, Count = g.Count() })
             .AsNoTracking()
             .ToListAsync();
 
-        var recentLeads = await _context.Leads
+        var recentLeads = await leadsBase
             .Include(l => l.Company)
             .Include(l => l.Status)
-            .Where(l => l.IsDeleted != true)
             .OrderByDescending(l => l.CreatedAt)
             .Take(10)
             .Select(l => new RecentLeadDto

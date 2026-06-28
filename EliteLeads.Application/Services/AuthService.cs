@@ -69,7 +69,8 @@ public class AuthService : IAuthService
             FullName = dto.FullName,
             IsActive = true,
             EmailConfirmed = true,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            LastLogin = DateTime.UtcNow
         };
 
         var result = await _userManager.CreateAsync(user, dto.Password);
