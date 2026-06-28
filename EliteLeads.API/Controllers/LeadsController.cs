@@ -23,6 +23,9 @@ public class LeadsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Search([FromQuery] LeadSearchDto dto)
     {
+        // Always scope to the caller's agency — client-supplied value is ignored
+        dto.AgencyId = GetCurrentAgencyId();
+
         var result = await _leadService.SearchLeadsAsync(dto);
         if (result.Success && result.Data != null)
         {
@@ -110,6 +113,7 @@ public class LeadsController : ControllerBase
     [HttpGet("export")]
     public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto dto)
     {
+        dto.AgencyId = GetCurrentAgencyId();
         var bytes = await _leadService.ExportLeadsToExcelAsync(dto);
         return File(bytes,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -145,5 +149,11 @@ public class LeadsController : ControllerBase
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return long.Parse(claim!);
+    }
+
+    private long? GetCurrentAgencyId()
+    {
+        var claim = User.FindFirstValue("AgencyId");
+        return long.TryParse(claim, out var id) ? id : null;
     }
 }

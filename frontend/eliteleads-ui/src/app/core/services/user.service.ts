@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
-import { User, CreateUserRequest, UpdateUserRequest } from '../models/user.model';
+import { User, CreateUserRequest, UpdateUserRequest, PlanInfo } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -52,5 +52,9 @@ export class UserService {
     return this.http.put<ApiResponse<void>>(`${this.apiUrl}/me/password`, {
       currentPassword, newPassword, confirmNewPassword
     });
+  }
+
+  getMyPlan(): Observable<ApiResponse<PlanInfo>> {
+    return this.http.get<ApiResponse<PlanInfo>>(`${this.apiUrl}/me/plan`);
   }
 }

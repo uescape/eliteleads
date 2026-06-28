@@ -50,6 +50,50 @@
         </div>
       </p-card>
 
+      @if (planInfo) {
+        <p-card header="Subscription" styleClass="plan-card">
+          <div class="plan-info">
+            <div class="plan-header">
+              <span class="plan-name">{{ planInfo.planName }}</span>
+              <p-tag [value]="planInfo.planName" severity="info" />
+            </div>
+
+            @if (!planInfo.isUnlimited) {
+              <div class="quota-section">
+                <div class="quota-label">
+                  <span>Leads Used</span>
+                  <span class="quota-numbers">{{ planInfo.leadQuotaUsed }} / {{ planInfo.maxLeads }}</span>
+                </div>
+                <p-progressBar
+                  [value]="quotaPercent"
+                  [style]="{'height': '8px'}"
+                  [showValue]="false"
+                  [styleClass]="quotaPercent >= 90 ? 'quota-bar--danger' : quotaPercent >= 70 ? 'quota-bar--warn' : ''" />
+                <span class="quota-reset">Resets: {{ planInfo.quotaResetType }}</span>
+              </div>
+            } @else {
+              <p class="quota-unlimited"><i class="pi pi-infinity"></i> Unlimited leads</p>
+            }
+
+            <div class="plan-features">
+              <span [class]="planInfo.canUsePipeline ? 'feat-on' : 'feat-off'">
+                <i [class]="planInfo.canUsePipeline ? 'pi pi-check' : 'pi pi-times'"></i> Pipeline &amp; Tasks
+              </span>
+              <span [class]="planInfo.canExportData ? 'feat-on' : 'feat-off'">
+                <i [class]="planInfo.canExportData ? 'pi pi-check' : 'pi pi-times'"></i> Data Export
+              </span>
+              <span [class]="planInfo.canUseActivityLog ? 'feat-on' : 'feat-off'">
+                <i [class]="planInfo.canUseActivityLog ? 'pi pi-check' : 'pi pi-times'"></i> Activity Log
+              </span>
+            </div>
+
+            <a routerLink="/pricing" class="upgrade-link">
+              <i class="pi pi-arrow-up-right"></i> View Plans &amp; Upgrade
+            </a>
+          </div>
+        </p-card>
+      }
+
       <p-card header="Change Password" styleClass="password-card">
         @if (passwordError) {
           <p-message severity="error" [text]="passwordError" styleClass="w-full mb-3" />

@@ -24,4 +24,8 @@ public class PlanInfoDto
     public bool CanUseRbac { get; set; }
     public bool CanBypassMasking { get; set; }
     public bool CanAccessMarketplace { get; set; }
+
+    // Runtime usage fields
+    public int LeadQuotaUsed { get; set; }
+    public bool IsUnlimited => MaxLeads == -1;
 }

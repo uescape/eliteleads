@@ -12,11 +12,13 @@ public class LeadService : ILeadService
 {
     private readonly EliteLeadsDbContext _context;
     private readonly INotificationService _notificationService;
+    private readonly IPlanEnforcementService _planEnforcement;
 
-    public LeadService(EliteLeadsDbContext context, INotificationService notificationService)
+    public LeadService(EliteLeadsDbContext context, INotificationService notificationService, IPlanEnforcementService planEnforcement)
     {
         _context = context;
         _notificationService = notificationService;
+        _planEnforcement = planEnforcement;
     }
 
     public async Task<ApiResponse<PagedResultDto<LeadResponseDto>>> SearchLeadsAsync(LeadSearchDto search)
@@ -28,6 +30,10 @@ public class LeadService : ILeadService
             .Include(l => l.Owner)
             .Where(l => l.IsDeleted != true)
             .AsNoTracking();
+
+        // Agency scope — always applied when set (server injects from JWT)
+        if (search.AgencyId.HasValue)
+            query = query.Where(l => l.AgencyId == search.AgencyId.Value);
 
         // Filters
         if (!string.IsNullOrWhiteSpace(search.Search))
@@ -128,6 +134,8 @@ public class LeadService : ILeadService
 
     public async Task<ApiResponse<LeadResponseDto>> CreateAsync(CreateLeadDto dto, long currentUserId)
     {
+        await _planEnforcement.CheckLeadQuotaAsync(currentUserId);
+
         var lead = new Lead
         {
             FirstName = dto.FirstName,
@@ -172,6 +180,8 @@ public class LeadService : ILeadService
 
         _context.Leads.Add(lead);
         await _context.SaveChangesAsync();
+
+        await _planEnforcement.IncrementQuotaAsync(currentUserId);
 
         return await GetByIdAsync(lead.LeadId);
     }
@@ -458,6 +468,9 @@ public class LeadService : ILeadService
             .Include(l => l.Owner)
             .Where(l => l.IsDeleted != true)
             .AsNoTracking();
+
+        if (search.AgencyId.HasValue)
+            query = query.Where(l => l.AgencyId == search.AgencyId.Value);
 
         if (!string.IsNullOrWhiteSpace(search.Search))
         {

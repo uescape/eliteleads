@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { PasswordModule } from 'primeng/password';
@@ -8,22 +9,25 @@ import { CardModule } from 'primeng/card';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { ToastModule } from 'primeng/toast';
+import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageService } from 'primeng/api';
 import { UserService } from '../../../../core/services/user.service';
-import { User } from '../../../../core/models/user.model';
+import { User, PlanInfo } from '../../../../core/models/user.model';
 
 @Component({
   selector: 'app-profile',
   imports: [
     CommonModule,
     FormsModule,
+    RouterModule,
     InputTextModule,
     ButtonModule,
     PasswordModule,
     CardModule,
     TagModule,
     MessageModule,
-    ToastModule
+    ToastModule,
+    ProgressBarModule
   ],
   providers: [MessageService],
   templateUrl: './profile.component.html',
@@ -31,6 +35,7 @@ import { User } from '../../../../core/models/user.model';
 })
 export class ProfileComponent implements OnInit {
   user: User | null = null;
+  planInfo: PlanInfo | null = null;
   loading = true;
 
   // Password change
@@ -55,6 +60,16 @@ export class ProfileComponent implements OnInit {
         this.loading = false;
       }
     });
+
+    this.userService.getMyPlan().subscribe({
+      next: (res) => { this.planInfo = res.data ?? null; },
+      error: () => {}
+    });
+  }
+
+  get quotaPercent(): number {
+    if (!this.planInfo || this.planInfo.isUnlimited) return 0;
+    return Math.min(100, Math.round((this.planInfo.leadQuotaUsed / this.planInfo.maxLeads) * 100));
   }
 
   changePassword(): void {

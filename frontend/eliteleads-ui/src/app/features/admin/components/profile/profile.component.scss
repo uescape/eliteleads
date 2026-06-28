@@ -1,6 +1,7 @@
 .profile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: min-content;
   gap: 1.5rem;
 
   @media (max-width: 768px) {
@@ -63,5 +64,91 @@
   label {
     font-weight: 600;
     font-size: 0.875rem;
+  }
+}
+
+.plan-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.plan-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.plan-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.quota-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.quota-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+.quota-numbers {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.quota-reset {
+  font-size: 0.75rem;
+  color: var(--text-color-secondary);
+}
+
+.quota-unlimited {
+  font-size: 0.875rem;
+  color: var(--green-500);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+
+  .feat-on {
+    color: var(--green-600);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .feat-off {
+    color: var(--text-color-secondary);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    opacity: 0.6;
+  }
+}
+
+.upgrade-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--primary-color);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
   }
 }

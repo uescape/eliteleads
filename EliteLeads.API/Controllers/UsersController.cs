@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
+using EliteLeads.Common.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,10 +13,12 @@ namespace EliteLeads.API.Controllers;
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
+    private readonly IPlanResolverService _planResolver;
 
-    public UsersController(IUserService userService)
+    public UsersController(IUserService userService, IPlanResolverService planResolver)
     {
         _userService = userService;
+        _planResolver = planResolver;
     }
 
     /// <summary>
@@ -123,6 +126,14 @@ public class UsersController : ControllerBase
             return BadRequest(result);
 
         return Ok(result);
+    }
+
+    [HttpGet("me/plan")]
+    public async Task<IActionResult> GetMyPlan()
+    {
+        var userId = GetCurrentUserId();
+        var info = await _planResolver.GetPlanInfoAsync(userId);
+        return Ok(ApiResponse<PlanInfoDto>.Ok(info));
     }
 
     [HttpPut("me/password")]

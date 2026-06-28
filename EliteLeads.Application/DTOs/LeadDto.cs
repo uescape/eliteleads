@@ -186,6 +186,7 @@ public class UpdateLeadDto
 public class LeadSearchDto
 {
     public string? Search { get; set; }
+    public long? AgencyId { get; set; }
     public long? StatusId { get; set; }
     public long? OwnerId { get; set; }
     public long? CompanyId { get; set; }

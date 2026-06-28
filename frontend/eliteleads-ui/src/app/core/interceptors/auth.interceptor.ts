@@ -23,6 +23,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         authService.logout();
         router.navigate(['/auth/login']);
       }
+      if (error.status === 402) {
+        router.navigate(['/pricing'], { queryParams: { reason: 'quota_exceeded' } });
+      }
       return throwError(() => error);
     })
   );
