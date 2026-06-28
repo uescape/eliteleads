@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { ComingSoonComponent } from '../../shared/components/coming-soon/coming-soon.component';
 
 export const AGENCIES_ROUTES: Routes = [
   {
