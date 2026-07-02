@@ -21,5 +21,10 @@ export const AGENCIES_ROUTES: Routes = [
     loadComponent: () => import('./components/payout-records/payout-records.component').then(m => m.PayoutRecordsComponent),
     data: { title: 'Payout Records', breadcrumbs: [{ label: 'Payouts' }] }
   },
+  {
+    path: 'settings',
+    loadComponent: () => import('./components/agency-settings/agency-settings.component').then(m => m.AgencySettingsComponent),
+    data: { title: 'Agency Settings', breadcrumbs: [{ label: 'Settings' }] }
+  },
   { path: '', redirectTo: 'directory', pathMatch: 'full' }
 ];

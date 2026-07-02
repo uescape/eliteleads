@@ -70,6 +70,25 @@ public class UserService : IUserService
         if (existing != null)
             return ApiResponse<UserResponseDto>.Fail("Email is already in use.");
 
+        // Enforce seat limits when adding a member to an agency
+        if (dto.AgencyId.HasValue)
+        {
+            var agency = await _context.Agencies
+                .Include(a => a.SubscriptionPlan)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.AgencyId == dto.AgencyId.Value);
+
+            var maxUsers = agency?.SubscriptionPlan?.MaxUsers ?? agency?.MaxUsers ?? -1;
+            if (maxUsers != -1)
+            {
+                var currentCount = await _context.Users
+                    .CountAsync(u => u.AgencyId == dto.AgencyId.Value && u.IsActive == true);
+                if (currentCount >= maxUsers)
+                    return ApiResponse<UserResponseDto>.Fail(
+                        $"Seat limit reached. Your plan allows {maxUsers} user(s). Upgrade to add more members.");
+            }
+        }
+
         var user = new ApplicationUser
         {
             UserName = dto.Email.Split('@')[0],

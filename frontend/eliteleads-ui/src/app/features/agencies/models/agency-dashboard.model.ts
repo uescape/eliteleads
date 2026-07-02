@@ -15,6 +15,15 @@ export interface MemberPerformanceDto {
   wonLeads: number;
 }
 
+export interface AgencySettings {
+  agencyId: number;
+  agencyName: string;
+  subscriptionStatus: string | null;
+  planName: string | null;
+  totalMembers: number;
+  maxUsers: number;
+}
+
 export interface AgencyDashboardDto {
   agencyName: string;
   totalMembers: number;

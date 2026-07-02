@@ -1,0 +1,74 @@
+<p-toast />
+
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title"><span class="title">Agency Settings</span></div>
+    </div>
+    <div class="app-card-body">
+
+      @if (loading) {
+        <div class="settings-skeleton">
+          <p-skeleton width="60%" height="2rem" styleClass="mb-3" />
+          <p-skeleton width="40%" height="1.5rem" styleClass="mb-5" />
+          <p-skeleton width="30%" height="2.5rem" />
+        </div>
+      } @else if (settings) {
+        <div class="settings-grid">
+
+          <!-- Left: editable settings -->
+          <div class="settings-section">
+            <h3 class="section-heading">General</h3>
+
+            @if (errorMsg) {
+              <p-message severity="error" [text]="errorMsg" styleClass="w-full mb-3" />
+            }
+
+            <div class="field">
+              <label for="agencyName">Agency Name</label>
+              <input
+                pInputText
+                id="agencyName"
+                [(ngModel)]="editName"
+                placeholder="Enter agency name"
+                class="w-full" />
+            </div>
+
+            <p-button
+              label="Save Changes"
+              icon="pi pi-check"
+              [loading]="saving"
+              (onClick)="save()"
+              styleClass="mt-2" />
+          </div>
+
+          <!-- Right: plan info card -->
+          <div class="plan-overview">
+            <h3 class="section-heading">Subscription</h3>
+
+            <div class="plan-row">
+              <span class="plan-row-label">Plan</span>
+              <p-tag [value]="settings.planName ?? 'None'" [severity]="planSeverity" />
+            </div>
+            <div class="plan-row">
+              <span class="plan-row-label">Status</span>
+              <p-tag
+                [value]="settings.subscriptionStatus ?? 'Unknown'"
+                [severity]="settings.subscriptionStatus === 'Active' ? 'success' : 'warn'" />
+            </div>
+            <div class="plan-row">
+              <span class="plan-row-label">Seats</span>
+              <span class="plan-row-value">{{ seatLabel }}</span>
+            </div>
+            <div class="plan-row">
+              <span class="plan-row-label">Members</span>
+              <span class="plan-row-value">{{ settings.totalMembers }}</span>
+            </div>
+          </div>
+
+        </div>
+      }
+
+    </div>
+  </div>
+</div>

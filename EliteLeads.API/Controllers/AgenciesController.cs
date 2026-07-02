@@ -9,7 +9,7 @@ namespace EliteLeads.API.Controllers;
 
 [ApiController]
 [Route("api/agencies")]
-[Authorize]
+[Authorize(Roles = "Admin,SuperAdmin")]
 public class AgenciesController : ControllerBase
 {
     private readonly EliteLeadsDbContext _context;
@@ -23,6 +23,60 @@ public class AgenciesController : ControllerBase
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return long.TryParse(claim, out var id) ? id : 0;
+    }
+
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyAgency()
+    {
+        var userId = GetCurrentUserId();
+        var user = await _context.Users.FindAsync(userId);
+        if (user?.AgencyId == null)
+            return NotFound(new { success = false, message = "No agency associated with this account." });
+
+        var agency = await _context.Agencies
+            .Include(a => a.SubscriptionPlan)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AgencyId == user.AgencyId.Value);
+
+        if (agency == null)
+            return NotFound(new { success = false, message = "Agency not found." });
+
+        var memberCount = await _context.Users.CountAsync(u => u.AgencyId == agency.AgencyId && u.IsActive == true);
+        var maxUsers = agency.SubscriptionPlan?.MaxUsers ?? agency.MaxUsers;
+
+        var dto = new AgencySettingsDto
+        {
+            AgencyId = agency.AgencyId,
+            AgencyName = agency.AgencyName,
+            SubscriptionStatus = agency.SubscriptionStatus,
+            PlanName = agency.SubscriptionPlan?.PlanName,
+            TotalMembers = memberCount,
+            MaxUsers = maxUsers
+        };
+
+        return Ok(new { success = true, data = dto, message = "" });
+    }
+
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateMyAgency([FromBody] UpdateAgencySettingsDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var user = await _context.Users.FindAsync(userId);
+        if (user?.AgencyId == null)
+            return NotFound(new { success = false, message = "No agency associated with this account." });
+
+        var agency = await _context.Agencies.FindAsync(user.AgencyId.Value);
+        if (agency == null)
+            return NotFound(new { success = false, message = "Agency not found." });
+
+        if (!string.IsNullOrWhiteSpace(dto.AgencyName))
+        {
+            agency.AgencyName = dto.AgencyName.Trim();
+            agency.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+        }
+
+        return Ok(new { success = true, message = "Agency settings updated." });
     }
 
     [HttpGet("commissions/summary")]
@@ -86,7 +140,7 @@ public class AgenciesController : ControllerBase
             Type = t.Type,
             Credits = t.Credits,
             Reason = t.Reason,
-            PerformedByName = t.CreatedByNavigation?.UserName,
+            PerformedByName = t.CreatedByNavigation?.FullName ?? t.CreatedByNavigation?.UserName,
             CreatedAt = t.CreatedAt.ToString("O")
         }).ToList();
 

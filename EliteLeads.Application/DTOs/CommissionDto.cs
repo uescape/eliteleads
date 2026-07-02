@@ -1,5 +1,21 @@
 namespace EliteLeads.Application.DTOs;
 
+public class AgencySettingsDto
+{
+    public long AgencyId { get; set; }
+    public string AgencyName { get; set; } = string.Empty;
+    public string? SubscriptionStatus { get; set; }
+    public string? PlanName { get; set; }
+    public int TotalMembers { get; set; }
+    public int MaxUsers { get; set; }
+}
+
+public class UpdateAgencySettingsDto
+{
+    public string? AgencyName { get; set; }
+}
+
+
 public class CommissionSummaryDto
 {
     public long TotalEarned { get; set; }
