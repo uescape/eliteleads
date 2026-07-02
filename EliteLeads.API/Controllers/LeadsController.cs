@@ -114,6 +114,23 @@ public class LeadsController : ControllerBase
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    [HttpPost("bulk-delete")]
+    [Authorize(Roles = "Admin,Sales Manager")]
+    public async Task<IActionResult> BulkDelete([FromBody] BulkDeleteDto dto)
+    {
+        var result = await _leadService.BulkDeleteAsync(dto);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpPost("bulk-status")]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
+    public async Task<IActionResult> BulkStatusChange([FromBody] BulkStatusChangeDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _leadService.BulkStatusChangeAsync(dto, userId);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
     [HttpGet("export")]
     [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto dto)

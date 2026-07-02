@@ -319,6 +319,45 @@ public class LeadService : ILeadService
         return ApiResponse<int>.Ok(count, $"{count} lead(s) assigned successfully.");
     }
 
+    public async Task<ApiResponse<int>> BulkDeleteAsync(BulkDeleteDto dto)
+    {
+        if (dto.LeadIds == null || dto.LeadIds.Count == 0)
+            return ApiResponse<int>.Fail("No leads specified.");
+
+        var count = await _context.Leads
+            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(l => l.IsDeleted, true)
+                .SetProperty(l => l.UpdatedAt, DateTime.UtcNow));
+
+        if (count == 0)
+            return ApiResponse<int>.Fail("No matching leads found.");
+
+        return ApiResponse<int>.Ok(count, $"{count} lead(s) deleted.");
+    }
+
+    public async Task<ApiResponse<int>> BulkStatusChangeAsync(BulkStatusChangeDto dto, long requestingUserId)
+    {
+        if (dto.LeadIds == null || dto.LeadIds.Count == 0)
+            return ApiResponse<int>.Fail("No leads specified.");
+
+        var statusExists = await _context.Lookups.AnyAsync(l => l.Id == dto.StatusId);
+        if (!statusExists)
+            return ApiResponse<int>.Fail("Invalid status.");
+
+        var count = await _context.Leads
+            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(l => l.StatusId, dto.StatusId)
+                .SetProperty(l => l.ModifiedBy, requestingUserId)
+                .SetProperty(l => l.UpdatedAt, DateTime.UtcNow));
+
+        if (count == 0)
+            return ApiResponse<int>.Fail("No matching leads found.");
+
+        return ApiResponse<int>.Ok(count, $"{count} lead(s) updated.");
+    }
+
     public async Task<byte[]> GenerateImportTemplate()
     {
         using var workbook = new XLWorkbook();

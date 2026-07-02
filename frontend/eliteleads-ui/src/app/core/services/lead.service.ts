@@ -13,6 +13,8 @@ import {
   LeadSource,
   ImportResult,
   BulkAssignRequest,
+  BulkDeleteRequest,
+  BulkStatusChangeRequest,
 } from '../models/lead.model';
 
 @Injectable({ providedIn: 'root' })
@@ -72,6 +74,14 @@ export class LeadService {
 
   bulkAssign(dto: BulkAssignRequest): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.apiUrl}/bulk-assign`, dto);
+  }
+
+  bulkDelete(dto: BulkDeleteRequest): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.apiUrl}/bulk-delete`, dto);
+  }
+
+  bulkStatusChange(dto: BulkStatusChangeRequest): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.apiUrl}/bulk-status`, dto);
   }
 
   downloadTemplate(): Observable<Blob> {

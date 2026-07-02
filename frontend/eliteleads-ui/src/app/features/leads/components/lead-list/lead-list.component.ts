@@ -99,6 +99,12 @@ export class LeadListComponent implements OnInit, OnDestroy {
   canManage = false;
   canCreate = false;
 
+  // Bulk selection
+  selectedLeads: Lead[] = [];
+  showBulkStatusDialog = false;
+  bulkStatusId: number | null = null;
+  statusOptions: { label: string; value: number }[] = [];
+
   constructor(
     private leadService: LeadService,
     private lookupService: LookupService,
@@ -152,6 +158,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
       });
 
     this.loadSources();
+    this.loadStatuses();
     this.loadLeads(); // Trigger initial load — don't depend solely on onLazyLoad
   }
 
@@ -185,6 +192,54 @@ export class LeadListComponent implements OnInit, OnDestroy {
         this.sources = res.data || [];
         this.sourceOptions = this.sources.map(s => ({ label: s.displayText, value: s.id }));
       }
+    });
+  }
+
+  loadStatuses(): void {
+    this.lookupService.getByTypeCode('LEAD_STATUS').subscribe({
+      next: (res) => {
+        this.statusOptions = (res.data || []).map(s => ({ label: s.displayText, value: s.id }));
+      }
+    });
+  }
+
+  // ── Bulk actions ───────────────────────────────────────────────────────────
+
+  confirmBulkDelete(): void {
+    this.confirmationService.confirm({
+      message: `Delete ${this.selectedLeads.length} selected lead(s)? This cannot be undone.`,
+      header: 'Confirm Bulk Delete',
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        const ids = this.selectedLeads.map(l => l.leadId);
+        this.leadService.bulkDelete({ leadIds: ids }).subscribe({
+          next: res => {
+            this.selectedLeads = [];
+            this.loadLeads();
+            this.messageService.add({ severity: 'success', summary: 'Deleted', detail: res.message });
+          },
+          error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Bulk delete failed.' })
+        });
+      }
+    });
+  }
+
+  openBulkStatusDialog(): void {
+    this.bulkStatusId = null;
+    this.showBulkStatusDialog = true;
+  }
+
+  applyBulkStatus(): void {
+    if (!this.bulkStatusId) return;
+    const ids = this.selectedLeads.map(l => l.leadId);
+    this.leadService.bulkStatusChange({ leadIds: ids, statusId: this.bulkStatusId }).subscribe({
+      next: res => {
+        this.showBulkStatusDialog = false;
+        this.selectedLeads = [];
+        this.loadLeads();
+        this.messageService.add({ severity: 'success', summary: 'Updated', detail: res.message });
+      },
+      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Status change failed.' })
     });
   }
 

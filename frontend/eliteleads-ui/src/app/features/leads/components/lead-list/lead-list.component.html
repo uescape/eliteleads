@@ -23,11 +23,22 @@
       <app-lead-filters (filtersChanged)="onFiltersChanged($event)"></app-lead-filters>
     </div>
 
+    <!-- Bulk action bar -->
+    @if (selectedLeads.length > 0 && canManage) {
+      <div class="bulk-bar">
+        <span class="bulk-count">{{ selectedLeads.length }} selected</span>
+        <p-button label="Change Status" icon="pi pi-tag" severity="secondary" size="small" (onClick)="openBulkStatusDialog()" />
+        <p-button label="Delete Selected" icon="pi pi-trash" severity="danger" size="small" (onClick)="confirmBulkDelete()" />
+        <p-button icon="pi pi-times" severity="secondary" [text]="true" size="small" (onClick)="selectedLeads = []" pTooltip="Clear selection" />
+      </div>
+    }
+
     <div class="app-card-body--flush">
       <!-- Data Table -->
       <div class="table-responsive">
         <p-table
           [value]="filteredLeads"
+          [(selection)]="selectedLeads"
           [loading]="loading"
           [paginator]="true"
           [rows]="rows"
@@ -40,6 +51,9 @@
         >
           <ng-template #header>
             <tr>
+              @if (canManage) {
+                <th style="width:3rem"><p-tableHeaderCheckbox /></th>
+              }
               <th>Name</th>
               <th>Email</th>
               <th>Phone</th>
@@ -54,6 +68,9 @@
           </ng-template>
           <ng-template #body let-lead>
             <tr>
+              @if (canManage) {
+                <td><p-tableCheckbox [value]="lead" /></td>
+              }
               <td>
                 <a class="lead-name-link" (click)="openLeadQuickView(lead.leadId)">
                   {{ lead.firstName }} {{ lead.lastName }}
@@ -260,5 +277,31 @@
   <ng-template #footer>
     <p-button label="Close" severity="secondary" (onClick)="showImportDialog = false" />
     <p-button label="Import" icon="pi pi-cloud-upload" (onClick)="importLeads()" [disabled]="!importFile || importing" [loading]="importing" />
+  </ng-template>
+</p-dialog>
+
+<!-- Bulk Status Change Dialog -->
+<p-dialog
+  header="Change Status"
+  [(visible)]="showBulkStatusDialog"
+  [modal]="true"
+  [style]="{ width: 'min(400px, 95vw)' }"
+>
+  <div class="dialog-form">
+    <div class="field">
+      <label>New Status for {{ selectedLeads.length }} lead(s)</label>
+      <p-select
+        [(ngModel)]="bulkStatusId"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select status"
+        styleClass="w-full" />
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" (onClick)="showBulkStatusDialog = false" />
+    <p-button label="Apply" icon="pi pi-check" [disabled]="!bulkStatusId" (onClick)="applyBulkStatus()" />
   </ng-template>
 </p-dialog>

@@ -16,5 +16,7 @@ public interface ILeadService
     Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search);
     Task<ApiResponse<bool>> UpdateNotesAsync(long leadId, string? notes, long currentUserId);
     Task<ApiResponse<int>> BulkAssignAsync(BulkAssignDto dto, long requestingUserId);
+    Task<ApiResponse<int>> BulkDeleteAsync(BulkDeleteDto dto);
+    Task<ApiResponse<int>> BulkStatusChangeAsync(BulkStatusChangeDto dto, long requestingUserId);
 }
 

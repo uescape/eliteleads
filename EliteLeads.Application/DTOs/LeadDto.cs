@@ -225,3 +225,14 @@ public class BulkAssignDto
     public List<long> LeadIds { get; set; } = new();
     public long OwnerId { get; set; }
 }
+
+public class BulkDeleteDto
+{
+    public List<long> LeadIds { get; set; } = new();
+}
+
+public class BulkStatusChangeDto
+{
+    public List<long> LeadIds { get; set; } = new();
+    public long StatusId { get; set; }
+}

@@ -1,3 +1,19 @@
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1.25rem;
+  background: var(--primary-50, #f0f4ff);
+  border-bottom: 1px solid var(--primary-200, #c7d7fd);
+
+  .bulk-count {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--primary-700, #3730a3);
+    margin-right: auto;
+  }
+}
+
 .filters {
   display: flex;
   gap: 0.75rem;

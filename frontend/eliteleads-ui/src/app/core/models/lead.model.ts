@@ -107,6 +107,15 @@ export interface BulkAssignRequest {
   ownerId: number;
 }
 
+export interface BulkDeleteRequest {
+  leadIds: number[];
+}
+
+export interface BulkStatusChangeRequest {
+  leadIds: number[];
+  statusId: number;
+}
+
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;
