@@ -24,6 +24,23 @@ export interface AgencySettings {
   maxUsers: number;
 }
 
+export interface AgencyMember {
+  id: number;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+  lastLogin: string | null;
+  createdAt: string | null;
+  roles: string[];
+}
+
+export interface AddMemberRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  role: string;
+}
+
 export interface AgencyDashboardDto {
   agencyName: string;
   totalMembers: number;

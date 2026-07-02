@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using EliteLeads.Application.DTOs;
+using EliteLeads.Application.Interfaces;
 using EliteLeads.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +14,12 @@ namespace EliteLeads.API.Controllers;
 public class AgenciesController : ControllerBase
 {
     private readonly EliteLeadsDbContext _context;
+    private readonly IUserService _userService;
 
-    public AgenciesController(EliteLeadsDbContext context)
+    public AgenciesController(EliteLeadsDbContext context, IUserService userService)
     {
         _context = context;
+        _userService = userService;
     }
 
     private long GetCurrentUserId()
@@ -77,6 +80,63 @@ public class AgenciesController : ControllerBase
         }
 
         return Ok(new { success = true, message = "Agency settings updated." });
+    }
+
+    [HttpGet("members")]
+    public async Task<IActionResult> GetMembers()
+    {
+        var userId = GetCurrentUserId();
+        var caller = await _context.Users.FindAsync(userId);
+        if (caller?.AgencyId == null)
+            return NotFound(new { success = false, message = "No agency associated with this account." });
+
+        var result = await _userService.GetAllUsersAsync(caller.AgencyId.Value);
+        return Ok(result);
+    }
+
+    [HttpPost("members")]
+    public async Task<IActionResult> AddMember([FromBody] AddAgencyMemberDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var caller = await _context.Users.FindAsync(userId);
+        if (caller?.AgencyId == null)
+            return NotFound(new { success = false, message = "No agency associated with this account." });
+
+        var createDto = new CreateUserDto
+        {
+            FullName = dto.FullName,
+            Email = dto.Email,
+            Password = dto.Password,
+            Role = dto.Role,
+            AgencyId = caller.AgencyId.Value
+        };
+
+        var result = await _userService.CreateUserAsync(createDto);
+        if (!result.Success)
+            return BadRequest(new { success = false, message = result.Message });
+
+        return Ok(new { success = true, data = result.Data, message = "Member added." });
+    }
+
+    [HttpPatch("members/{memberId:long}/status")]
+    public async Task<IActionResult> ToggleMemberStatus(long memberId, [FromBody] ToggleMemberStatusDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var caller = await _context.Users.FindAsync(userId);
+        if (caller?.AgencyId == null)
+            return NotFound(new { success = false, message = "No agency associated with this account." });
+
+        var member = await _context.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == memberId && u.AgencyId == caller.AgencyId.Value);
+        if (member == null)
+            return NotFound(new { success = false, message = "Member not found in your agency." });
+
+        var updateDto = new UpdateUserDto { IsActive = dto.IsActive };
+        var result = await _userService.UpdateUserAsync(memberId, updateDto);
+        if (!result.Success)
+            return BadRequest(new { success = false, message = result.Message });
+
+        return Ok(new { success = true, message = dto.IsActive ? "Member activated." : "Member deactivated." });
     }
 
     [HttpGet("commissions/summary")]

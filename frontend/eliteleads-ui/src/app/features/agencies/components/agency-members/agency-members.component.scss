@@ -1,0 +1,42 @@
+.subtitle {
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
+
+  &.at-limit {
+    color: var(--red-500);
+    font-weight: 600;
+  }
+}
+
+.email-cell {
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+.empty-msg {
+  padding: 2.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-color-secondary);
+
+  i {
+    font-size: 2rem;
+    opacity: 0.4;
+  }
+}
+
+.dialog-form {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+
+    label {
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+  }
+}

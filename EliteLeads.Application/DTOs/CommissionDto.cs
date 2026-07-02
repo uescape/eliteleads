@@ -15,6 +15,18 @@ public class UpdateAgencySettingsDto
     public string? AgencyName { get; set; }
 }
 
+public class AddAgencyMemberDto
+{
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public string Role { get; set; } = "Viewer";
+}
+
+public class ToggleMemberStatusDto
+{
+    public bool IsActive { get; set; }
+}
 
 public class CommissionSummaryDto
 {

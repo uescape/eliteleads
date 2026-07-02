@@ -21,6 +21,7 @@ public static class SeedData
         await SeedMenusAsync(context);
         await EnsureAgencyDashboardMenuAsync(context, roleManager);
         await EnsureAgencySettingsMenuAsync(context, roleManager);
+        await EnsureAgencyMembersMenuAsync(context, roleManager);
         await EnsureLeadInboxMenuAsync(context, roleManager);
 
         var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
@@ -704,6 +705,45 @@ public static class SeedData
             ParentMenuId = agenciesParent.MenuId,
             DisplayOrder = 5,
             Icon = "pi pi-cog"
+        };
+        context.Menus.Add(menu);
+
+        var role = await roleManager.FindByNameAsync("Admin");
+        if (role != null)
+        {
+            context.RoleMenus.Add(new RoleMenu
+            {
+                RoleId = role.Id,
+                Menu = menu,
+                GrantedAt = DateTime.UtcNow
+            });
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureAgencyMembersMenuAsync(
+        EliteLeadsDbContext context,
+        RoleManager<ApplicationRole> roleManager)
+    {
+        const string menuName = "Agency Members";
+        const string menuPath = "/agencies/members";
+
+        if (await context.Menus.AnyAsync(m => m.MenuName == menuName))
+            return;
+
+        var agenciesParent = await context.Menus
+            .FirstOrDefaultAsync(m => m.MenuName == "Agencies");
+        if (agenciesParent == null)
+            return;
+
+        var menu = new Menu
+        {
+            MenuName = menuName,
+            MenuPath = menuPath,
+            ParentMenuId = agenciesParent.MenuId,
+            DisplayOrder = 6,
+            Icon = "pi pi-users"
         };
         context.Menus.Add(menu);
 

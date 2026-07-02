@@ -26,5 +26,10 @@ export const AGENCIES_ROUTES: Routes = [
     loadComponent: () => import('./components/agency-settings/agency-settings.component').then(m => m.AgencySettingsComponent),
     data: { title: 'Agency Settings', breadcrumbs: [{ label: 'Settings' }] }
   },
+  {
+    path: 'members',
+    loadComponent: () => import('./components/agency-members/agency-members.component').then(m => m.AgencyMembersComponent),
+    data: { title: 'Agency Members', breadcrumbs: [{ label: 'Members' }] }
+  },
   { path: '', redirectTo: 'directory', pathMatch: 'full' }
 ];

@@ -1,0 +1,122 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="page-wrapper">
+  <div class="app-card">
+    <div class="app-card-header">
+      <div class="app-card-title">
+        <span class="title">Agency Members</span>
+        @if (settings) {
+          <span class="subtitle" [class.at-limit]="atSeatLimit">{{ seatLabel }}</span>
+        }
+      </div>
+      <div class="app-card-actions">
+        <p-button
+          label="Add Member"
+          icon="pi pi-user-plus"
+          [disabled]="atSeatLimit"
+          [pTooltip]="atSeatLimit ? 'Seat limit reached — upgrade your plan to add more members' : ''"
+          (onClick)="openAddDialog()" />
+      </div>
+    </div>
+
+    <div class="app-card-body--flush">
+      <div class="table-responsive">
+        <p-table
+          [value]="members"
+          [loading]="loading"
+          [paginator]="true"
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 25, 50]"
+          styleClass="p-datatable-sm p-datatable-striped"
+        >
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="fullName">Name <p-sortIcon field="fullName" /></th>
+              <th pSortableColumn="email">Email <p-sortIcon field="email" /></th>
+              <th>Roles</th>
+              <th pSortableColumn="isActive">Status <p-sortIcon field="isActive" /></th>
+              <th pSortableColumn="lastLogin">Last Login <p-sortIcon field="lastLogin" /></th>
+              <th pSortableColumn="createdAt">Joined <p-sortIcon field="createdAt" /></th>
+              <th style="width:80px">Actions</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-member>
+            <tr>
+              <td><strong>{{ member.fullName }}</strong></td>
+              <td class="email-cell">{{ member.email }}</td>
+              <td>
+                @for (role of member.roles; track role) {
+                  <p-tag [value]="role" styleClass="mr-1" />
+                }
+              </td>
+              <td>
+                <p-tag
+                  [value]="member.isActive ? 'Active' : 'Inactive'"
+                  [severity]="getStatusSeverity(member.isActive)" />
+              </td>
+              <td>{{ member.lastLogin ? (member.lastLogin | date:'shortDate') : '—' }}</td>
+              <td>{{ member.createdAt ? (member.createdAt | date:'shortDate') : '—' }}</td>
+              <td>
+                <p-button
+                  [icon]="member.isActive ? 'pi pi-ban' : 'pi pi-check'"
+                  [severity]="member.isActive ? 'warn' : 'success'"
+                  [rounded]="true"
+                  [text]="true"
+                  (onClick)="confirmToggle(member)"
+                  [pTooltip]="member.isActive ? 'Deactivate' : 'Activate'" />
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="7" class="text-center empty-msg">
+                <i class="pi pi-users"></i>
+                <span>No members found.</span>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Member Dialog -->
+<p-dialog
+  header="Add Member"
+  [(visible)]="showAddDialog"
+  [modal]="true"
+  [style]="{ width: 'min(520px, 95vw)' }"
+>
+  @if (addError) {
+    <p-message severity="error" [text]="addError" styleClass="w-full mb-3" />
+  }
+
+  <div class="dialog-form">
+    <div class="field">
+      <label>Full Name</label>
+      <input pInputText [(ngModel)]="newMember.fullName" class="w-full" placeholder="Jane Smith" />
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" pInputText [(ngModel)]="newMember.email" class="w-full" placeholder="jane@company.com" />
+    </div>
+    <div class="field">
+      <label>Temporary Password</label>
+      <p-password [(ngModel)]="newMember.password" [toggleMask]="true" [feedback]="false"
+        styleClass="w-full" inputStyleClass="w-full" />
+    </div>
+    <div class="field">
+      <label>Role</label>
+      <p-select [(ngModel)]="newMember.role" [options]="roleOptions" styleClass="w-full" />
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" (onClick)="showAddDialog = false" />
+    <p-button label="Add Member" icon="pi pi-user-plus" [loading]="adding" (onClick)="addMember()" />
+  </ng-template>
+</p-dialog>
