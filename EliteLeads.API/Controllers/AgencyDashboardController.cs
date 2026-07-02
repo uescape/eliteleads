@@ -7,7 +7,7 @@ namespace EliteLeads.API.Controllers;
 
 [ApiController]
 [Route("api/agency-dashboard")]
-[Authorize]
+[Authorize(Roles = "Admin,Sales Manager")]
 public class AgencyDashboardController : ControllerBase
 {
     private readonly IAgencyDashboardService _service;

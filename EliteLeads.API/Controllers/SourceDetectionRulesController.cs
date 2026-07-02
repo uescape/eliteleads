@@ -13,7 +13,7 @@ namespace EliteLeads.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/source-detection")]
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class SourceDetectionRulesController : ControllerBase
 {
     private readonly ISourceDetectionService _detectionService;

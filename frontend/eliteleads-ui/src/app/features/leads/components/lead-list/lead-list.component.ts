@@ -24,6 +24,7 @@ import { LeadFilters } from '../../../../shared/services/lead-filter.service';
 import { LeadQuickViewComponent } from '../../../../shared/components/lead-quick-view/lead-quick-view.component';
 import { MemberQuickViewComponent } from '../../../../shared/components/member-quick-view/member-quick-view.component';
 import { NoteQuickAddComponent } from '../../../../shared/components/note-quick-add/note-quick-add.component';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-lead-list',
@@ -95,12 +96,20 @@ export class LeadListComponent implements OnInit, OnDestroy {
   noteLeadName = '';
   noteVisible = false;
 
+  canManage = false;
+  canCreate = false;
+
   constructor(
     private leadService: LeadService,
     private lookupService: LookupService,
     private confirmationService: ConfirmationService,
     private messageService: MessageService,
-  ) {}
+    private authService: AuthService,
+  ) {
+    const roles = this.authService.getUserRoles();
+    this.canManage = roles.some(r => ['Admin', 'Sales Manager', 'SuperAdmin'].includes(r));
+    this.canCreate = roles.some(r => ['Admin', 'Sales Manager', 'Sales Rep', 'SuperAdmin'].includes(r));
+  }
 
   ngOnInit(): void {
     this.loadTrigger$

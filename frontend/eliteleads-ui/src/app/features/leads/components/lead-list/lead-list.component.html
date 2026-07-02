@@ -8,9 +8,13 @@
         <span class="title">Leads</span>
       </div>
       <div class="app-card-actions">
-        <p-button label="Export" icon="pi pi-file-excel" severity="secondary" [outlined]="true" (onClick)="exportLeads()" />
-        <p-button label="Import" icon="pi pi-cloud-upload" severity="secondary" [outlined]="true" (onClick)="openImportDialog()" />
-        <p-button label="New Lead" icon="pi pi-plus-circle" (onClick)="openCreateDialog()" />
+        @if (canManage) {
+          <p-button label="Export" icon="pi pi-file-excel" severity="secondary" [outlined]="true" (onClick)="exportLeads()" />
+          <p-button label="Import" icon="pi pi-cloud-upload" severity="secondary" [outlined]="true" (onClick)="openImportDialog()" />
+        }
+        @if (canCreate) {
+          <p-button label="New Lead" icon="pi pi-plus-circle" (onClick)="openCreateDialog()" />
+        }
       </div>
     </div>
 
@@ -78,7 +82,9 @@
               <td>{{ lead.leadScore ?? '—' }}</td>
               <td>
                 <p-button icon="pi pi-comment" severity="info" [rounded]="true" [text]="true" (onClick)="openNotePanel(lead)" pTooltip="Add Note" />
-                <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(lead)" pTooltip="Delete Lead" />
+                @if (canManage) {
+                  <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(lead)" pTooltip="Delete Lead" />
+                }
               </td>
             </tr>
           </ng-template>

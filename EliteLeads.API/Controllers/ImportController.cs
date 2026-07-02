@@ -11,7 +11,7 @@ namespace EliteLeads.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/import")]
-[Authorize]
+[Authorize(Roles = "Admin,Sales Manager")]
 public class ImportController : ControllerBase
 {
     private readonly IImportService _importService;

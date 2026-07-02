@@ -13,7 +13,7 @@ namespace EliteLeads.API.Controllers;
 
 [ApiController]
 [Route("api/data-integration")]
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class DataIntegrationController : ControllerBase
 {
     private readonly IApiKeyService _apiKeyService;

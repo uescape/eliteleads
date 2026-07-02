@@ -50,6 +50,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
     public async Task<IActionResult> Create([FromBody] CreateLeadDto dto)
     {
         var userId = GetCurrentUserId();
@@ -61,6 +62,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPut("{id:long}")]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateLeadDto dto)
     {
         var userId = GetCurrentUserId();
@@ -72,6 +74,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
+    [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> Delete(long id)
     {
         var result = await _leadService.DeleteAsync(id);
@@ -82,6 +85,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPatch("{id:long}/notes")]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
     public async Task<IActionResult> UpdateNotes(long id, [FromBody] UpdateNotesDto dto)
     {
         var userId = GetCurrentUserId();
@@ -111,6 +115,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpGet("export")]
+    [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto dto)
     {
         dto.AgencyId = GetCurrentAgencyId();
