@@ -1,3 +1,6 @@
+<p-toast />
+<p-confirmDialog />
+
 <div class="page-wrapper">
   <div class="app-card">
     <div class="app-card-header">
@@ -37,6 +40,11 @@
                 </td>
               </tr>
             </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="5" class="text-center p-4">No subscription plans configured.</td>
+              </tr>
+            </ng-template>
           </p-table>
         </div>
       }
@@ -45,6 +53,9 @@
 </div>
 
 <p-dialog [(visible)]="displayDialog" header="Edit Plan" [modal]="true" [style]="{ width: 'min(560px, 95vw)' }">
+  @if (dialogError) {
+    <p-message severity="error" [text]="dialogError" styleClass="w-full mb-3" />
+  }
   @if (selectedPlan) {
     <div class="form-group">
       <label>Plan Name</label>
@@ -109,7 +120,7 @@
   }
 
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="displayDialog = false" />
-    <p-button label="Save" icon="pi pi-check" (onClick)="savePlan()" />
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="displayDialog = false" [disabled]="saving" />
+    <p-button label="Save" icon="pi pi-check" (onClick)="savePlan()" [loading]="saving" />
   </ng-template>
 </p-dialog>

@@ -11,6 +11,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { SubscriptionPlanService } from '../../services/subscription-plan.service';
 import { SubscriptionPlanDto } from '../../models/super-admin.model';
 
@@ -29,19 +32,28 @@ import { SubscriptionPlanDto } from '../../models/super-admin.model';
     InputTextModule,
     MessageModule,
     SkeletonModule,
-    SelectModule
+    SelectModule,
+    ToastModule,
+    ConfirmDialogModule
   ],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './subscription-plans.component.html',
   styleUrl: './subscription-plans.component.scss'
 })
 export class SubscriptionPlansComponent implements OnInit {
   plans: SubscriptionPlanDto[] = [];
   selectedPlan: any;
-  displayDialog: boolean = false;
+  displayDialog = false;
   loading = true;
   error = '';
+  saving = false;
+  dialogError = '';
 
-  constructor(private service: SubscriptionPlanService) {}
+  constructor(
+    private service: SubscriptionPlanService,
+    private confirmationService: ConfirmationService,
+    private messageService: MessageService
+  ) {}
 
   ngOnInit(): void {
     this.loadPlans();
@@ -63,11 +75,14 @@ export class SubscriptionPlansComponent implements OnInit {
 
   editPlan(plan: SubscriptionPlanDto): void {
     this.selectedPlan = { ...plan };
+    this.dialogError = '';
     this.displayDialog = true;
   }
 
   savePlan(): void {
     if (!this.selectedPlan) return;
+    this.saving = true;
+    this.dialogError = '';
     const dto = {
       priceMonthly: this.selectedPlan.priceMonthly,
       maxLeads: this.selectedPlan.maxLeads,
@@ -84,29 +99,40 @@ export class SubscriptionPlansComponent implements OnInit {
     };
     this.service.update(this.selectedPlan.planId, dto).subscribe({
       next: (res) => {
+        this.saving = false;
         if (res.success) {
           this.displayDialog = false;
           this.loadPlans();
+          this.messageService.add({ severity: 'success', summary: 'Saved', detail: `Plan "${this.selectedPlan.planName}" updated.` });
         } else {
-          this.error = res.message || 'Save failed.';
+          this.dialogError = res.message || 'Save failed.';
         }
       },
-      error: () => { this.error = 'Save failed.'; }
+      error: () => {
+        this.saving = false;
+        this.dialogError = 'Save failed. Please try again.';
+      }
     });
   }
 
   deletePlan(plan: SubscriptionPlanDto): void {
-    if (confirm(`Are you sure you want to delete the "${plan.planName}" plan?`)) {
-      this.service.delete(plan.planId).subscribe({
-        next: (res) => {
-          if (res.success) {
-            this.loadPlans();
-          } else {
-            this.error = res.message || 'Delete failed.';
-          }
-        },
-        error: () => { this.error = 'Delete failed.'; }
-      });
-    }
+    this.confirmationService.confirm({
+      message: `Delete the "${plan.planName}" plan? This cannot be undone.`,
+      header: 'Confirm Delete',
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        this.service.delete(plan.planId).subscribe({
+          next: (res) => {
+            if (res.success) {
+              this.loadPlans();
+              this.messageService.add({ severity: 'success', summary: 'Deleted', detail: `Plan "${plan.planName}" deleted.` });
+            } else {
+              this.error = res.message || 'Delete failed.';
+            }
+          },
+          error: () => { this.error = 'Delete failed.'; }
+        });
+      }
+    });
   }
 }

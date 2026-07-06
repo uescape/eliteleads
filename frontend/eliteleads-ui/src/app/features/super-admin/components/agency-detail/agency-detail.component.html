@@ -100,6 +100,11 @@
             <td style="text-align:right">{{ member.quotaLimit === -1 ? '∞' : member.quotaLimit }}</td>
           </tr>
         </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="4" class="text-center p-4">No members in this agency.</td>
+          </tr>
+        </ng-template>
       </p-table>
     </div>
   }
