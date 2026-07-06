@@ -26,30 +26,40 @@ public class UserService : IUserService
 
     public async Task<ApiResponse<List<UserResponseDto>>> GetAllUsersAsync(long? agencyId = null)
     {
-        var query = _userManager.Users.AsQueryable();
+        var query = _userManager.Users.AsNoTracking().AsQueryable();
 
         if (agencyId.HasValue && agencyId > 0)
             query = query.Where(u => u.AgencyId == agencyId);
 
-        // Pre-load agency names for the filtered set
-        var agencyIds = await query.Where(u => u.AgencyId.HasValue)
-            .Select(u => u.AgencyId!.Value).Distinct().ToListAsync();
-
-        var agencyNames = await _context.Agencies
-            .Where(a => agencyIds.Contains(a.AgencyId))
-            .ToDictionaryAsync(a => a.AgencyId, a => a.AgencyName);
-
         var users = await query.ToListAsync();
-        var result = new List<UserResponseDto>();
+        if (users.Count == 0)
+            return ApiResponse<List<UserResponseDto>>.Ok([]);
 
-        foreach (var user in users)
+        var userIds = users.Select(u => u.Id).ToList();
+
+        // Single query for all roles across all users (replaces N per-user GetRolesAsync calls)
+        var rolesByUserId = await _context.UserRoles
+            .Where(ur => userIds.Contains(ur.UserId))
+            .Join(_context.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.Name })
+            .GroupBy(x => x.UserId)
+            .ToDictionaryAsync(g => g.Key, g => (IList<string>)g.Select(x => x.Name).ToList());
+
+        // Single query for all agency names
+        var agencyIds = users.Where(u => u.AgencyId.HasValue).Select(u => u.AgencyId!.Value).Distinct().ToList();
+        var agencyNames = agencyIds.Count > 0
+            ? await _context.Agencies.AsNoTracking()
+                .Where(a => agencyIds.Contains(a.AgencyId))
+                .ToDictionaryAsync(a => a.AgencyId, a => a.AgencyName)
+            : new Dictionary<long, string>();
+
+        var result = users.Select(user =>
         {
-            var roles = await _userManager.GetRolesAsync(user);
-            var dto = MapToDto(user, roles);
+            rolesByUserId.TryGetValue(user.Id, out var roles);
+            var dto = MapToDto(user, roles ?? []);
             if (user.AgencyId.HasValue && agencyNames.TryGetValue(user.AgencyId.Value, out var name))
                 dto.AgencyName = name;
-            result.Add(dto);
-        }
+            return dto;
+        }).ToList();
 
         return ApiResponse<List<UserResponseDto>>.Ok(result);
     }

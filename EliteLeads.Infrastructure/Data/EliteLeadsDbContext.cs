@@ -383,6 +383,11 @@ namespace EliteLeads.Infrastructure.Data
                 entity.HasIndex(e => new { e.AgencyId, e.Country }, "IX_Leads_Country");
                 entity.HasIndex(e => new { e.AgencyId, e.Industry }, "IX_Leads_Industry");
 
+                // Covering index for the most common query: leads for an agency, not deleted, sorted by date
+                entity.HasIndex(e => new { e.AgencyId, e.IsDeleted, e.CreatedAt }, "IX_Leads_AgencyId_IsDeleted_CreatedAt");
+                // Covering index for status-filtered queries within an agency
+                entity.HasIndex(e => new { e.AgencyId, e.IsDeleted, e.StatusId }, "IX_Leads_AgencyId_IsDeleted_StatusId");
+
                 entity.HasOne(d => d.Company).WithMany(p => p.Leads)
                     .HasForeignKey(d => d.CompanyId)
                     .OnDelete(DeleteBehavior.SetNull)

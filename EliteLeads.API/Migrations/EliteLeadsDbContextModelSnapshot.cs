@@ -1170,6 +1170,10 @@ namespace EliteLeads.API.Migrations
                     b.HasIndex("AgencyId", "SourceId")
                         .HasDatabaseName("IX_Lead_AgencyId_SourceId");
 
+                    b.HasIndex(new[] { "AgencyId", "IsDeleted", "CreatedAt" }, "IX_Leads_AgencyId_IsDeleted_CreatedAt");
+
+                    b.HasIndex(new[] { "AgencyId", "IsDeleted", "StatusId" }, "IX_Leads_AgencyId_IsDeleted_StatusId");
+
                     b.HasIndex(new[] { "AgencyId", "Country" }, "IX_Leads_Country");
 
                     b.HasIndex(new[] { "AgencyId", "Industry" }, "IX_Leads_Industry");
