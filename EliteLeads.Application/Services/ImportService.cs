@@ -92,8 +92,7 @@ public class ImportService : IImportService
         if (file == null || file.Length == 0)
             throw new ArgumentException("File is empty.", nameof(file));
 
-        if (!file.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Only CSV files are supported.", nameof(file));
+        ValidateCsvFile(file);
 
         var allRows = new List<Dictionary<string, string>>();
         var detectedColumns = new List<string>();
@@ -184,8 +183,7 @@ public class ImportService : IImportService
         if (file == null || file.Length == 0)
             throw new ArgumentException("File is empty.", nameof(file));
 
-        if (!file.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Only CSV files are supported.", nameof(file));
+        ValidateCsvFile(file);
 
         // Quick row count without loading all data.
         int rowCount;
@@ -403,6 +401,24 @@ public class ImportService : IImportService
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────
+
+    private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "text/csv", "application/csv", "text/plain", "application/vnd.ms-excel",
+        "application/octet-stream"
+    };
+
+    private static void ValidateCsvFile(IFormFile file)
+    {
+        if (!file.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Only CSV files are supported.", nameof(file));
+
+        if (!AllowedContentTypes.Contains(file.ContentType))
+            throw new ArgumentException("Invalid file type. Please upload a CSV file.", nameof(file));
+
+        if (file.Length > 10_000_000)
+            throw new ArgumentException("File size exceeds the 10 MB limit.", nameof(file));
+    }
 
     private static List<string> ValidateRow(Dictionary<string, string> row)
     {

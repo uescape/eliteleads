@@ -77,9 +77,9 @@ public class ImportController : ControllerBase
         {
             return BadRequest(new { success = false, message = ex.Message });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return BadRequest(new { success = false, message = ex.Message });
+            return StatusCode(500, new { success = false, message = "An error occurred while processing the file." });
         }
     }
 
@@ -128,9 +128,9 @@ public class ImportController : ControllerBase
                 message = $"Import completed. {syncResult.Succeeded} succeeded, {syncResult.Failed} failed."
             });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return BadRequest(new { success = false, message = ex.Message });
+            return StatusCode(500, new { success = false, message = "An error occurred while processing the import." });
         }
     }
 
@@ -159,9 +159,9 @@ public class ImportController : ControllerBase
         {
             return NotFound(new { success = false, message = "Import not found." });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return BadRequest(new { success = false, message = ex.Message });
+            return StatusCode(500, new { success = false, message = "An error occurred while retrying the import." });
         }
     }
 
