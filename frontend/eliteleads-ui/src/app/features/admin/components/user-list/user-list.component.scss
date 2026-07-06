@@ -1,6 +1,11 @@
 .filter-bar {
   :host ::ng-deep .agency-filter {
     min-width: 240px;
+
+    @media (max-width: 576px) {
+      min-width: unset;
+      width: 100%;
+    }
   }
 }
 

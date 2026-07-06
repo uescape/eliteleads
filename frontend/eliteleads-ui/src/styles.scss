@@ -126,6 +126,8 @@ body .p-component {
   padding: 1.125rem 1.5rem;
   border-bottom: 1px solid var(--el-content-border);
   flex-wrap: wrap;
+
+  @media (max-width: 576px) { padding: 0.875rem 1rem; }
 }
 
 .app-card-title {
@@ -158,6 +160,8 @@ body .p-component {
 // ── Card body ─────────────────────────────────────────────────────────────
 .app-card-body {
   padding: 1.5rem;
+
+  @media (max-width: 576px) { padding: 1rem; }
 }
 
 .app-card-body--flush {
@@ -173,6 +177,8 @@ body .p-component {
   padding: 0.875rem 1.5rem;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--el-content-border);
+
+  @media (max-width: 576px) { padding: 0.625rem 1rem; }
 }
 
 // ── Card section (internal grouping divider) ──────────────────────────────
