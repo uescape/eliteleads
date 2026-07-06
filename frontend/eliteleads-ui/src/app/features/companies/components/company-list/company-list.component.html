@@ -75,7 +75,7 @@
               </td>
               <td>{{ company.ownerName || '-' }}</td>
               <td>
-                <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(company)" />
+                <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(company)" pTooltip="Delete" tooltipPosition="top" />
               </td>
             </tr>
           </ng-template>

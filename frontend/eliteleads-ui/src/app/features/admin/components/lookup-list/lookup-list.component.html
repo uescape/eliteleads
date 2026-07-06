@@ -55,8 +55,8 @@
               </td>
               <td>
                 <div class="action-btns">
-                  <p-button icon="pi pi-pencil" severity="info" [rounded]="true" [text]="true" (onClick)="openEditDialog(item)" />
-                  <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(item)" />
+                  <p-button icon="pi pi-pencil" severity="info" [rounded]="true" [text]="true" (onClick)="openEditDialog(item)" pTooltip="Edit" tooltipPosition="top" />
+                  <p-button icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true" (onClick)="confirmDelete(item)" pTooltip="Delete" tooltipPosition="top" />
                 </div>
               </td>
             </tr>

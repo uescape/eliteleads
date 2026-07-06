@@ -19,11 +19,12 @@
       <!-- Search + Advanced Filter -->
       <div class="toolbar-row">
         <div class="search-wrap">
-          <i class="pi pi-search"></i>
+          <i class="pi pi-search" aria-hidden="true"></i>
           <input
             pInputText
             type="text"
             placeholder="Search leads…"
+            aria-label="Search live listings"
             [(ngModel)]="searchText"
             (ngModelChange)="onSearchChange()"
             class="search-input"
