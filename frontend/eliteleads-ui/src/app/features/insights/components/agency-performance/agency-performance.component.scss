@@ -14,7 +14,10 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
+
+.table-responsive { overflow-x: auto; }
 
 .empty-state {
   text-align: center;
@@ -24,4 +27,9 @@
 }
 
 .text-right { text-align: right; }
-.won-cell { color: var(--success-color); font-weight: 600; }
+.won-cell  { color: var(--success-color); font-weight: 600; }
+
+.stat-value {
+  &.won     { color: var(--success-color); }
+  &.credits { color: var(--primary-color); }
+}

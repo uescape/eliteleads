@@ -10,8 +10,22 @@
   }
 }
 
-.custom-range { display: flex; align-items: center; gap: 0.5rem; }
+.custom-range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.chart-panel { margin-top: 1.25rem; }
+
+.table-responsive { overflow-x: auto; }
 
 .empty-state { text-align: center; color: var(--text-secondary); font-size: 0.875rem; padding: 2rem 0; }
 .text-right { text-align: right; }
 .won-cell { color: var(--success-color); font-weight: 600; }
+
+.stat-value {
+  &.won     { color: var(--success-color); }
+  &.credits { color: var(--primary-color); }
+}

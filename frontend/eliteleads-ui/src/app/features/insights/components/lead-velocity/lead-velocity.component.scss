@@ -10,6 +10,8 @@
   }
 }
 
-.custom-range { display: flex; align-items: center; gap: 0.5rem; }
+.custom-range { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+.chart-panel { margin-top: 1.25rem; }
 
 .empty-state { text-align: center; color: var(--text-secondary); font-size: 0.875rem; padding: 2rem 0; }
