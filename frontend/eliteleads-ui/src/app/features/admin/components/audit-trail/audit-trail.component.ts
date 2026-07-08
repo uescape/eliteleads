@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
@@ -24,7 +24,7 @@ import { AuditLogService, AuditLogEntry } from '../../services/audit-log.service
   templateUrl: './audit-trail.component.html',
   styleUrl: './audit-trail.component.scss'
 })
-export class AuditTrailComponent implements OnInit {
+export class AuditTrailComponent implements OnInit, OnDestroy {
   loading = true;
   logs: AuditLogEntry[] = [];
   totalRecords = 0;
