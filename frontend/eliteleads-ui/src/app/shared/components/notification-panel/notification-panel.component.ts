@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { DrawerModule } from 'primeng/drawer';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -22,7 +23,10 @@ export class NotificationPanelComponent implements OnChanges {
   hasMore = false;
   private page = 1;
 
-  constructor(private notifService: NotificationService) {}
+  constructor(
+    private notifService: NotificationService,
+    private router: Router
+  ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible'] && this.visible) {
@@ -51,11 +55,33 @@ export class NotificationPanelComponent implements OnChanges {
   }
 
   markRead(n: NotificationDto): void {
-    if (n.isRead) return;
+    const navigate = () => {
+      const route = this.getEntityRoute(n);
+      if (route) {
+        this.close();
+        this.router.navigate(route);
+      }
+    };
+
+    if (n.isRead) {
+      navigate();
+      return;
+    }
     this.notifService.markAsRead(n.notificationId).subscribe(() => {
       n.isRead = true;
       this.notifService.refreshCount();
+      navigate();
     });
+  }
+
+  getEntityRoute(n: NotificationDto): any[] | null {
+    if (!n.entityId) return null;
+    switch (n.entityType) {
+      case 'Lead':     return ['/leads/leads', n.entityId];
+      case 'Campaign': return ['/leads/campaigns', n.entityId];
+      case 'Task':     return ['/leads/tasks'];
+      default:         return null;
+    }
   }
 
   get hasUnread(): boolean {

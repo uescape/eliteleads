@@ -1,8 +1,12 @@
 <div class="bell-wrap">
-  <button class="bell-btn" (click)="openPanel()" [title]="unreadCount + ' unread notifications'">
-    <i class="pi pi-bell"></i>
+  <button
+    class="bell-btn"
+    (click)="openPanel()"
+    [attr.aria-label]="unreadCount > 0 ? unreadCount + ' unread notifications' : 'Notifications'"
+  >
+    <i class="pi pi-bell" aria-hidden="true"></i>
     @if (unreadCount > 0) {
-      <span class="bell-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+      <span class="bell-badge" aria-hidden="true">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
     }
   </button>
 </div>

@@ -28,15 +28,23 @@
     </div>
   } @else if (notifications.length === 0) {
     <div class="np-empty">
-      <i class="pi pi-bell np-empty-icon"></i>
+      <i class="pi pi-bell np-empty-icon" aria-hidden="true"></i>
       <p>No notifications yet</p>
     </div>
   } @else {
     <div class="np-list">
       @for (n of notifications; track n.notificationId) {
-        <div class="np-item" [class.unread]="!n.isRead" (click)="markRead(n)">
+        <div
+          class="np-item"
+          [class.unread]="!n.isRead"
+          [class.np-item--navigable]="!!getEntityRoute(n)"
+          (click)="markRead(n)"
+          [attr.role]="getEntityRoute(n) ? 'button' : null"
+          [attr.tabindex]="getEntityRoute(n) ? '0' : null"
+          (keyup.enter)="markRead(n)"
+        >
           <div class="np-icon-wrap">
-            <i [class]="getIcon(n.type)"></i>
+            <i [class]="getIcon(n.type)" aria-hidden="true"></i>
           </div>
           <div class="np-content">
             <div class="np-title">{{ n.title }}</div>
