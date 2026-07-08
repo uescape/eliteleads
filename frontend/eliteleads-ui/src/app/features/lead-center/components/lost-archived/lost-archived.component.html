@@ -52,6 +52,12 @@
             </ng-template>
           </p-table>
         </div>
+        <p-paginator
+          *ngIf="totalRecords > pageSize"
+          [rows]="pageSize"
+          [totalRecords]="totalRecords"
+          (onPageChange)="onPageChange($event)"
+        />
       }
     </div>
   </div>

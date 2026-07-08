@@ -9,6 +9,7 @@ import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
+import { PaginatorModule } from 'primeng/paginator';
 import { MessageService } from 'primeng/api';
 import { WorkflowService } from '../../../../core/services/workflow.service';
 import { AcquiredLeadResponseDto, PipelineStageResponseDto } from '../../../../core/models/workflow.model';
@@ -24,6 +25,7 @@ import { AcquiredLeadResponseDto, PipelineStageResponseDto } from '../../../../c
     SkeletonModule,
     ToastModule,
     TooltipModule,
+    PaginatorModule,
   ],
   providers: [MessageService],
   templateUrl: './lost-archived.component.html',
@@ -34,6 +36,10 @@ export class LostArchivedComponent implements OnInit, OnDestroy {
   wonLostStageIds = new Set<number>();
   private stageWonIds = new Set<number>();
   loading = true;
+  totalRecords = 0;
+  readonly pageSize = 50;
+  private currentPage = 1;
+  private allStages: PipelineStageResponseDto[] = [];
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -43,53 +49,50 @@ export class LostArchivedComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    let stages: PipelineStageResponseDto[] = [];
-    let allLeads: AcquiredLeadResponseDto[] = [];
-    let stagesLoaded = false;
-    let leadsLoaded = false;
-
-    const tryFilter = () => {
-      if (stagesLoaded && leadsLoaded) {
-        this.wonLostStageIds = new Set(
-          stages.filter(s => s.isWon || s.isLost).map(s => s.stageId)
-        );
-        this.stageWonIds = new Set(
-          stages.filter(s => s.isWon).map(s => s.stageId)
-        );
-        this.leads = allLeads.filter(
-          l => l.pipelineStageId != null && this.wonLostStageIds.has(l.pipelineStageId)
-        );
-        this.loading = false;
-      }
-    };
-
     this.workflowService.getPipelineStages()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          stages = res.data ?? [];
-          stagesLoaded = true;
-          tryFilter();
+          this.allStages = res.data ?? [];
+          this.wonLostStageIds = new Set(
+            this.allStages.filter(s => s.isWon || s.isLost).map(s => s.stageId)
+          );
+          this.stageWonIds = new Set(
+            this.allStages.filter(s => s.isWon).map(s => s.stageId)
+          );
+          this.loadPage(1);
         },
         error: () => {
           this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load stages' });
           this.loading = false;
         },
       });
+  }
 
-    this.workflowService.getAcquiredLeads(1, 200)
+  loadPage(page: number): void {
+    this.loading = true;
+    this.currentPage = page;
+    this.workflowService.getAcquiredLeads(page, this.pageSize)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          allLeads = res.data?.items ?? [];
-          leadsLoaded = true;
-          tryFilter();
+          const items = res.data?.items ?? [];
+          this.totalRecords = res.data?.totalCount ?? 0;
+          this.leads = items.filter(
+            l => l.pipelineStageId != null && this.wonLostStageIds.has(l.pipelineStageId)
+          );
+          this.loading = false;
         },
         error: () => {
           this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load leads' });
           this.loading = false;
         },
       });
+  }
+
+  onPageChange(event: any): void {
+    const page = Math.floor(event.first / event.rows) + 1;
+    this.loadPage(page);
   }
 
   ngOnDestroy(): void {

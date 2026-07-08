@@ -257,6 +257,20 @@ export class LeadListComponent implements OnInit, OnDestroy {
 
   createLead(): void {
     this.createError = '';
+
+    if (!this.newLead.firstName?.trim()) {
+      this.createError = 'First name is required.';
+      return;
+    }
+    if (!this.newLead.lastName?.trim()) {
+      this.createError = 'Last name is required.';
+      return;
+    }
+    if (this.newLead.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.newLead.email)) {
+      this.createError = 'Please enter a valid email address.';
+      return;
+    }
+
     this.leadService.create(this.newLead).subscribe({
       next: (res) => {
         if (res.success) {
