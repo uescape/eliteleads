@@ -17,6 +17,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { Subject, switchMap, takeUntil, catchError, EMPTY } from 'rxjs';
 import { LeadService } from '../../../../core/services/lead.service';
 import { LookupService } from '../../../../core/services/lookup.service';
+import { CompanyService } from '../../../../core/services/company.service';
 import { Lead, CreateLeadRequest, ImportResult } from '../../../../core/models/lead.model';
 import { Lookup } from '../../../../core/models/lookup.model';
 import { LeadFiltersComponent } from '../lead-filters/lead-filters.component';
@@ -73,7 +74,9 @@ export class LeadListComponent implements OnInit, OnDestroy {
     doNotEmail: false
   };
   sourceOptions: { label: string; value: number }[] = [];
+  companyOptions: { label: string; value: number }[] = [];
   createError = '';
+  private companiesLoaded = false;
 
   leadRatingOptions = [
     { label: 'Cold', value: 'Cold' },
@@ -108,6 +111,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
   constructor(
     private leadService: LeadService,
     private lookupService: LookupService,
+    private companyService: CompanyService,
     private confirmationService: ConfirmationService,
     private messageService: MessageService,
     private authService: AuthService,
@@ -261,6 +265,18 @@ export class LeadListComponent implements OnInit, OnDestroy {
     };
     this.createError = '';
     this.showCreateDialog = true;
+    if (!this.companiesLoaded) {
+      this.loadCompanies();
+    }
+  }
+
+  private loadCompanies(): void {
+    this.companyService.search({ page: 1, pageSize: 200 }).subscribe({
+      next: (res) => {
+        this.companyOptions = (res.data?.items || []).map(c => ({ label: c.companyName, value: c.companyId }));
+        this.companiesLoaded = true;
+      }
+    });
   }
 
   createLead(): void {

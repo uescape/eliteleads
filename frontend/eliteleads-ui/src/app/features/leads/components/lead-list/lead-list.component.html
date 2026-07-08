@@ -237,9 +237,16 @@
       </div>
     </div>
 
-    <div class="field">
-      <label>Source</label>
-      <p-select [(ngModel)]="newLead.sourceId" [options]="sourceOptions" placeholder="Select Source" styleClass="w-full" />
+    <div class="form-row">
+      <div class="field">
+        <label>Company</label>
+        <p-select [(ngModel)]="newLead.companyId" [options]="companyOptions" optionLabel="label" optionValue="value"
+          placeholder="Select Company" [filter]="true" filterPlaceholder="Search companies..." [showClear]="true" styleClass="w-full" />
+      </div>
+      <div class="field">
+        <label>Source</label>
+        <p-select [(ngModel)]="newLead.sourceId" [options]="sourceOptions" placeholder="Select Source" styleClass="w-full" />
+      </div>
     </div>
 
     <div class="field">
