@@ -11,22 +11,22 @@
       </div>
       <div class="app-card-body">
         <div class="stats-grid">
-          <div class="stat-tile">
+          <a class="stat-tile stat-tile--link" [routerLink]="['/leads']">
             <div class="stat-label">TOTAL LEADS</div>
             <div class="stat-value">{{ dashboard.totalLeads }}</div>
-          </div>
-          <div class="stat-tile">
+          </a>
+          <a class="stat-tile stat-tile--link" [routerLink]="['/companies']">
             <div class="stat-label">COMPANIES</div>
             <div class="stat-value">{{ dashboard.totalCompanies }}</div>
-          </div>
-          <div class="stat-tile">
+          </a>
+          <a class="stat-tile stat-tile--link" [routerLink]="['/admin/users']">
             <div class="stat-label">ACTIVE USERS</div>
             <div class="stat-value">{{ dashboard.totalUsers }}</div>
-          </div>
-          <div class="stat-tile">
+          </a>
+          <a class="stat-tile stat-tile--link" [routerLink]="['/leads']">
             <div class="stat-label">NEW THIS MONTH</div>
             <div class="stat-value">{{ dashboard.newLeadsThisMonth }}</div>
-          </div>
+          </a>
         </div>
 
         <div class="charts-grid">
@@ -60,6 +60,9 @@
     <div class="app-card mt-card">
       <div class="app-card-header">
         <div class="app-card-title"><span class="title">Recent Leads</span></div>
+        <div class="app-card-actions">
+          <a [routerLink]="['/leads']" class="view-all-link">View All Leads →</a>
+        </div>
       </div>
       <div class="app-card-body--flush">
         <div class="table-responsive">

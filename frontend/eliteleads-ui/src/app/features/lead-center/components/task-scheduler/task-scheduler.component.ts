@@ -1,15 +1,16 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { MessageService } from 'primeng/api';
+import { MessageService, ConfirmationService } from 'primeng/api';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { DialogModule } from 'primeng/dialog';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -25,12 +26,12 @@ import { User } from '../../../../core/models/user.model';
   selector: 'app-task-scheduler',
   standalone: true,
   imports: [
-    FormsModule, DatePipe,
+    FormsModule, DatePipe, RouterModule,
     TableModule, ButtonModule, SelectModule, TagModule,
-    DialogModule, InputTextModule, TextareaModule, DatePickerModule,
+    DialogModule, ConfirmDialogModule, InputTextModule, TextareaModule, DatePickerModule,
     ToastModule, SkeletonModule, TooltipModule
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './task-scheduler.component.html',
   styleUrl: './task-scheduler.component.scss'
 })
@@ -91,6 +92,7 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
     private workflowService: WorkflowService,
     private userService: UserService,
     private messageService: MessageService,
+    private confirmationService: ConfirmationService,
     private router: Router
   ) {}
 
@@ -207,6 +209,31 @@ export class TaskSchedulerComponent implements OnInit, OnDestroy {
           this.saving = false;
         }
       });
+  }
+
+  isOverdue(task: TaskResponseDto): boolean {
+    if (!task.dueDate || task.status === 'Done') return false;
+    return new Date(task.dueDate) < new Date(new Date().toDateString());
+  }
+
+  deleteTask(task: TaskResponseDto): void {
+    this.confirmationService.confirm({
+      message: `Delete task "${task.title}"? This cannot be undone.`,
+      header: 'Confirm Delete',
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        this.workflowService.deleteTask(task.taskId)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.tasks = this.tasks.filter(t => t.taskId !== task.taskId);
+              this.totalRecords = Math.max(0, this.totalRecords - 1);
+              this.messageService.add({ severity: 'success', summary: 'Deleted', detail: 'Task removed' });
+            },
+            error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete task' })
+          });
+      }
+    });
   }
 
   viewLead(acquisitionId: number): void {

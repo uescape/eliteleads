@@ -1,4 +1,5 @@
 <p-toast />
+<p-confirmDialog />
 
 <div class="page-wrapper">
   <div class="app-card">
@@ -87,7 +88,12 @@
                     [severity]="getPrioritySeverity(task.priority)"
                   />
                 </td>
-                <td>{{ task.dueDate | date:'mediumDate' }}</td>
+                <td [class.overdue]="isOverdue(task)">
+                  {{ task.dueDate | date:'mediumDate' }}
+                  @if (isOverdue(task)) {
+                    <span class="overdue-badge">Overdue</span>
+                  }
+                </td>
                 <td>
                   <p-tag
                     [value]="task.status"
@@ -114,13 +120,25 @@
                     pTooltip="Edit"
                     (onClick)="openEdit(task)"
                   />
+                  <p-button
+                    icon="pi pi-trash"
+                    [rounded]="true"
+                    [text]="true"
+                    severity="danger"
+                    pTooltip="Delete"
+                    (onClick)="deleteTask(task)"
+                  />
                 </td>
               </tr>
             </ng-template>
             <ng-template #emptymessage>
               <tr>
-                <td colspan="7" class="text-center py-8 text-color-secondary">
-                  No tasks found.
+                <td colspan="7">
+                  <div class="task-empty-state">
+                    <i class="pi pi-check-square" aria-hidden="true"></i>
+                    <p>No tasks found.</p>
+                    <span>Tasks are created from within a lead's detail page in the <a [routerLink]="['/leads/pipeline']">Pipeline</a>.</span>
+                  </div>
                 </td>
               </tr>
             </ng-template>
