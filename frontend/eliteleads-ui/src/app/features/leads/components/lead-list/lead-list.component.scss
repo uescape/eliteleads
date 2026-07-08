@@ -1,3 +1,24 @@
+.empty-state-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.5rem 1rem;
+  gap: 0.5rem;
+  color: var(--text-color-secondary);
+  text-align: center;
+
+  i { font-size: 2rem; margin-bottom: 0.25rem; opacity: 0.4; }
+  p { margin: 0; font-size: 0.875rem; }
+
+  &--onboarding {
+    padding: 3rem 1rem;
+
+    i { font-size: 2.5rem; opacity: 0.3; }
+    h3 { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--text-color); }
+    p { max-width: 320px; line-height: 1.5; margin-bottom: 0.5rem; }
+  }
+}
+
 .bulk-bar {
   display: flex;
   align-items: center;

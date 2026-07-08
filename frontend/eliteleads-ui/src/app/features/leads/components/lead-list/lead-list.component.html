@@ -107,7 +107,23 @@
           </ng-template>
           <ng-template #emptymessage>
             <tr>
-              <td colspan="10" class="text-center">No leads found.</td>
+              <td colspan="10">
+                @if (hasActiveFilters) {
+                  <div class="empty-state-msg">
+                    <i class="pi pi-filter-slash" aria-hidden="true"></i>
+                    <p>No leads match your current filters.</p>
+                  </div>
+                } @else {
+                  <div class="empty-state-msg empty-state-msg--onboarding">
+                    <i class="pi pi-users" aria-hidden="true"></i>
+                    <h3>No leads yet</h3>
+                    <p>Add your first lead manually or import a CSV to get started.</p>
+                    @if (canCreate) {
+                      <p-button label="Add Your First Lead" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+                    }
+                  </div>
+                }
+              </td>
             </tr>
           </ng-template>
         </p-table>

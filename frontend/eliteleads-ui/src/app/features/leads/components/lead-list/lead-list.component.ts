@@ -243,6 +243,14 @@ export class LeadListComponent implements OnInit, OnDestroy {
     });
   }
 
+  get hasActiveFilters(): boolean {
+    const f = this.currentFilters;
+    return !!(f.searchText || f.statusId || f.ownerId || f.sourceId ||
+              f.leadRating?.length || f.country || f.industry ||
+              f.minScore != null || f.maxScore != null ||
+              f.startDate || f.endDate);
+  }
+
   openCreateDialog(): void {
     this.newLead = {
       firstName: '',
