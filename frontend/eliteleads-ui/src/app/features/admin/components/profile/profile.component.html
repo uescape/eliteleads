@@ -70,6 +70,13 @@
                   [showValue]="false"
                   [styleClass]="quotaPercent >= 90 ? 'quota-bar--danger' : quotaPercent >= 70 ? 'quota-bar--warn' : ''" />
                 <span class="quota-reset">Resets: {{ planInfo.quotaResetType }}</span>
+                @if (quotaPercent >= 100) {
+                  <p-message severity="error" styleClass="w-full quota-exceeded-msg"
+                    text="You've reached your lead quota. Upgrade your plan to continue adding leads." />
+                } @else if (quotaPercent >= 90) {
+                  <p-message severity="warn" styleClass="w-full"
+                    text="You're almost at your lead quota. Consider upgrading soon." />
+                }
               </div>
             } @else {
               <p class="quota-unlimited"><i class="pi pi-infinity"></i> Unlimited leads</p>
@@ -87,8 +94,9 @@
               </span>
             </div>
 
-            <a routerLink="/pricing" class="upgrade-link">
-              <i class="pi pi-arrow-up-right"></i> View Plans &amp; Upgrade
+            <a routerLink="/pricing" [class]="quotaPercent >= 90 ? 'upgrade-link upgrade-link--urgent' : 'upgrade-link'">
+              <i class="pi pi-arrow-up-right"></i>
+              {{ quotaPercent >= 100 ? 'Upgrade Now to Add More Leads' : 'View Plans &amp; Upgrade' }}
             </a>
           </div>
         </p-card>

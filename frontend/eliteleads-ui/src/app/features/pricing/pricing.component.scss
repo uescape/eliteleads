@@ -227,6 +227,12 @@
     border: 1px solid var(--border-color);
     &:hover { border-color: var(--primary-color); color: var(--primary-color); }
   }
+
+  &--current {
+    opacity: 0.6;
+    cursor: default;
+    pointer-events: none;
+  }
 }
 
 // ── Comparison table ──────────────────────────────────────────────────────

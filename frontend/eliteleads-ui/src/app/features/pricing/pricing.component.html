@@ -40,7 +40,11 @@
         <li class="unavailable"><i class="pi pi-times"></i> Pipeline &amp; tasks</li>
         <li class="unavailable"><i class="pi pi-times"></i> Activity log</li>
       </ul>
-      <a routerLink="/auth/register" class="plan-btn plan-btn--ghost">Get Started Free</a>
+      <a
+        [routerLink]="getCtaRoute('Free')"
+        [class]="isCurrentPlan('Free') ? 'plan-btn plan-btn--ghost plan-btn--current' : 'plan-btn plan-btn--ghost'"
+        [attr.aria-disabled]="isCurrentPlan('Free') ? 'true' : null"
+      >{{ getCtaLabel('Free') }}</a>
     </div>
 
     <!-- Pro -->
@@ -59,7 +63,11 @@
         <li class="available"><i class="pi pi-check"></i> Activity log</li>
         <li class="available"><i class="pi pi-check"></i> Data export</li>
       </ul>
-      <a routerLink="/auth/register" class="plan-btn plan-btn--primary">Start Free Trial</a>
+      <a
+        [routerLink]="getCtaRoute('Pro')"
+        [class]="isCurrentPlan('Pro') ? 'plan-btn plan-btn--primary plan-btn--current' : 'plan-btn plan-btn--primary'"
+        [attr.aria-disabled]="isCurrentPlan('Pro') ? 'true' : null"
+      >{{ getCtaLabel('Pro') }}</a>
     </div>
 
     <!-- Team -->
@@ -77,7 +85,10 @@
         <li class="available"><i class="pi pi-check"></i> Full pipeline suite</li>
         <li class="available"><i class="pi pi-check"></i> Role-based access</li>
       </ul>
-      <a routerLink="/contact" class="plan-btn plan-btn--ghost">Contact Sales</a>
+      <a
+        routerLink="/contact"
+        [class]="isCurrentPlan('Team') ? 'plan-btn plan-btn--ghost plan-btn--current' : 'plan-btn plan-btn--ghost'"
+      >{{ getCtaLabel('Team') }}</a>
     </div>
   </div>
 
@@ -108,27 +119,27 @@
           </tr>
           <tr>
             <td>Pipeline &amp; Tasks</td>
-            <td><i class="pi pi-times unavailable-icon"></i></td>
-            <td class="highlight"><i class="pi pi-check available-icon"></i></td>
-            <td><i class="pi pi-check available-icon"></i></td>
+            <td><i class="pi pi-times unavailable-icon" aria-label="Not included"></i></td>
+            <td class="highlight"><i class="pi pi-check available-icon" aria-label="Included"></i></td>
+            <td><i class="pi pi-check available-icon" aria-label="Included"></i></td>
           </tr>
           <tr>
             <td>Activity Log</td>
-            <td><i class="pi pi-times unavailable-icon"></i></td>
-            <td class="highlight"><i class="pi pi-check available-icon"></i></td>
-            <td><i class="pi pi-check available-icon"></i></td>
+            <td><i class="pi pi-times unavailable-icon" aria-label="Not included"></i></td>
+            <td class="highlight"><i class="pi pi-check available-icon" aria-label="Included"></i></td>
+            <td><i class="pi pi-check available-icon" aria-label="Included"></i></td>
           </tr>
           <tr>
             <td>Data Export</td>
-            <td><i class="pi pi-times unavailable-icon"></i></td>
-            <td class="highlight"><i class="pi pi-check available-icon"></i></td>
-            <td><i class="pi pi-check available-icon"></i></td>
+            <td><i class="pi pi-times unavailable-icon" aria-label="Not included"></i></td>
+            <td class="highlight"><i class="pi pi-check available-icon" aria-label="Included"></i></td>
+            <td><i class="pi pi-check available-icon" aria-label="Included"></i></td>
           </tr>
           <tr>
             <td>Role-Based Access</td>
-            <td><i class="pi pi-times unavailable-icon"></i></td>
-            <td><i class="pi pi-times unavailable-icon"></i></td>
-            <td><i class="pi pi-check available-icon"></i></td>
+            <td><i class="pi pi-times unavailable-icon" aria-label="Not included"></i></td>
+            <td><i class="pi pi-times unavailable-icon" aria-label="Not included"></i></td>
+            <td><i class="pi pi-check available-icon" aria-label="Included"></i></td>
           </tr>
         </tbody>
       </table>
