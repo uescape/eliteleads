@@ -136,6 +136,8 @@ public class LeadService : ILeadService
     {
         await _planEnforcement.CheckLeadQuotaAsync(currentUserId);
 
+        var creator = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == currentUserId);
+
         var lead = new Lead
         {
             FirstName = dto.FirstName,
@@ -147,6 +149,7 @@ public class LeadService : ILeadService
             StatusId = 1, // New
             SourceId = dto.SourceId,
             OwnerId = currentUserId,
+            AgencyId = creator?.AgencyId,
             Notes = dto.Notes,
             IsPublic = dto.IsPublic,
             CreatedBy = currentUserId,
