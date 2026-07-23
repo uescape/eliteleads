@@ -83,6 +83,8 @@ namespace EliteLeads.Infrastructure.Data
 
         public virtual DbSet<ContactSubmission> ContactSubmissions { get; set; }
 
+        public virtual DbSet<SubscriptionRequest> SubscriptionRequests { get; set; }
+
         public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
         public virtual DbSet<PayoutRecord> PayoutRecords { get; set; }
@@ -1176,6 +1178,36 @@ namespace EliteLeads.Infrastructure.Data
                 entity.Property(e => e.Method).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.Notes).HasMaxLength(500);
                 entity.HasIndex(e => new { e.AgencyId, e.CreatedAt });
+            });
+
+            // ── SubscriptionRequest ───────────────────────────────────────────
+            builder.Entity<SubscriptionRequest>(entity =>
+            {
+                entity.HasKey(e => e.SubscriptionRequestId);
+                entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("Pending");
+                entity.Property(e => e.RequestedAgencyName).HasMaxLength(200);
+                entity.Property(e => e.RejectionReason).HasMaxLength(500);
+
+                entity.HasIndex(e => new { e.UserId, e.Status });
+                entity.HasIndex(e => e.Status);
+
+                entity.HasOne(d => d.User)
+                    .WithMany()
+                    .HasForeignKey(d => d.UserId)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("FkSubscriptionRequestsUser");
+
+                entity.HasOne(d => d.RequestedPlan)
+                    .WithMany()
+                    .HasForeignKey(d => d.RequestedPlanId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FkSubscriptionRequestsPlan");
+
+                entity.HasOne(d => d.ReviewedByNavigation)
+                    .WithMany()
+                    .HasForeignKey(d => d.ReviewedBy)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FkSubscriptionRequestsReviewer");
             });
         }
     }
