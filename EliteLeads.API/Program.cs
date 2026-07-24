@@ -174,6 +174,7 @@ builder.Services.AddScoped<IApiKeyAuditService, ApiKeyAuditService>();
 builder.Services.AddScoped<IWebhookSignatureService, WebhookSignatureService>();
 builder.Services.AddScoped<IWebhookEventService, WebhookEventService>();
 builder.Services.AddScoped<IContactSubmissionService, ContactSubmissionService>();
+builder.Services.AddScoped<ISubscriptionRequestService, SubscriptionRequestService>();
 
 // ── Phase G Week 3 Services ───────────────────────────────────────────────
 // Singleton: MetricsService accumulates data across the process lifetime

@@ -1,0 +1,108 @@
+// EliteLeads.Tests/SubscriptionRequestServiceTests.cs
+using EliteLeads.Application.DTOs;
+using EliteLeads.Application.Interfaces;
+using EliteLeads.Application.Services;
+using EliteLeads.Domain.Entities;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+
+namespace EliteLeads.Tests;
+
+public class SubscriptionRequestServiceTests : IDisposable
+{
+    private readonly EliteLeadsDbContext _context;
+    private readonly Mock<INotificationService> _notificationServiceMock;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SubscriptionRequestService _sut;
+
+    public SubscriptionRequestServiceTests()
+    {
+        var options = new DbContextOptionsBuilder<EliteLeadsDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        _context = new EliteLeadsDbContext(options);
+        _notificationServiceMock = new Mock<INotificationService>();
+
+        var userStore = new UserStore<ApplicationUser, ApplicationRole, EliteLeadsDbContext, long>(_context);
+        _userManager = new UserManager<ApplicationUser>(
+            userStore, null!, new PasswordHasher<ApplicationUser>(), null!, null!, null!, null!, null!,
+            NullLogger<UserManager<ApplicationUser>>.Instance);
+
+        _sut = new SubscriptionRequestService(_context, _userManager, _notificationServiceMock.Object);
+    }
+
+    public void Dispose() => _context.Dispose();
+
+    private async Task<SubscriptionPlan> SeedPlanAsync(long planId, string name = "Pro")
+    {
+        var plan = new SubscriptionPlan { PlanId = planId, PlanName = name, IsActive = true, QuotaResetType = "Monthly", MaxLeads = 500, MaxUsers = 1 };
+        _context.SubscriptionPlans.Add(plan);
+        await _context.SaveChangesAsync();
+        return plan;
+    }
+
+    private async Task<ApplicationUser> SeedUserAsync(long userId, long? agencyId = null)
+    {
+        var user = new ApplicationUser { Id = userId, UserName = $"user{userId}", Email = $"user{userId}@example.com", AgencyId = agencyId };
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+        return user;
+    }
+
+    [Fact]
+    public async Task CreateAsync_ValidSoloPlanRequest_CreatesPendingRequest()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+
+        var result = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Pending", result.Data!.Status);
+        var stored = await _context.SubscriptionRequests.SingleAsync();
+        Assert.Equal(1, stored.UserId);
+        Assert.Null(stored.RequestedAgencyName);
+    }
+
+    [Fact]
+    public async Task CreateAsync_UserAlreadyHasPendingRequest_Fails()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+        await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        var result = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        Assert.False(result.Success);
+        Assert.Equal(1, await _context.SubscriptionRequests.CountAsync());
+    }
+
+    [Fact]
+    public async Task CreateAsync_AgencyRequestFromExistingAgencyMember_Fails()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1, agencyId: 99);
+
+        var result = await _sut.CreateAsync(
+            new CreateSubscriptionRequestDto { RequestedPlanId = 1, RequestedAgencyName = "Acme" }, userId: 1);
+
+        Assert.False(result.Success);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InactivePlan_Fails()
+    {
+        var plan = await SeedPlanAsync(1);
+        plan.IsActive = false;
+        await _context.SaveChangesAsync();
+        await SeedUserAsync(1);
+
+        var result = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        Assert.False(result.Success);
+    }
+}

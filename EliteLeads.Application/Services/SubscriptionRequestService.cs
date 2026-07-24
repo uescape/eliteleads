@@ -1,0 +1,108 @@
+// EliteLeads.Application/Services/SubscriptionRequestService.cs
+using EliteLeads.Application.DTOs;
+using EliteLeads.Application.Interfaces;
+using EliteLeads.Common.Models;
+using EliteLeads.Domain.Entities;
+using EliteLeads.Infrastructure.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace EliteLeads.Application.Services;
+
+public class SubscriptionRequestService : ISubscriptionRequestService
+{
+    private readonly EliteLeadsDbContext _context;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly INotificationService _notificationService;
+
+    public SubscriptionRequestService(
+        EliteLeadsDbContext context,
+        UserManager<ApplicationUser> userManager,
+        INotificationService notificationService)
+    {
+        _context = context;
+        _userManager = userManager;
+        _notificationService = notificationService;
+    }
+
+    public async Task<ApiResponse<SubscriptionRequestDto>> CreateAsync(CreateSubscriptionRequestDto dto, long userId)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null)
+            return ApiResponse<SubscriptionRequestDto>.Fail("User not found.");
+
+        var plan = await _context.SubscriptionPlans.FirstOrDefaultAsync(p => p.PlanId == dto.RequestedPlanId && p.IsActive);
+        if (plan == null)
+            return ApiResponse<SubscriptionRequestDto>.Fail("Plan not found or inactive.");
+
+        var hasPending = await _context.SubscriptionRequests
+            .AnyAsync(r => r.UserId == userId && r.Status == "Pending");
+        if (hasPending)
+            return ApiResponse<SubscriptionRequestDto>.Fail("You already have a pending request.");
+
+        if (!string.IsNullOrWhiteSpace(dto.RequestedAgencyName) && user.AgencyId != null)
+            return ApiResponse<SubscriptionRequestDto>.Fail("You are already part of an agency.");
+
+        var request = new SubscriptionRequest
+        {
+            UserId = userId,
+            RequestedPlanId = dto.RequestedPlanId,
+            RequestedAgencyName = string.IsNullOrWhiteSpace(dto.RequestedAgencyName) ? null : dto.RequestedAgencyName.Trim(),
+            Status = "Pending",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.SubscriptionRequests.Add(request);
+        await _context.SaveChangesAsync();
+
+        var superAdmins = await _userManager.GetUsersInRoleAsync("SuperAdmin");
+        foreach (var admin in superAdmins)
+        {
+            await _notificationService.CreateAsync(
+                admin.Id, admin.AgencyId ?? 0, "SubscriptionRequestCreated",
+                "New subscription request",
+                $"{user.FullName ?? user.Email} requested {plan.PlanName}" +
+                    (request.RequestedAgencyName != null ? $" (agency: {request.RequestedAgencyName})" : "") + ".",
+                nameof(SubscriptionRequest), request.SubscriptionRequestId);
+        }
+
+        return ApiResponse<SubscriptionRequestDto>.Ok(MapToDto(request, user, plan), "Request submitted.");
+    }
+
+    public Task<ApiResponse<List<SubscriptionRequestDto>>> GetPendingAsync()
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<ApiResponse<List<SubscriptionRequestDto>>> GetMyRequestsAsync(long userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<ApiResponse<SubscriptionRequestDto>> ApproveAsync(long requestId, long reviewerId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<ApiResponse<SubscriptionRequestDto>> RejectAsync(long requestId, string reason, long reviewerId)
+    {
+        throw new NotImplementedException();
+    }
+
+    private static SubscriptionRequestDto MapToDto(SubscriptionRequest r, ApplicationUser user, SubscriptionPlan plan)
+    {
+        return new SubscriptionRequestDto
+        {
+            SubscriptionRequestId = r.SubscriptionRequestId,
+            UserId = r.UserId,
+            UserFullName = user.FullName ?? user.Email ?? string.Empty,
+            UserEmail = user.Email ?? string.Empty,
+            RequestedPlanId = r.RequestedPlanId,
+            RequestedPlanName = plan.PlanName,
+            RequestedAgencyName = r.RequestedAgencyName,
+            Status = r.Status,
+            RejectionReason = r.RejectionReason,
+            CreatedAt = r.CreatedAt,
+            ReviewedAt = r.ReviewedAt
+        };
+    }
+}
