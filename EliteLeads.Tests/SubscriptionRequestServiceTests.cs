@@ -105,4 +105,27 @@ public class SubscriptionRequestServiceTests : IDisposable
 
         Assert.False(result.Success);
     }
+
+    [Fact]
+    public async Task CreateAsync_NotifiesAllSuperAdmins()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+
+        var admin = await SeedUserAsync(2);
+        // Note: the UserManager in this test is constructed with a null ILookupNormalizer,
+        // so NormalizeName() is a no-op and GetUsersInRoleAsync("SuperAdmin") looks up
+        // NormalizedName == "SuperAdmin" verbatim (not the upper-invariant "SUPERADMIN").
+        var role = new ApplicationRole { Id = 500, Name = "SuperAdmin", NormalizedName = "SuperAdmin", RoleName = "SuperAdmin" };
+        _context.Roles.Add(role);
+        _context.UserRoles.Add(new Microsoft.AspNetCore.Identity.IdentityUserRole<long> { UserId = admin.Id, RoleId = role.Id });
+        await _context.SaveChangesAsync();
+
+        await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        _notificationServiceMock.Verify(x => x.CreateAsync(
+            admin.Id, It.IsAny<long>(), "SubscriptionRequestCreated", It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<long?>()),
+            Times.Once());
+    }
 }
