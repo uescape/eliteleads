@@ -47,7 +47,12 @@ public class SubscriptionRequestServiceTests : IDisposable
 
     private async Task<ApplicationUser> SeedUserAsync(long userId, long? agencyId = null)
     {
-        var user = new ApplicationUser { Id = userId, UserName = $"user{userId}", Email = $"user{userId}@example.com", AgencyId = agencyId };
+        // SecurityStamp must be non-null for any UserManager operation that calls
+        // UpdateUserAsync (e.g. AddToRoleAsync) — UserManager.ValidateUserAsync throws
+        // "User security stamp cannot be null" otherwise. UserManager.CreateAsync would
+        // normally generate this automatically; since we seed users directly via the
+        // DbContext (bypassing CreateAsync), it must be set explicitly here.
+        var user = new ApplicationUser { Id = userId, UserName = $"user{userId}", Email = $"user{userId}@example.com", AgencyId = agencyId, SecurityStamp = Guid.NewGuid().ToString() };
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
         return user;
@@ -183,5 +188,56 @@ public class SubscriptionRequestServiceTests : IDisposable
         Assert.False(result.Success);
         var stillPending = await _context.SubscriptionRequests.SingleAsync();
         Assert.Equal("Pending", stillPending.Status);
+    }
+
+    [Fact]
+    public async Task ApproveAsync_AgencyRequest_CreatesAgencyMigratesLeadsAndAssignsRoles()
+    {
+        var teamPlan = await SeedPlanAsync(2, "Team");
+        teamPlan.MaxUsers = -1;
+        await _context.SaveChangesAsync();
+        var requester = await SeedUserAsync(1);
+        await SeedUserAsync(99); // reviewer
+
+        // A lead the requester already owns as a solo user (AgencyId null)
+        _context.Lookups.Add(new Lookup { Id = 1, TypeCode = "LEAD_STATUS", DisplayText = "New" });
+        _context.Leads.Add(new Lead { FirstName = "Pre", LastName = "Existing", OwnerId = 1, StatusId = 1, AgencyId = null, IsDeleted = false, CreatedAt = DateTime.UtcNow });
+        await _context.SaveChangesAsync();
+
+        var created = await _sut.CreateAsync(
+            new CreateSubscriptionRequestDto { RequestedPlanId = 2, RequestedAgencyName = "Acme Agency" }, userId: 1);
+
+        // ApproveAsync's agency branch assigns these four roles via _userManager.AddToRoleAsync,
+        // which (per UserStore.AddToRoleAsync) requires a matching role row to already exist —
+        // seed them the same way CreateAsync_NotifiesAllSuperAdmins seeds "SuperAdmin" above,
+        // since this test's UserManager has a null ILookupNormalizer (NormalizeName is a no-op,
+        // so NormalizedName must match the role name verbatim).
+        var rolesToSeed = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
+        var roleId = 600L;
+        foreach (var roleName in rolesToSeed)
+        {
+            _context.Roles.Add(new ApplicationRole { Id = ++roleId, Name = roleName, NormalizedName = roleName, RoleName = roleName });
+        }
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        Assert.True(result.Success, result.Message);
+        var agency = await _context.Agencies.SingleAsync();
+        Assert.Equal("Acme Agency", agency.AgencyName);
+        Assert.Equal(1, agency.OwnerUserId);
+        Assert.Equal(2, agency.SubscriptionPlanId);
+
+        var user = await _context.Users.SingleAsync(u => u.Id == 1);
+        Assert.Equal(agency.AgencyId, user.AgencyId);
+
+        var lead = await _context.Leads.SingleAsync();
+        Assert.Equal(agency.AgencyId, lead.AgencyId);
+
+        var roles = await _userManager.GetRolesAsync(user);
+        Assert.Contains("Admin", roles);
+        Assert.Contains("Sales Manager", roles);
+        Assert.Contains("Sales Rep", roles);
+        Assert.Contains("Viewer", roles);
     }
 }

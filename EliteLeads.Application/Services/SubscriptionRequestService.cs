@@ -100,6 +100,44 @@ public class SubscriptionRequestService : ISubscriptionRequestService
             user.SubscriptionStatus = "Active";
             user.SubscriptionStart = DateTime.UtcNow;
         }
+        else
+        {
+            var agency = new Agency
+            {
+                AgencyName = request.RequestedAgencyName,
+                OwnerUserId = user.Id,
+                SubscriptionPlanId = request.RequestedPlanId,
+                SubscriptionStatus = "Active",
+                SubscriptionStart = DateTime.UtcNow,
+                MaxUsers = request.RequestedPlan.MaxUsers,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.Agencies.Add(agency);
+            await _context.SaveChangesAsync();
+
+            user.AgencyId = agency.AgencyId;
+
+            // NOTE: ExecuteUpdateAsync is not supported by the EF Core InMemory provider
+            // used across this test suite (a permanent InMemory limitation, not relational-
+            // provider-specific). Fetch-and-update instead so the same code path works
+            // against both InMemory (tests) and SQL Server (production). These changes are
+            // persisted by the shared SaveChangesAsync() below, alongside user.AgencyId and
+            // request.Status.
+            var leadsToMigrate = await _context.Leads
+                .Where(l => l.OwnerId == user.Id && l.AgencyId == null)
+                .ToListAsync();
+            foreach (var lead in leadsToMigrate)
+            {
+                lead.AgencyId = agency.AgencyId;
+            }
+
+            foreach (var role in new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" })
+            {
+                if (!await _userManager.IsInRoleAsync(user, role))
+                    await _userManager.AddToRoleAsync(user, role);
+            }
+        }
 
         request.Status = "Approved";
         request.ReviewedBy = reviewerId;
