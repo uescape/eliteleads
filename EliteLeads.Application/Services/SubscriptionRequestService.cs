@@ -78,9 +78,41 @@ public class SubscriptionRequestService : ISubscriptionRequestService
         throw new NotImplementedException();
     }
 
-    public Task<ApiResponse<SubscriptionRequestDto>> ApproveAsync(long requestId, long reviewerId)
+    public async Task<ApiResponse<SubscriptionRequestDto>> ApproveAsync(long requestId, long reviewerId)
     {
-        throw new NotImplementedException();
+        var request = await _context.SubscriptionRequests
+            .Include(r => r.User)
+            .Include(r => r.RequestedPlan)
+            .FirstOrDefaultAsync(r => r.SubscriptionRequestId == requestId);
+
+        if (request == null)
+            return ApiResponse<SubscriptionRequestDto>.Fail("Request not found.");
+        if (request.Status != "Pending")
+            return ApiResponse<SubscriptionRequestDto>.Fail("Request already processed.");
+
+        var user = request.User;
+        if (user.IsActive == false)
+            return ApiResponse<SubscriptionRequestDto>.Fail("User is deactivated.");
+
+        if (string.IsNullOrWhiteSpace(request.RequestedAgencyName))
+        {
+            user.SubscriptionPlanId = request.RequestedPlanId;
+            user.SubscriptionStatus = "Active";
+            user.SubscriptionStart = DateTime.UtcNow;
+        }
+
+        request.Status = "Approved";
+        request.ReviewedBy = reviewerId;
+        request.ReviewedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        await _notificationService.CreateAsync(
+            user.Id, user.AgencyId ?? 0, "SubscriptionRequestApproved",
+            "Subscription request approved",
+            $"Your request for {request.RequestedPlan.PlanName} has been approved.",
+            nameof(SubscriptionRequest), request.SubscriptionRequestId);
+
+        return ApiResponse<SubscriptionRequestDto>.Ok(MapToDto(request, user, request.RequestedPlan), "Request approved.");
     }
 
     public Task<ApiResponse<SubscriptionRequestDto>> RejectAsync(long requestId, string reason, long reviewerId)

@@ -128,4 +128,60 @@ public class SubscriptionRequestServiceTests : IDisposable
             It.IsAny<string>(), It.IsAny<long?>()),
             Times.Once());
     }
+
+    [Fact]
+    public async Task ApproveAsync_SoloPlanRequest_SetsUserPlanAndStatus()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+        await SeedUserAsync(99); // reviewer
+        var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Approved", result.Data!.Status);
+        var user = await _context.Users.SingleAsync(u => u.Id == 1);
+        Assert.Equal(1, user.SubscriptionPlanId);
+        Assert.Equal("Active", user.SubscriptionStatus);
+    }
+
+    [Fact]
+    public async Task ApproveAsync_AlreadyProcessedRequest_Fails()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+        await SeedUserAsync(99);
+        var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+        await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        Assert.False(result.Success);
+    }
+
+    [Fact]
+    public async Task ApproveAsync_NonExistentRequest_Fails()
+    {
+        var result = await _sut.ApproveAsync(9999, reviewerId: 1);
+
+        Assert.False(result.Success);
+    }
+
+    [Fact]
+    public async Task ApproveAsync_DeactivatedUser_Fails()
+    {
+        await SeedPlanAsync(1);
+        var user = await SeedUserAsync(1);
+        await SeedUserAsync(99);
+        var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+        user.IsActive = false;
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        Assert.False(result.Success);
+        var stillPending = await _context.SubscriptionRequests.SingleAsync();
+        Assert.Equal("Pending", stillPending.Status);
+    }
 }
