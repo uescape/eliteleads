@@ -6,6 +6,7 @@ using EliteLeads.Domain.Entities;
 using EliteLeads.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EliteLeads.Application.Services;
 
@@ -120,40 +121,69 @@ public class SubscriptionRequestService : ISubscriptionRequestService
         }
         else
         {
-            var agency = new Agency
-            {
-                AgencyName = request.RequestedAgencyName,
-                OwnerUserId = user.Id,
-                SubscriptionPlanId = request.RequestedPlanId,
-                SubscriptionStatus = "Active",
-                SubscriptionStart = DateTime.UtcNow,
-                MaxUsers = request.RequestedPlan.MaxUsers,
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            _context.Agencies.Add(agency);
-            await _context.SaveChangesAsync();
+            // Re-check at approval time (not just at request-creation time in CreateAsync).
+            // Guards against two scenarios: (1) retrying approval after a partial failure below
+            // left the user already pointed at an agency but the request still Pending, which
+            // would otherwise create a second, duplicate Agency and leave leads orphaned on the
+            // first one (their AgencyId is no longer null, so the migration filter below would
+            // no longer match them); (2) a TOCTOU race where the user joined a different agency
+            // between requesting and being approved.
+            if (user.AgencyId != null)
+                return ApiResponse<SubscriptionRequestDto>.Fail("User already belongs to an agency.");
 
-            user.AgencyId = agency.AgencyId;
-
-            // NOTE: ExecuteUpdateAsync is not supported by the EF Core InMemory provider
-            // used across this test suite (a permanent InMemory limitation, not relational-
-            // provider-specific). Fetch-and-update instead so the same code path works
-            // against both InMemory (tests) and SQL Server (production). These changes are
-            // persisted by the shared SaveChangesAsync() below, alongside user.AgencyId and
-            // request.Status.
-            var leadsToMigrate = await _context.Leads
-                .Where(l => l.OwnerId == user.Id && l.AgencyId == null)
-                .ToListAsync();
-            foreach (var lead in leadsToMigrate)
+            // NOTE: EF Core's InMemory provider (used across this test suite) does not support
+            // real relational transactions. Only wrap these mutations in a transaction when
+            // running against a relational provider (mirrors the ExecuteUpdateAsync workaround
+            // below, which exists for the same reason); against InMemory, run the same code
+            // without one so both providers execute an identical code path.
+            IDbContextTransaction? transaction = _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
+            try
             {
-                lead.AgencyId = agency.AgencyId;
+                var agency = new Agency
+                {
+                    AgencyName = request.RequestedAgencyName,
+                    OwnerUserId = user.Id,
+                    SubscriptionPlanId = request.RequestedPlanId,
+                    SubscriptionStatus = "Active",
+                    SubscriptionStart = DateTime.UtcNow,
+                    MaxUsers = request.RequestedPlan.MaxUsers,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _context.Agencies.Add(agency);
+                await _context.SaveChangesAsync();
+
+                user.AgencyId = agency.AgencyId;
+
+                // NOTE: ExecuteUpdateAsync is not supported by the EF Core InMemory provider
+                // used across this test suite (a permanent InMemory limitation, not relational-
+                // provider-specific). Fetch-and-update instead so the same code path works
+                // against both InMemory (tests) and SQL Server (production). These changes are
+                // persisted by the shared SaveChangesAsync() below, alongside user.AgencyId and
+                // request.Status.
+                var leadsToMigrate = await _context.Leads
+                    .Where(l => l.OwnerId == user.Id && l.AgencyId == null)
+                    .ToListAsync();
+                foreach (var lead in leadsToMigrate)
+                {
+                    lead.AgencyId = agency.AgencyId;
+                }
+
+                foreach (var role in new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" })
+                {
+                    if (!await _userManager.IsInRoleAsync(user, role))
+                        await _userManager.AddToRoleAsync(user, role);
+                }
+
+                if (transaction != null)
+                    await transaction.CommitAsync();
             }
-
-            foreach (var role in new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" })
+            finally
             {
-                if (!await _userManager.IsInRoleAsync(user, role))
-                    await _userManager.AddToRoleAsync(user, role);
+                if (transaction != null)
+                    await transaction.DisposeAsync();
             }
         }
 

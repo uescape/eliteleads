@@ -242,6 +242,33 @@ public class SubscriptionRequestServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ApproveAsync_AgencyRequest_UserAlreadyInAgency_FailsWithoutCreatingDuplicateAgency()
+    {
+        var teamPlan = await SeedPlanAsync(2, "Team");
+        teamPlan.MaxUsers = -1;
+        await _context.SaveChangesAsync();
+        var requester = await SeedUserAsync(1);
+        await SeedUserAsync(99); // reviewer
+
+        var created = await _sut.CreateAsync(
+            new CreateSubscriptionRequestDto { RequestedPlanId = 2, RequestedAgencyName = "Acme Agency" }, userId: 1);
+        Assert.True(created.Success, created.Message);
+
+        // Simulate a retry-after-partial-failure or a race: the user already belongs to an
+        // agency by the time approval runs, even though (for this test) the request itself is
+        // still Pending.
+        requester.AgencyId = 12345;
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        Assert.False(result.Success);
+        Assert.Equal(0, await _context.Agencies.CountAsync());
+        var stillPending = await _context.SubscriptionRequests.SingleAsync();
+        Assert.Equal("Pending", stillPending.Status);
+    }
+
+    [Fact]
     public async Task RejectAsync_PendingRequest_SetsReasonAndStatus()
     {
         await SeedPlanAsync(1);
