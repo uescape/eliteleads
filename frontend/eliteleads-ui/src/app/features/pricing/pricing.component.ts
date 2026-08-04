@@ -75,7 +75,7 @@ export class PricingComponent implements OnInit {
     if (!this.isAuthenticated) {
       if (planName === 'Free') return 'Get Started Free';
       if (planName === 'Pro') return 'Start Free Trial';
-      return 'Contact Sales';
+      return 'Get Started';
     }
     if (this.isCurrentPlan(planName)) return `✓ Your Current Plan`;
     if (this.hasPendingRequest) return 'Request Pending';
