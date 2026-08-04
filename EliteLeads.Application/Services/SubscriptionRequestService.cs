@@ -68,14 +68,32 @@ public class SubscriptionRequestService : ISubscriptionRequestService
         return ApiResponse<SubscriptionRequestDto>.Ok(MapToDto(request, user, plan), "Request submitted.");
     }
 
-    public Task<ApiResponse<List<SubscriptionRequestDto>>> GetPendingAsync()
+    public async Task<ApiResponse<List<SubscriptionRequestDto>>> GetPendingAsync()
     {
-        throw new NotImplementedException();
+        var requests = await _context.SubscriptionRequests
+            .Include(r => r.User)
+            .Include(r => r.RequestedPlan)
+            .Where(r => r.Status == "Pending")
+            .OrderBy(r => r.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return ApiResponse<List<SubscriptionRequestDto>>.Ok(
+            requests.Select(r => MapToDto(r, r.User, r.RequestedPlan)).ToList());
     }
 
-    public Task<ApiResponse<List<SubscriptionRequestDto>>> GetMyRequestsAsync(long userId)
+    public async Task<ApiResponse<List<SubscriptionRequestDto>>> GetMyRequestsAsync(long userId)
     {
-        throw new NotImplementedException();
+        var requests = await _context.SubscriptionRequests
+            .Include(r => r.User)
+            .Include(r => r.RequestedPlan)
+            .Where(r => r.UserId == userId)
+            .OrderByDescending(r => r.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return ApiResponse<List<SubscriptionRequestDto>>.Ok(
+            requests.Select(r => MapToDto(r, r.User, r.RequestedPlan)).ToList());
     }
 
     public async Task<ApiResponse<SubscriptionRequestDto>> ApproveAsync(long requestId, long reviewerId)
@@ -153,9 +171,31 @@ public class SubscriptionRequestService : ISubscriptionRequestService
         return ApiResponse<SubscriptionRequestDto>.Ok(MapToDto(request, user, request.RequestedPlan), "Request approved.");
     }
 
-    public Task<ApiResponse<SubscriptionRequestDto>> RejectAsync(long requestId, string reason, long reviewerId)
+    public async Task<ApiResponse<SubscriptionRequestDto>> RejectAsync(long requestId, string reason, long reviewerId)
     {
-        throw new NotImplementedException();
+        var request = await _context.SubscriptionRequests
+            .Include(r => r.User)
+            .Include(r => r.RequestedPlan)
+            .FirstOrDefaultAsync(r => r.SubscriptionRequestId == requestId);
+
+        if (request == null)
+            return ApiResponse<SubscriptionRequestDto>.Fail("Request not found.");
+        if (request.Status != "Pending")
+            return ApiResponse<SubscriptionRequestDto>.Fail("Request already processed.");
+
+        request.Status = "Rejected";
+        request.RejectionReason = reason;
+        request.ReviewedBy = reviewerId;
+        request.ReviewedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        await _notificationService.CreateAsync(
+            request.User.Id, request.User.AgencyId ?? 0, "SubscriptionRequestRejected",
+            "Subscription request rejected",
+            $"Your request for {request.RequestedPlan.PlanName} was rejected: {reason}",
+            nameof(SubscriptionRequest), request.SubscriptionRequestId);
+
+        return ApiResponse<SubscriptionRequestDto>.Ok(MapToDto(request, request.User, request.RequestedPlan), "Request rejected.");
     }
 
     private static SubscriptionRequestDto MapToDto(SubscriptionRequest r, ApplicationUser user, SubscriptionPlan plan)

@@ -240,4 +240,67 @@ public class SubscriptionRequestServiceTests : IDisposable
         Assert.Contains("Sales Rep", roles);
         Assert.Contains("Viewer", roles);
     }
+
+    [Fact]
+    public async Task RejectAsync_PendingRequest_SetsReasonAndStatus()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+        await SeedUserAsync(99);
+        var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        var result = await _sut.RejectAsync(created.Data!.SubscriptionRequestId, "Not eligible yet.", reviewerId: 99);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Rejected", result.Data!.Status);
+        Assert.Equal("Not eligible yet.", result.Data.RejectionReason);
+    }
+
+    [Fact]
+    public async Task RejectAsync_ThenUserCanImmediatelyResubmit_NoCooldown()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+        await SeedUserAsync(99);
+        var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+        await _sut.RejectAsync(created.Data!.SubscriptionRequestId, "Try again later.", reviewerId: 99);
+
+        var resubmit = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        Assert.True(resubmit.Success, resubmit.Message);
+    }
+
+    [Fact]
+    public async Task GetPendingAsync_ReturnsOnlyPendingRequests()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+        await SeedUserAsync(2);
+        await SeedUserAsync(99);
+        var r1 = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+        await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 2);
+        await _sut.RejectAsync(r1.Data!.SubscriptionRequestId, "no", reviewerId: 99);
+
+        var pending = await _sut.GetPendingAsync();
+
+        Assert.True(pending.Success);
+        Assert.Single(pending.Data!);
+        Assert.Equal(2, pending.Data![0].UserId);
+    }
+
+    [Fact]
+    public async Task GetMyRequestsAsync_ReturnsOnlyThatUsersRequests()
+    {
+        await SeedPlanAsync(1);
+        await SeedUserAsync(1);
+        await SeedUserAsync(2);
+        await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+        await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 2);
+
+        var mine = await _sut.GetMyRequestsAsync(1);
+
+        Assert.True(mine.Success);
+        Assert.Single(mine.Data!);
+        Assert.Equal(1, mine.Data![0].UserId);
+    }
 }
