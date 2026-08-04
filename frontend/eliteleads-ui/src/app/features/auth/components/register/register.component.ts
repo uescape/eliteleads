@@ -6,6 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
 import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
@@ -17,7 +18,8 @@ import { AuthService } from '../../../../core/services/auth.service';
     InputTextModule,
     PasswordModule,
     ButtonModule,
-    MessageModule
+    MessageModule,
+    SelectModule
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
@@ -27,6 +29,13 @@ export class RegisterComponent {
   email = '';
   password = '';
   confirmPassword = '';
+  planChoice: 'Free' | 'Pro' | 'Agency' = 'Free';
+  agencyName = '';
+  planOptions = [
+    { label: 'Free', value: 'Free' },
+    { label: 'Pro (request — requires approval)', value: 'Pro' },
+    { label: 'Agency (request — requires approval)', value: 'Agency' }
+  ];
   loading = false;
   errorMessage = '';
   errors: string[] = [];
@@ -50,13 +59,20 @@ export class RegisterComponent {
       return;
     }
 
+    if (this.planChoice === 'Agency' && !this.agencyName.trim()) {
+      this.errorMessage = 'Agency name is required when registering as an Agency.';
+      return;
+    }
+
     this.loading = true;
 
     this.authService.register({
       fullName: this.fullName,
       email: this.email,
       password: this.password,
-      confirmPassword: this.confirmPassword
+      confirmPassword: this.confirmPassword,
+      planChoice: this.planChoice,
+      agencyName: this.planChoice === 'Agency' ? this.agencyName.trim() : undefined
     }).subscribe({
       next: (response) => {
         this.loading = false;

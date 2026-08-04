@@ -93,6 +93,32 @@
           />
         </div>
 
+        <div class="field">
+          <label for="planChoice">Account Type</label>
+          <p-select
+            id="planChoice"
+            [(ngModel)]="planChoice"
+            [options]="planOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full"
+          />
+        </div>
+
+        @if (planChoice === 'Agency') {
+          <div class="field">
+            <label for="agencyName">Agency Name</label>
+            <input
+              id="agencyName"
+              type="text"
+              pInputText
+              [(ngModel)]="agencyName"
+              placeholder="Acme Sales Agency"
+              class="w-full"
+            />
+          </div>
+        }
+
         <p-button
           label="Create Free Account"
           icon="pi pi-user-plus"

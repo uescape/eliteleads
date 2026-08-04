@@ -8,6 +8,8 @@ export interface RegisterRequest {
   email: string;
   password: string;
   confirmPassword: string;
+  planChoice?: string;
+  agencyName?: string;
 }
 
 export interface AuthResponse {
