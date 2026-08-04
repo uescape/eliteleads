@@ -30,6 +30,10 @@ export const SUPER_ADMIN_ROUTES: Routes = [
       {
         path: 'marketplace',
         loadComponent: () => import('./components/marketplace-config/marketplace-config.component').then(m => m.MarketplaceConfigComponent)
+      },
+      {
+        path: 'subscription-requests',
+        loadComponent: () => import('./components/subscription-request-list/subscription-request-list.component').then(m => m.SubscriptionRequestListComponent)
       }
     ]
   }

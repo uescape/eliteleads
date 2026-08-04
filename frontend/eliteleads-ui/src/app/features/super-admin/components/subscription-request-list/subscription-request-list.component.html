@@ -1,0 +1,41 @@
+<!-- subscription-request-list.component.html -->
+<p-toast></p-toast>
+<div class="sr-list">
+  <h2>Subscription Requests</h2>
+
+  <p-table [value]="requests" [loading]="loading" dataKey="subscriptionRequestId">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>User</th>
+        <th>Requested Plan</th>
+        <th>Agency Name</th>
+        <th>Submitted</th>
+        <th>Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-req>
+      <tr>
+        <td>{{ req.userFullName }} <br /><small>{{ req.userEmail }}</small></td>
+        <td><p-tag [value]="req.requestedPlanName"></p-tag></td>
+        <td>{{ req.requestedAgencyName || '—' }}</td>
+        <td>{{ req.createdAt | date: 'short' }}</td>
+        <td>
+          <p-button label="Approve" severity="success" size="small" (onClick)="approve(req)"></p-button>
+          <p-button label="Reject" severity="danger" size="small" (onClick)="openRejectDialog(req)"></p-button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="5">No pending requests.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog header="Reject Request" [(visible)]="rejectDialogVisible" [modal]="true" [style]="{ width: '30rem' }">
+  <label for="rejectReason">Reason</label>
+  <input id="rejectReason" type="text" pInputText [(ngModel)]="rejectReason" style="width: 100%" />
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" (onClick)="rejectDialogVisible = false"></p-button>
+    <p-button label="Confirm Reject" severity="danger" (onClick)="confirmReject()" [disabled]="!rejectReason.trim()"></p-button>
+  </ng-template>
+</p-dialog>
