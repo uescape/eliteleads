@@ -74,6 +74,8 @@ public class AuthService : IAuthService
         if (existingUser != null)
             return ApiResponse<AuthResponseDto>.Fail("Email is already registered.");
 
+        var freePlan = await _context.SubscriptionPlans.FirstOrDefaultAsync(p => p.PlanName == "Free" && p.IsActive);
+
         var user = new ApplicationUser
         {
             UserName = dto.Email.Split('@')[0],
@@ -84,6 +86,13 @@ public class AuthService : IAuthService
             CreatedAt = DateTime.UtcNow,
             LastLogin = DateTime.UtcNow
         };
+
+        if (freePlan != null)
+        {
+            user.SubscriptionPlanId = freePlan.PlanId;
+            user.SubscriptionStatus = "Active";
+            user.SubscriptionStart = DateTime.UtcNow;
+        }
 
         var result = await _userManager.CreateAsync(user, dto.Password);
         if (!result.Succeeded)
