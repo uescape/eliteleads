@@ -12,7 +12,9 @@ import { ToastModule } from 'primeng/toast';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageService } from 'primeng/api';
 import { UserService } from '../../../../core/services/user.service';
+import { SubscriptionRequestService } from '../../../../core/services/subscription-request.service';
 import { User, PlanInfo } from '../../../../core/models/user.model';
+import { SubscriptionRequestDto } from '../../../../core/models/subscription-request.model';
 
 @Component({
   selector: 'app-profile',
@@ -37,6 +39,7 @@ export class ProfileComponent implements OnInit {
   user: User | null = null;
   planInfo: PlanInfo | null = null;
   loading = true;
+  myRequests: SubscriptionRequestDto[] = [];
 
   // Password change
   currentPassword = '';
@@ -47,6 +50,7 @@ export class ProfileComponent implements OnInit {
 
   constructor(
     private userService: UserService,
+    private subscriptionRequestService: SubscriptionRequestService,
     private messageService: MessageService
   ) {}
 
@@ -64,6 +68,10 @@ export class ProfileComponent implements OnInit {
     this.userService.getMyPlan().subscribe({
       next: (res) => { this.planInfo = res.data ?? null; },
       error: () => {}
+    });
+
+    this.subscriptionRequestService.getMine().subscribe({
+      next: (res) => { this.myRequests = res.data ?? []; }
     });
   }
 

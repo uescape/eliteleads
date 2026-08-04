@@ -102,6 +102,18 @@
         </p-card>
       }
 
+      <div *ngIf="myRequests.length > 0" class="request-status-panel">
+        <p-card header="Subscription Requests" styleClass="request-card">
+          <div *ngFor="let r of myRequests" class="request-row">
+            <div class="request-info">
+              <span class="request-plan">{{ r.requestedPlanName }}{{ r.requestedAgencyName ? ' — ' + r.requestedAgencyName : '' }}</span>
+              <p-tag [value]="r.status" [severity]="r.status === 'Approved' ? 'success' : (r.status === 'Rejected' ? 'danger' : 'warn')"></p-tag>
+            </div>
+            <small *ngIf="r.status === 'Rejected'" class="rejection-reason">{{ r.rejectionReason }}</small>
+          </div>
+        </p-card>
+      </div>
+
       <p-card header="Change Password" styleClass="password-card">
         @if (passwordError) {
           <p-message severity="error" [text]="passwordError" styleClass="w-full mb-3" />
