@@ -9,6 +9,7 @@ using EliteLeads.Domain.Entities;
 using EliteLeads.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -22,6 +23,7 @@ public class AuthService : IAuthService
     private readonly IPermissionService _permissionService;
     private readonly ISubscriptionRequestService _subscriptionRequestService;
     private readonly EliteLeadsDbContext _context;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -29,7 +31,8 @@ public class AuthService : IAuthService
         IOptions<JwtSettings> jwtSettings,
         IPermissionService permissionService,
         ISubscriptionRequestService subscriptionRequestService,
-        EliteLeadsDbContext context)
+        EliteLeadsDbContext context,
+        ILogger<AuthService> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -37,6 +40,7 @@ public class AuthService : IAuthService
         _permissionService = permissionService;
         _subscriptionRequestService = subscriptionRequestService;
         _context = context;
+        _logger = logger;
     }
 
     public async Task<ApiResponse<AuthResponseDto>> LoginAsync(LoginDto dto)
@@ -97,11 +101,18 @@ public class AuthService : IAuthService
             var plan = await _context.SubscriptionPlans.FirstOrDefaultAsync(p => p.PlanName == planName && p.IsActive);
             if (plan != null)
             {
-                await _subscriptionRequestService.CreateAsync(new CreateSubscriptionRequestDto
+                var subscriptionRequestResult = await _subscriptionRequestService.CreateAsync(new CreateSubscriptionRequestDto
                 {
                     RequestedPlanId = plan.PlanId,
                     RequestedAgencyName = dto.PlanChoice == "Agency" ? dto.AgencyName : null
                 }, user.Id);
+
+                if (!subscriptionRequestResult.Success)
+                {
+                    _logger.LogWarning(
+                        "Subscription request creation failed for user {UserId} after registration: {Message}",
+                        user.Id, subscriptionRequestResult.Message);
+                }
             }
         }
 
