@@ -2321,6 +2321,57 @@ namespace EliteLeads.API.Migrations
                     b.ToTable("SubscriptionPlans", (string)null);
                 });
 
+            modelBuilder.Entity("EliteLeads.Domain.Entities.SubscriptionRequest", b =>
+                {
+                    b.Property<long>("SubscriptionRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SubscriptionRequestId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RequestedAgencyName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<long>("RequestedPlanId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("ReviewedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("SubscriptionRequestId");
+
+                    b.HasIndex("RequestedPlanId");
+
+                    b.HasIndex("ReviewedBy");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("SubscriptionRequests");
+                });
+
             modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
                 {
                     b.Property<long>("UserMenuId")
@@ -3478,6 +3529,35 @@ namespace EliteLeads.API.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("UpdatedByNavigation");
+                });
+
+            modelBuilder.Entity("EliteLeads.Domain.Entities.SubscriptionRequest", b =>
+                {
+                    b.HasOne("EliteLeads.Domain.Entities.SubscriptionPlan", "RequestedPlan")
+                        .WithMany()
+                        .HasForeignKey("RequestedPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FkSubscriptionRequestsPlan");
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "ReviewedByNavigation")
+                        .WithMany()
+                        .HasForeignKey("ReviewedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FkSubscriptionRequestsReviewer");
+
+                    b.HasOne("EliteLeads.Domain.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FkSubscriptionRequestsUser");
+
+                    b.Navigation("RequestedPlan");
+
+                    b.Navigation("ReviewedByNavigation");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EliteLeads.Domain.Entities.UserMenu", b =>
