@@ -106,21 +106,40 @@ public class AuthService : IAuthService
 
         if (dto.PlanChoice is "Pro" or "Agency")
         {
-            var planName = dto.PlanChoice == "Pro" ? "Pro" : "Team";
-            var plan = await _context.SubscriptionPlans.FirstOrDefaultAsync(p => p.PlanName == planName && p.IsActive);
-            if (plan != null)
+            // PlanChoice == "Agency" with a blank AgencyName would otherwise fall through to
+            // SubscriptionRequestService.CreateAsync, which normalizes a blank
+            // RequestedAgencyName to null — and null is the system's discriminator for "this
+            // is a solo plan request," not an agency request. That would silently turn a
+            // malformed Agency registration into a solo Team-plan request with no agency ever
+            // created. The Angular form guards this client-side, but /api/auth/register is
+            // anonymous, so direct API callers aren't protected by that. Registration itself
+            // still succeeds (consistent with this method's tolerant handling of subscription
+            // request failures below); we just skip creating a request that would have the
+            // wrong shape.
+            if (dto.PlanChoice == "Agency" && string.IsNullOrWhiteSpace(dto.AgencyName))
             {
-                var subscriptionRequestResult = await _subscriptionRequestService.CreateAsync(new CreateSubscriptionRequestDto
+                _logger.LogWarning(
+                    "Registration for user {UserId} requested PlanChoice=Agency without an AgencyName; skipping subscription request creation.",
+                    user.Id);
+            }
+            else
+            {
+                var planName = dto.PlanChoice == "Pro" ? "Pro" : "Team";
+                var plan = await _context.SubscriptionPlans.FirstOrDefaultAsync(p => p.PlanName == planName && p.IsActive);
+                if (plan != null)
                 {
-                    RequestedPlanId = plan.PlanId,
-                    RequestedAgencyName = dto.PlanChoice == "Agency" ? dto.AgencyName : null
-                }, user.Id);
+                    var subscriptionRequestResult = await _subscriptionRequestService.CreateAsync(new CreateSubscriptionRequestDto
+                    {
+                        RequestedPlanId = plan.PlanId,
+                        RequestedAgencyName = dto.PlanChoice == "Agency" ? dto.AgencyName : null
+                    }, user.Id);
 
-                if (!subscriptionRequestResult.Success)
-                {
-                    _logger.LogWarning(
-                        "Subscription request creation failed for user {UserId} after registration: {Message}",
-                        user.Id, subscriptionRequestResult.Message);
+                    if (!subscriptionRequestResult.Success)
+                    {
+                        _logger.LogWarning(
+                            "Subscription request creation failed for user {UserId} after registration: {Message}",
+                            user.Id, subscriptionRequestResult.Message);
+                    }
                 }
             }
         }

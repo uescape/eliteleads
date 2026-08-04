@@ -129,4 +129,57 @@ public class AuthServiceTests : IDisposable
         Assert.Null(user.SubscriptionPlanId);
         Assert.Null(user.SubscriptionStatus);
     }
+
+    [Fact]
+    public async Task RegisterAsync_AgencyPlanChoiceWithoutAgencyName_SkipsSubscriptionRequestAndStillSucceeds()
+    {
+        await SeedViewerRoleAsync();
+        var dto = NewRegisterDto("Agency");
+        dto.AgencyName = null;
+
+        var result = await _sut.RegisterAsync(dto);
+
+        Assert.True(result.Success, result.Message);
+        var user = await _context.Users.SingleAsync(u => u.Email == dto.Email);
+        Assert.NotNull(user);
+        _subscriptionRequestServiceMock.Verify(
+            x => x.CreateAsync(It.IsAny<CreateSubscriptionRequestDto>(), It.IsAny<long>()),
+            Times.Never());
+    }
+
+    [Fact]
+    public async Task RegisterAsync_AgencyPlanChoiceWithBlankAgencyName_SkipsSubscriptionRequest()
+    {
+        await SeedViewerRoleAsync();
+        var dto = NewRegisterDto("Agency");
+        dto.AgencyName = "   ";
+
+        var result = await _sut.RegisterAsync(dto);
+
+        Assert.True(result.Success, result.Message);
+        _subscriptionRequestServiceMock.Verify(
+            x => x.CreateAsync(It.IsAny<CreateSubscriptionRequestDto>(), It.IsAny<long>()),
+            Times.Never());
+    }
+
+    [Fact]
+    public async Task RegisterAsync_AgencyPlanChoiceWithAgencyName_CreatesSubscriptionRequest()
+    {
+        await SeedViewerRoleAsync();
+        var teamPlan = await SeedPlanAsync(3, "Team");
+        _subscriptionRequestServiceMock
+            .Setup(x => x.CreateAsync(It.IsAny<CreateSubscriptionRequestDto>(), It.IsAny<long>()))
+            .ReturnsAsync(ApiResponse<SubscriptionRequestDto>.Ok(new SubscriptionRequestDto(), "Request submitted."));
+        var dto = NewRegisterDto("Agency");
+        dto.AgencyName = "Acme Agency";
+
+        var result = await _sut.RegisterAsync(dto);
+
+        Assert.True(result.Success, result.Message);
+        _subscriptionRequestServiceMock.Verify(
+            x => x.CreateAsync(
+                It.Is<CreateSubscriptionRequestDto>(d => d.RequestedPlanId == teamPlan.PlanId && d.RequestedAgencyName == "Acme Agency"),
+                It.IsAny<long>()),
+            Times.Once());
+    }
 }
