@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { SubscriptionRequestService } from '../../core/services/subscription-request.service';
@@ -13,7 +15,8 @@ import { PlanInfo } from '../../core/models/user.model';
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, DialogModule, ButtonModule, InputTextModule],
+  imports: [CommonModule, RouterModule, FormsModule, DialogModule, ButtonModule, InputTextModule, ToastModule],
+  providers: [MessageService],
   templateUrl: './pricing.component.html',
   styleUrls: ['./pricing.component.scss']
 })
@@ -32,7 +35,8 @@ export class PricingComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private userService: UserService,
-    private subscriptionRequestService: SubscriptionRequestService
+    private subscriptionRequestService: SubscriptionRequestService,
+    private messageService: MessageService
   ) {}
 
   ngOnInit(): void {
@@ -118,7 +122,14 @@ export class PricingComponent implements OnInit {
     const planId = planName === 'Pro' ? 2 : 3;
     this.subscriptionRequestService.create(planId, agencyName).subscribe({
       next: (res) => {
-        if (res.success) this.hasPendingRequest = true;
+        if (res.success) {
+          this.hasPendingRequest = true;
+        } else {
+          this.messageService.add({ severity: 'error', summary: 'Failed', detail: res.message ?? 'Request failed' });
+        }
+      },
+      error: (err) => {
+        this.messageService.add({ severity: 'error', summary: 'Failed', detail: err?.error?.message ?? 'Request failed' });
       }
     });
   }

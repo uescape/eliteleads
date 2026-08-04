@@ -55,6 +55,9 @@ export class SubscriptionRequestListComponent implements OnInit {
         } else {
           this.messageService.add({ severity: 'error', summary: 'Failed', detail: res.message });
         }
+      },
+      error: (err) => {
+        this.messageService.add({ severity: 'error', summary: 'Failed', detail: err?.error?.message ?? 'Request failed' });
       }
     });
   }
@@ -76,6 +79,10 @@ export class SubscriptionRequestListComponent implements OnInit {
         } else {
           this.messageService.add({ severity: 'error', summary: 'Failed', detail: res.message });
         }
+      },
+      error: (err) => {
+        this.rejectDialogVisible = false;
+        this.messageService.add({ severity: 'error', summary: 'Failed', detail: err?.error?.message ?? 'Request failed' });
       }
     });
   }
