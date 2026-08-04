@@ -6,7 +6,9 @@ using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Common.Models;
 using EliteLeads.Domain.Entities;
+using EliteLeads.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -18,17 +20,23 @@ public class AuthService : IAuthService
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly JwtSettings _jwtSettings;
     private readonly IPermissionService _permissionService;
+    private readonly ISubscriptionRequestService _subscriptionRequestService;
+    private readonly EliteLeadsDbContext _context;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         IOptions<JwtSettings> jwtSettings,
-        IPermissionService permissionService)
+        IPermissionService permissionService,
+        ISubscriptionRequestService subscriptionRequestService,
+        EliteLeadsDbContext context)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _jwtSettings = jwtSettings.Value;
         _permissionService = permissionService;
+        _subscriptionRequestService = subscriptionRequestService;
+        _context = context;
     }
 
     public async Task<ApiResponse<AuthResponseDto>> LoginAsync(LoginDto dto)
@@ -82,6 +90,20 @@ public class AuthService : IAuthService
 
         // Assign default Viewer role
         await _userManager.AddToRoleAsync(user, "Viewer");
+
+        if (dto.PlanChoice is "Pro" or "Agency")
+        {
+            var planName = dto.PlanChoice == "Pro" ? "Pro" : "Team";
+            var plan = await _context.SubscriptionPlans.FirstOrDefaultAsync(p => p.PlanName == planName && p.IsActive);
+            if (plan != null)
+            {
+                await _subscriptionRequestService.CreateAsync(new CreateSubscriptionRequestDto
+                {
+                    RequestedPlanId = plan.PlanId,
+                    RequestedAgencyName = dto.PlanChoice == "Agency" ? dto.AgencyName : null
+                }, user.Id);
+            }
+        }
 
         var authResponse = await GenerateAuthResponseAsync(user);
         return ApiResponse<AuthResponseDto>.Ok(authResponse, "Registration successful.");

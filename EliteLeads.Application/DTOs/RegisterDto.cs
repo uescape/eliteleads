@@ -19,4 +19,9 @@ public class RegisterDto
     [Required(ErrorMessage = "Confirm password is required.")]
     [Compare("Password", ErrorMessage = "Passwords do not match.")]
     public string ConfirmPassword { get; set; } = string.Empty;
+
+    public string PlanChoice { get; set; } = "Free"; // Free | Pro | Agency
+
+    [MaxLength(200)]
+    public string? AgencyName { get; set; }
 }
