@@ -71,7 +71,8 @@ export class ProfileComponent implements OnInit {
     });
 
     this.subscriptionRequestService.getMine().subscribe({
-      next: (res) => { this.myRequests = res.data ?? []; }
+      next: (res) => { this.myRequests = res.data ?? []; },
+      error: () => {}
     });
   }
 
