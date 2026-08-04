@@ -29,6 +29,27 @@ These are left in the dev database from this session — flag if you want them c
 
 ## A. Subscription & Agency Lifecycle — not implemented
 
+> **Resolved (2026-08-04).** Findings A1–A4 are addressed by the subscription/agency
+> lifecycle feature implemented on branch `feat/subscription-agency-lifecycle`. See
+> `docs/superpowers/specs/2026-07-24-subscription-agency-lifecycle-design.md` for the
+> design and `docs/superpowers/plans/2026-07-24-subscription-agency-lifecycle.md` for
+> the implementation plan. Summary of what landed:
+> - A new `SubscriptionRequest` entity/service/controller backs a self-service
+>   request → SuperAdmin approve/reject workflow (closes A1's core gap and all of A2),
+>   reachable from both the Pricing page CTA and the registration form's plan-choice
+>   dropdown.
+> - Approving an Agency-tier request creates the `Agency` row at runtime, migrates the
+>   requester's existing leads into it, and grants them the full Admin/Sales
+>   Manager/Sales Rep/Viewer role set (closes A3 and A4) — no new-account requirement.
+> - **Also fixed**, discovered during this feature's live end-to-end verification:
+>   registration never assigned a default "Free" `SubscriptionPlanId` to new users
+>   (the "not even Free is actually assigned" detail called out in A1 below) — this was
+>   a distinct bug from A1's core gap and is now fixed in `AuthService.RegisterAsync`.
+>
+> A2's other Super Admin nav gaps (no standalone user directory, no way to browse/edit
+> a non-agency user's plan directly) remain as noted below — the SubscriptionRequest
+> queue screen is additive, not a replacement for those.
+
 ### A1. No self-service subscription request (Critical)
 - **Current behavior:** Registration (`RegisterDto` / `AuthService.RegisterAsync`) takes only name/email/password. Every new user is created with `SubscriptionPlanId = null` and role **Viewer**, no plan at all — not even Free is actually assigned as a row reference.
 - On the Pricing page, the "Start Free Trial" / "Upgrade to Pro" CTA (`pricing.component.ts: getCtaRoute()`) always routes to `/contact` — a generic, unauthenticated-looking contact form. Confirmed live: clicking it from a logged-in Viewer account drops you into `ContactComponent` with blank Name/Email fields — **no session context, no plan interest, no linkage back to the account**.
