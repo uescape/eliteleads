@@ -64,10 +64,17 @@
         <li class="available"><i class="pi pi-check"></i> Data export</li>
       </ul>
       <a
-        [routerLink]="getCtaRoute('Pro')"
-        [class]="isCurrentPlan('Pro') ? 'plan-btn plan-btn--primary plan-btn--current' : 'plan-btn plan-btn--primary'"
-        [attr.aria-disabled]="isCurrentPlan('Pro') ? 'true' : null"
+        *ngIf="!isAuthenticated"
+        routerLink="/auth/register"
+        class="plan-btn plan-btn--primary"
       >{{ getCtaLabel('Pro') }}</a>
+      <button
+        *ngIf="isAuthenticated"
+        type="button"
+        (click)="requestUpgrade('Pro')"
+        [disabled]="hasPendingRequest || isCurrentPlan('Pro')"
+        [class]="isCurrentPlan('Pro') ? 'plan-btn plan-btn--primary plan-btn--current' : 'plan-btn plan-btn--primary'"
+      >{{ getCtaLabel('Pro') }}</button>
     </div>
 
     <!-- Team -->
@@ -86,9 +93,17 @@
         <li class="available"><i class="pi pi-check"></i> Role-based access</li>
       </ul>
       <a
-        routerLink="/contact"
-        [class]="isCurrentPlan('Team') ? 'plan-btn plan-btn--ghost plan-btn--current' : 'plan-btn plan-btn--ghost'"
+        *ngIf="!isAuthenticated"
+        routerLink="/auth/register"
+        class="plan-btn plan-btn--ghost"
       >{{ getCtaLabel('Team') }}</a>
+      <button
+        *ngIf="isAuthenticated"
+        type="button"
+        (click)="requestUpgrade('Team')"
+        [disabled]="hasPendingRequest || isCurrentPlan('Team')"
+        [class]="isCurrentPlan('Team') ? 'plan-btn plan-btn--ghost plan-btn--current' : 'plan-btn plan-btn--ghost'"
+      >{{ getCtaLabel('Team') }}</button>
     </div>
   </div>
 
@@ -146,3 +161,12 @@
     </div>
   </div>
 </div>
+
+<p-dialog header="Name Your Agency" [(visible)]="agencyNameDialogVisible" [modal]="true" [style]="{ width: '28rem' }">
+  <label for="agencyNameInput">Agency Name</label>
+  <input id="agencyNameInput" type="text" pInputText [(ngModel)]="agencyNameInput" style="width: 100%" />
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" (onClick)="agencyNameDialogVisible = false"></p-button>
+    <p-button label="Submit Request" (onClick)="confirmAgencyName()" [disabled]="!agencyNameInput.trim()"></p-button>
+  </ng-template>
+</p-dialog>
