@@ -48,7 +48,7 @@ public class UsersController : ControllerBase
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id)
     {
-        var result = await _userService.GetUserByIdAsync(id);
+        var result = await _userService.GetUserByIdAsync(id, GetCurrentUserId(), GetCurrentUserAgencyId(), User.IsInRole("SuperAdmin"));
         if (!result.Success)
             return NotFound(result);
 
@@ -59,7 +59,7 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> GetCurrentUser()
     {
         var userId = GetCurrentUserId();
-        var result = await _userService.GetUserByIdAsync(userId);
+        var result = await _userService.GetUserByIdAsync(userId, userId, GetCurrentUserAgencyId(), User.IsInRole("SuperAdmin"));
         if (!result.Success)
             return NotFound(result);
 

@@ -64,10 +64,17 @@ public class UserService : IUserService
         return ApiResponse<List<UserResponseDto>>.Ok(result);
     }
 
-    public async Task<ApiResponse<UserResponseDto>> GetUserByIdAsync(long id)
+    public async Task<ApiResponse<UserResponseDto>> GetUserByIdAsync(long id, long callerUserId, long? callerAgencyId, bool callerIsSuperAdmin)
     {
         var user = await _userManager.FindByIdAsync(id.ToString());
         if (user == null)
+            return ApiResponse<UserResponseDto>.Fail("User not found.");
+
+        var isAuthorized = callerIsSuperAdmin
+            || (callerAgencyId.HasValue && user.AgencyId == callerAgencyId.Value)
+            || (!callerAgencyId.HasValue && user.Id == callerUserId);
+
+        if (!isAuthorized)
             return ApiResponse<UserResponseDto>.Fail("User not found.");
 
         var roles = await _userManager.GetRolesAsync(user);
