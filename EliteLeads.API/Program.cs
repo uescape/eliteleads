@@ -107,17 +107,10 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Authorization with auto-registered permission policies
-builder.Services.AddAuthorization(options =>
-{
-    foreach (var permission in EliteLeads.Common.Permissions.All())
-    {
-        options.AddPolicy(permission, policy =>
-            policy.Requirements.Add(new EliteLeads.API.Authorization.PermissionRequirement(permission)));
-    }
-});
-builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
-    EliteLeads.API.Authorization.PermissionAuthorizationHandler>();
+// Authorization: role-based [Authorize(Roles = ...)] attributes on controllers are the
+// real enforcement mechanism. RolePermission/IPermissionService remain for the
+// frontend-facing GET /api/auth/permissions endpoint only.
+builder.Services.AddAuthorization();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 
