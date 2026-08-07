@@ -402,10 +402,37 @@ public class LeadServiceTests : IDisposable
     /// OwnerId is no longer theirs) even though SaveChangesAsync had already committed the write
     /// — so the caller was told the write failed when it had actually succeeded. The fix builds
     /// the response from the already-loaded, already-mutated entity instead of re-fetching.
+    ///
+    /// Also validates that when OwnerId changes, the Owner navigation is reloaded so that the
+    /// response DTO's OwnerName reflects the new owner's actual name, not stale/null navigation state.
     /// </summary>
     [Fact]
     public async Task UpdateAsync_SoloCallerReassignsOwnerAway_ReturnsSuccessWithNewOwner()
     {
+        // Seed the initial owner (user 7) so we can verify the lead was originally theirs
+        var initialOwner = new ApplicationUser
+        {
+            Id = 7,
+            UserName = "user7",
+            Email = "user7@example.com",
+            FullName = "Initial Owner",
+            AgencyId = null
+        };
+        _context.Users.Add(initialOwner);
+
+        // Seed the new owner (user 8) with a distinct name so we can verify the navigation reload
+        var newOwner = new ApplicationUser
+        {
+            Id = 8,
+            UserName = "user8",
+            Email = "user8@example.com",
+            FullName = "New Owner",
+            AgencyId = null
+        };
+        _context.Users.Add(newOwner);
+
+        await _context.SaveChangesAsync();
+
         var lead = await SeedLeadAsync(agencyId: null, ownerId: 7, firstName: "Mine");
 
         var result = await _sut.UpdateAsync(
@@ -416,6 +443,8 @@ public class LeadServiceTests : IDisposable
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(8, result.Data!.OwnerId);
+        // Verify the navigation was reloaded and OwnerName reflects the new owner, not null or the old owner's name
+        Assert.Equal("New Owner", result.Data.OwnerName);
 
         var reloaded = await _context.Leads.AsNoTracking().SingleAsync(l => l.LeadId == lead.LeadId);
         Assert.Equal(8, reloaded.OwnerId);
