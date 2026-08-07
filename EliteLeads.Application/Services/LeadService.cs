@@ -21,7 +21,31 @@ public class LeadService : ILeadService
         _planEnforcement = planEnforcement;
     }
 
-    public async Task<ApiResponse<PagedResultDto<LeadResponseDto>>> SearchLeadsAsync(LeadSearchDto search)
+    /// <summary>
+    /// Single source of truth for the caller-scoping rule shared by every lead read/write path:
+    /// agency callers may only touch leads in their own agency; solo (no-agency) callers may
+    /// only touch their own unassigned-agency leads. Keep this in sync with
+    /// <see cref="CallerScopedLeads"/> — they must never drift from each other.
+    /// </summary>
+    private static bool CallerCanAccess(Lead lead, long callerUserId, long? callerAgencyId)
+    {
+        if (callerAgencyId.HasValue)
+            return lead.AgencyId == callerAgencyId.Value;
+        return lead.AgencyId == null && lead.OwnerId == callerUserId;
+    }
+
+    /// <summary>
+    /// Queryable form of <see cref="CallerCanAccess"/> for use in EF Core queries
+    /// (SearchLeadsAsync and the bulk ExecuteUpdateAsync paths).
+    /// </summary>
+    private static IQueryable<Lead> CallerScopedLeads(IQueryable<Lead> query, long callerUserId, long? callerAgencyId)
+    {
+        return callerAgencyId.HasValue
+            ? query.Where(l => l.AgencyId == callerAgencyId.Value)
+            : query.Where(l => l.AgencyId == null && l.OwnerId == callerUserId);
+    }
+
+    public async Task<ApiResponse<PagedResultDto<LeadResponseDto>>> SearchLeadsAsync(LeadSearchDto search, long callerUserId)
     {
         var query = _context.Leads
             .Include(l => l.Company)
@@ -31,9 +55,12 @@ public class LeadService : ILeadService
             .Where(l => l.IsDeleted != true)
             .AsNoTracking();
 
-        // Agency scope — always applied when set (server injects from JWT)
+        // Agency scope — always applied when set (server injects from JWT).
+        // A caller with no agency (solo user) is hard-scoped to only their own leads.
         if (search.AgencyId.HasValue)
             query = query.Where(l => l.AgencyId == search.AgencyId.Value);
+        else
+            query = query.Where(l => l.OwnerId == callerUserId && l.AgencyId == null);
 
         // Filters
         if (!string.IsNullOrWhiteSpace(search.Search))
@@ -116,7 +143,7 @@ public class LeadService : ILeadService
         return ApiResponse<PagedResultDto<LeadResponseDto>>.Ok(result);
     }
 
-    public async Task<ApiResponse<LeadResponseDto>> GetByIdAsync(long id)
+    public async Task<ApiResponse<LeadResponseDto>> GetByIdAsync(long id, long callerUserId, long? callerAgencyId)
     {
         var lead = await _context.Leads
             .Include(l => l.Company)
@@ -126,7 +153,7 @@ public class LeadService : ILeadService
             .AsNoTracking()
             .FirstOrDefaultAsync(l => l.LeadId == id && l.IsDeleted != true);
 
-        if (lead == null)
+        if (lead == null || !CallerCanAccess(lead, callerUserId, callerAgencyId))
             return ApiResponse<LeadResponseDto>.Fail("Lead not found.");
 
         return ApiResponse<LeadResponseDto>.Ok(MapToDto(lead));
@@ -186,13 +213,15 @@ public class LeadService : ILeadService
 
         await _planEnforcement.IncrementQuotaAsync(currentUserId);
 
-        return await GetByIdAsync(lead.LeadId);
+        // The creator is always the owner of the lead they just created, so this internal
+        // lookup trivially satisfies CallerCanAccess regardless of agency membership.
+        return await GetByIdAsync(lead.LeadId, currentUserId, creator?.AgencyId);
     }
 
-    public async Task<ApiResponse<LeadResponseDto>> UpdateAsync(long id, UpdateLeadDto dto, long currentUserId)
+    public async Task<ApiResponse<LeadResponseDto>> UpdateAsync(long id, UpdateLeadDto dto, long currentUserId, long? callerAgencyId)
     {
         var lead = await _context.Leads.FindAsync(id);
-        if (lead == null || lead.IsDeleted == true)
+        if (lead == null || lead.IsDeleted == true || !CallerCanAccess(lead, currentUserId, callerAgencyId))
             return ApiResponse<LeadResponseDto>.Fail("Lead not found.");
 
         if (dto.FirstName != null) lead.FirstName = dto.FirstName;
@@ -235,13 +264,13 @@ public class LeadService : ILeadService
         lead.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
-        return await GetByIdAsync(id);
+        return await GetByIdAsync(id, currentUserId, callerAgencyId);
     }
 
-    public async Task<ApiResponse> DeleteAsync(long id)
+    public async Task<ApiResponse> DeleteAsync(long id, long callerUserId, long? callerAgencyId)
     {
         var lead = await _context.Leads.FindAsync(id);
-        if (lead == null)
+        if (lead == null || !CallerCanAccess(lead, callerUserId, callerAgencyId))
             return ApiResponse.Fail("Lead not found.");
 
         lead.IsDeleted = true;
@@ -251,10 +280,10 @@ public class LeadService : ILeadService
         return ApiResponse.Ok("Lead deleted successfully.");
     }
 
-    public async Task<ApiResponse> AssignOwnerAsync(long leadId, long ownerId, long currentUserId)
+    public async Task<ApiResponse> AssignOwnerAsync(long leadId, long ownerId, long currentUserId, long? callerAgencyId)
     {
         var lead = await _context.Leads.FindAsync(leadId);
-        if (lead == null || lead.IsDeleted == true)
+        if (lead == null || lead.IsDeleted == true || !CallerCanAccess(lead, currentUserId, callerAgencyId))
             return ApiResponse.Fail("Lead not found.");
 
         lead.OwnerId = ownerId;
@@ -278,7 +307,7 @@ public class LeadService : ILeadService
         return ApiResponse.Ok("Lead assigned successfully.");
     }
 
-    public async Task<ApiResponse<int>> BulkAssignAsync(BulkAssignDto dto, long requestingUserId)
+    public async Task<ApiResponse<int>> BulkAssignAsync(BulkAssignDto dto, long requestingUserId, long? callerAgencyId)
     {
         if (dto.LeadIds == null || dto.LeadIds.Count == 0)
             return ApiResponse<int>.Fail("No leads specified.");
@@ -286,8 +315,9 @@ public class LeadService : ILeadService
         // OwnerId existence is expected to be validated by the caller (controller) before reaching this method
 
         // Bulk update via ExecuteUpdateAsync — no entity materialisation
-        var count = await _context.Leads
-            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
+        var count = await CallerScopedLeads(
+                _context.Leads.Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true),
+                requestingUserId, callerAgencyId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(l => l.OwnerId, dto.OwnerId)
                 .SetProperty(l => l.ModifiedBy, requestingUserId)
@@ -296,9 +326,11 @@ public class LeadService : ILeadService
         if (count == 0)
             return ApiResponse<int>.Fail("No matching leads found.");
 
-        // Fire notifications (non-fatal)
-        var leads = await _context.Leads
-            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
+        // Fire notifications (non-fatal) — scoped the same way so we only notify about leads
+        // that were actually updated above, not out-of-scope IDs that were silently excluded.
+        var leads = await CallerScopedLeads(
+                _context.Leads.Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true),
+                requestingUserId, callerAgencyId)
             .Select(l => new { l.LeadId, l.FirstName, l.LastName, l.AgencyId })
             .AsNoTracking()
             .ToListAsync();
@@ -322,13 +354,22 @@ public class LeadService : ILeadService
         return ApiResponse<int>.Ok(count, $"{count} lead(s) assigned successfully.");
     }
 
-    public async Task<ApiResponse<int>> BulkDeleteAsync(BulkDeleteDto dto)
+    public async Task<ApiResponse<int>> BulkDeleteAsync(BulkDeleteDto dto, long? callerAgencyId)
     {
         if (dto.LeadIds == null || dto.LeadIds.Count == 0)
             return ApiResponse<int>.Fail("No leads specified.");
 
-        var count = await _context.Leads
-            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
+        // BulkDelete is Admin/Sales-Manager-only (see LeadsController), so every real caller is
+        // an agency member and callerAgencyId is always set. No callerUserId is available here
+        // (unlike BulkAssign/BulkStatusChange) to support the solo-owner branch of the scoping
+        // rule, so a null callerAgencyId — which should be structurally unreachable — matches
+        // nothing rather than silently skipping the scope check.
+        var scopedQuery = _context.Leads.Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true);
+        scopedQuery = callerAgencyId.HasValue
+            ? scopedQuery.Where(l => l.AgencyId == callerAgencyId.Value)
+            : scopedQuery.Where(l => false);
+
+        var count = await scopedQuery
             .ExecuteUpdateAsync(s => s
                 .SetProperty(l => l.IsDeleted, true)
                 .SetProperty(l => l.UpdatedAt, DateTime.UtcNow));
@@ -339,7 +380,7 @@ public class LeadService : ILeadService
         return ApiResponse<int>.Ok(count, $"{count} lead(s) deleted.");
     }
 
-    public async Task<ApiResponse<int>> BulkStatusChangeAsync(BulkStatusChangeDto dto, long requestingUserId)
+    public async Task<ApiResponse<int>> BulkStatusChangeAsync(BulkStatusChangeDto dto, long requestingUserId, long? callerAgencyId)
     {
         if (dto.LeadIds == null || dto.LeadIds.Count == 0)
             return ApiResponse<int>.Fail("No leads specified.");
@@ -348,8 +389,9 @@ public class LeadService : ILeadService
         if (!statusExists)
             return ApiResponse<int>.Fail("Invalid status.");
 
-        var count = await _context.Leads
-            .Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true)
+        var count = await CallerScopedLeads(
+                _context.Leads.Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true),
+                requestingUserId, callerAgencyId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(l => l.StatusId, dto.StatusId)
                 .SetProperty(l => l.ModifiedBy, requestingUserId)
@@ -591,10 +633,10 @@ public class LeadService : ILeadService
         return stream.ToArray();
     }
 
-    public async Task<ApiResponse<bool>> UpdateNotesAsync(long leadId, string? notes, long currentUserId)
+    public async Task<ApiResponse<bool>> UpdateNotesAsync(long leadId, string? notes, long currentUserId, long? callerAgencyId)
     {
         var lead = await _context.Leads.FindAsync(leadId);
-        if (lead == null || lead.IsDeleted == true)
+        if (lead == null || lead.IsDeleted == true || !CallerCanAccess(lead, currentUserId, callerAgencyId))
             return ApiResponse<bool>.Fail("Lead not found.");
 
         lead.Notes = notes;

@@ -26,7 +26,7 @@ public class LeadsController : ControllerBase
         // Always scope to the caller's agency — client-supplied value is ignored
         dto.AgencyId = GetCurrentAgencyId();
 
-        var result = await _leadService.SearchLeadsAsync(dto);
+        var result = await _leadService.SearchLeadsAsync(dto, GetCurrentUserId());
         if (result.Success && result.Data != null)
         {
             var userId = GetCurrentUserId();
@@ -39,7 +39,7 @@ public class LeadsController : ControllerBase
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id)
     {
-        var result = await _leadService.GetByIdAsync(id);
+        var result = await _leadService.GetByIdAsync(id, GetCurrentUserId(), GetCurrentAgencyId());
         if (!result.Success)
             return NotFound(result);
 
@@ -66,7 +66,7 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> Update(long id, [FromBody] UpdateLeadDto dto)
     {
         var userId = GetCurrentUserId();
-        var result = await _leadService.UpdateAsync(id, dto, userId);
+        var result = await _leadService.UpdateAsync(id, dto, userId, GetCurrentAgencyId());
         if (!result.Success)
             return BadRequest(result);
 
@@ -77,7 +77,7 @@ public class LeadsController : ControllerBase
     [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> Delete(long id)
     {
-        var result = await _leadService.DeleteAsync(id);
+        var result = await _leadService.DeleteAsync(id, GetCurrentUserId(), GetCurrentAgencyId());
         if (!result.Success)
             return NotFound(result);
 
@@ -89,7 +89,7 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> UpdateNotes(long id, [FromBody] UpdateNotesDto dto)
     {
         var userId = GetCurrentUserId();
-        var result = await _leadService.UpdateNotesAsync(id, dto.Notes, userId);
+        var result = await _leadService.UpdateNotesAsync(id, dto.Notes, userId, GetCurrentAgencyId());
         return result.Success ? Ok(result) : NotFound(result);
     }
 
@@ -98,7 +98,7 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> AssignOwner(long id, long ownerId)
     {
         var userId = GetCurrentUserId();
-        var result = await _leadService.AssignOwnerAsync(id, ownerId, userId);
+        var result = await _leadService.AssignOwnerAsync(id, ownerId, userId, GetCurrentAgencyId());
         if (!result.Success)
             return BadRequest(result);
 
@@ -110,7 +110,7 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> BulkAssign([FromBody] BulkAssignDto dto)
     {
         var userId = GetCurrentUserId();
-        var result = await _leadService.BulkAssignAsync(dto, userId);
+        var result = await _leadService.BulkAssignAsync(dto, userId, GetCurrentAgencyId());
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -118,7 +118,7 @@ public class LeadsController : ControllerBase
     [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> BulkDelete([FromBody] BulkDeleteDto dto)
     {
-        var result = await _leadService.BulkDeleteAsync(dto);
+        var result = await _leadService.BulkDeleteAsync(dto, GetCurrentAgencyId());
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -127,7 +127,7 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> BulkStatusChange([FromBody] BulkStatusChangeDto dto)
     {
         var userId = GetCurrentUserId();
-        var result = await _leadService.BulkStatusChangeAsync(dto, userId);
+        var result = await _leadService.BulkStatusChangeAsync(dto, userId, GetCurrentAgencyId());
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
