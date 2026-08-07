@@ -8,7 +8,7 @@ namespace EliteLeads.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Roles = "Admin,Sales Manager")]
 public class CampaignsController : ControllerBase
 {
     private readonly ICampaignService _campaigns;

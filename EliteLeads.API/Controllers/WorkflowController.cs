@@ -8,7 +8,7 @@ namespace EliteLeads.API.Controllers;
 
 [ApiController]
 [Route("api/workflow")]
-[Authorize]
+[Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
 public class WorkflowController : ControllerBase
 {
     private readonly ILeadWorkflowService _workflow;
