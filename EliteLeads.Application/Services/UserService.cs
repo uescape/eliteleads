@@ -70,6 +70,11 @@ public class UserService : IUserService
         if (user == null)
             return ApiResponse<UserResponseDto>.Fail("User not found.");
 
+        // Intentional asymmetry vs. LeadService's CallerCanAccess (which has no SuperAdmin
+        // bypass): this mirrors the existing GetAllUsersAsync precedent and reflects a real
+        // SuperAdmin admin-UI need to look up users across agencies. Leads have no equivalent
+        // cross-agency SuperAdmin use case, so don't "fix" this by adding one there or removing
+        // it here without re-checking both call sites.
         var isAuthorized = callerIsSuperAdmin
             || (callerAgencyId.HasValue && user.AgencyId == callerAgencyId.Value)
             || (!callerAgencyId.HasValue && user.Id == callerUserId);
