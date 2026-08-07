@@ -57,10 +57,7 @@ public class LeadService : ILeadService
 
         // Agency scope — always applied when set (server injects from JWT).
         // A caller with no agency (solo user) is hard-scoped to only their own leads.
-        if (search.AgencyId.HasValue)
-            query = query.Where(l => l.AgencyId == search.AgencyId.Value);
-        else
-            query = query.Where(l => l.OwnerId == callerUserId && l.AgencyId == null);
+        query = CallerScopedLeads(query, callerUserId, search.AgencyId);
 
         // Filters
         if (!string.IsNullOrWhiteSpace(search.Search))
@@ -220,7 +217,17 @@ public class LeadService : ILeadService
 
     public async Task<ApiResponse<LeadResponseDto>> UpdateAsync(long id, UpdateLeadDto dto, long currentUserId, long? callerAgencyId)
     {
-        var lead = await _context.Leads.FindAsync(id);
+        // Tracked (no AsNoTracking) with the same Include()s MapToDto needs, so the response DTO
+        // can be built directly from this entity after SaveChangesAsync below — re-fetching via
+        // GetByIdAsync's scope check would wrongly fail a successful owner-reassignment write
+        // (the lead's OwnerId may no longer satisfy CallerCanAccess for a solo caller who just
+        // gave the lead away).
+        var lead = await _context.Leads
+            .Include(l => l.Company)
+            .Include(l => l.Status)
+            .Include(l => l.Source)
+            .Include(l => l.Owner)
+            .FirstOrDefaultAsync(l => l.LeadId == id);
         if (lead == null || lead.IsDeleted == true || !CallerCanAccess(lead, currentUserId, callerAgencyId))
             return ApiResponse<LeadResponseDto>.Fail("Lead not found.");
 
@@ -264,7 +271,17 @@ public class LeadService : ILeadService
         lead.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
-        return await GetByIdAsync(id, currentUserId, callerAgencyId);
+
+        // If a foreign key changed, the already-loaded navigation still points at the old related
+        // entity (or null) — EF only fixes up navigations automatically when the new target is
+        // already tracked in this context, which it isn't here. Reload just the ones that changed
+        // so MapToDto reflects the new Company/Status/Source/Owner, not stale ones.
+        if (dto.CompanyId.HasValue) await _context.Entry(lead).Reference(l => l.Company).LoadAsync();
+        if (dto.StatusId.HasValue) await _context.Entry(lead).Reference(l => l.Status).LoadAsync();
+        if (dto.SourceId.HasValue) await _context.Entry(lead).Reference(l => l.Source).LoadAsync();
+        if (dto.OwnerId.HasValue) await _context.Entry(lead).Reference(l => l.Owner).LoadAsync();
+
+        return ApiResponse<LeadResponseDto>.Ok(MapToDto(lead));
     }
 
     public async Task<ApiResponse> DeleteAsync(long id, long callerUserId, long? callerAgencyId)
@@ -354,22 +371,14 @@ public class LeadService : ILeadService
         return ApiResponse<int>.Ok(count, $"{count} lead(s) assigned successfully.");
     }
 
-    public async Task<ApiResponse<int>> BulkDeleteAsync(BulkDeleteDto dto, long? callerAgencyId)
+    public async Task<ApiResponse<int>> BulkDeleteAsync(BulkDeleteDto dto, long callerUserId, long? callerAgencyId)
     {
         if (dto.LeadIds == null || dto.LeadIds.Count == 0)
             return ApiResponse<int>.Fail("No leads specified.");
 
-        // BulkDelete is Admin/Sales-Manager-only (see LeadsController), so every real caller is
-        // an agency member and callerAgencyId is always set. No callerUserId is available here
-        // (unlike BulkAssign/BulkStatusChange) to support the solo-owner branch of the scoping
-        // rule, so a null callerAgencyId — which should be structurally unreachable — matches
-        // nothing rather than silently skipping the scope check.
-        var scopedQuery = _context.Leads.Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true);
-        scopedQuery = callerAgencyId.HasValue
-            ? scopedQuery.Where(l => l.AgencyId == callerAgencyId.Value)
-            : scopedQuery.Where(l => false);
-
-        var count = await scopedQuery
+        var count = await CallerScopedLeads(
+                _context.Leads.Where(l => dto.LeadIds.Contains(l.LeadId) && l.IsDeleted != true),
+                callerUserId, callerAgencyId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(l => l.IsDeleted, true)
                 .SetProperty(l => l.UpdatedAt, DateTime.UtcNow));
@@ -543,7 +552,7 @@ public class LeadService : ILeadService
         return result;
     }
 
-    public async Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search)
+    public async Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search, long callerUserId)
     {
         var query = _context.Leads
             .Include(l => l.Company)
@@ -553,8 +562,9 @@ public class LeadService : ILeadService
             .Where(l => l.IsDeleted != true)
             .AsNoTracking();
 
-        if (search.AgencyId.HasValue)
-            query = query.Where(l => l.AgencyId == search.AgencyId.Value);
+        // Agency scope — same rule as SearchLeadsAsync: a caller with no agency (solo user) is
+        // hard-scoped to only their own leads, never every agency's leads.
+        query = CallerScopedLeads(query, callerUserId, search.AgencyId);
 
         if (!string.IsNullOrWhiteSpace(search.Search))
         {

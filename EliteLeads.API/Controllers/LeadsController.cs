@@ -118,7 +118,7 @@ public class LeadsController : ControllerBase
     [Authorize(Roles = "Admin,Sales Manager")]
     public async Task<IActionResult> BulkDelete([FromBody] BulkDeleteDto dto)
     {
-        var result = await _leadService.BulkDeleteAsync(dto, GetCurrentAgencyId());
+        var result = await _leadService.BulkDeleteAsync(dto, GetCurrentUserId(), GetCurrentAgencyId());
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -136,7 +136,7 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> ExportLeads([FromQuery] LeadSearchDto dto)
     {
         dto.AgencyId = GetCurrentAgencyId();
-        var bytes = await _leadService.ExportLeadsToExcelAsync(dto);
+        var bytes = await _leadService.ExportLeadsToExcelAsync(dto, GetCurrentUserId());
         return File(bytes,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"EliteLeads_Export_{DateTime.UtcNow:yyyyMMdd}.xlsx");

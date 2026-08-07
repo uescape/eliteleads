@@ -1,3 +1,4 @@
+using ClosedXML.Excel;
 using EliteLeads.Application.DTOs;
 using EliteLeads.Application.Interfaces;
 using EliteLeads.Application.Services;
@@ -290,6 +291,7 @@ public class LeadServiceTests : IDisposable
 
             var result = await sut.BulkDeleteAsync(
                 new BulkDeleteDto { LeadIds = new List<long> { inScope.LeadId, outOfScope.LeadId } },
+                callerUserId: 99,
                 callerAgencyId: 1);
 
             Assert.True(result.Success, result.Message);
@@ -304,5 +306,118 @@ public class LeadServiceTests : IDisposable
         {
             await connection.CloseAsync();
         }
+    }
+
+    /// <summary>
+    /// Regression test for the fix restoring solo-caller bulk-delete: previously BulkDeleteAsync
+    /// had no callerUserId parameter and matched nothing (Where(l => false)) whenever
+    /// callerAgencyId was null, so a solo (agency-less) Admin/Sales Manager deleting their own
+    /// lead always got "No matching leads found." even though the lead was theirs.
+    /// </summary>
+    [Fact]
+    public async Task BulkDeleteAsync_SoloCallerOwnLead_Succeeds()
+    {
+        var connection = new Microsoft.Data.Sqlite.SqliteConnection("Filename=:memory:");
+        await connection.OpenAsync();
+        try
+        {
+            await using (var pragma = connection.CreateCommand())
+            {
+                pragma.CommandText = "PRAGMA foreign_keys = OFF;";
+                await pragma.ExecuteNonQueryAsync();
+            }
+
+            var options = new DbContextOptionsBuilder<EliteLeadsDbContext>()
+                .UseSqlite(connection)
+                .Options;
+            using var context = new SqliteEliteLeadsDbContext(options);
+            await context.Database.EnsureCreatedAsync();
+
+            context.Lookups.Add(new Lookup { Id = 1, TypeCode = "LEAD_STATUS", DisplayText = "New", CreatedOn = DateTime.UtcNow });
+            var ownLead = new Lead { FirstName = "Own", LastName = "Lead", StatusId = 1, AgencyId = null, OwnerId = 7, IsDeleted = false, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+            var otherSoloLead = new Lead { FirstName = "OtherSolo", LastName = "Lead", StatusId = 1, AgencyId = null, OwnerId = 8, IsDeleted = false, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+            context.Leads.AddRange(ownLead, otherSoloLead);
+            await context.SaveChangesAsync();
+
+            var sut = new LeadService(context, _notificationServiceMock.Object, _planEnforcementMock.Object);
+
+            var result = await sut.BulkDeleteAsync(
+                new BulkDeleteDto { LeadIds = new List<long> { ownLead.LeadId, otherSoloLead.LeadId } },
+                callerUserId: 7,
+                callerAgencyId: null);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal(1, result.Data);
+
+            var ownReloaded = await context.Leads.AsNoTracking().SingleAsync(l => l.LeadId == ownLead.LeadId);
+            var otherReloaded = await context.Leads.AsNoTracking().SingleAsync(l => l.LeadId == otherSoloLead.LeadId);
+            Assert.True(ownReloaded.IsDeleted);
+            Assert.True(otherReloaded.IsDeleted != true);
+        }
+        finally
+        {
+            await connection.CloseAsync();
+        }
+    }
+
+    // ---- ExportLeadsToExcelAsync scoping ----
+
+    /// <summary>
+    /// Regression test for the fix closing the gap in ExportLeadsToExcelAsync: it previously
+    /// applied search.AgencyId as a filter only when set, with no else branch for solo (agency-
+    /// less) callers, so a solo caller's export contained every agency's leads.
+    /// </summary>
+    [Fact]
+    public async Task ExportLeadsToExcelAsync_SoloCaller_OnlyExportsOwnLead()
+    {
+        await SeedLeadAsync(agencyId: null, ownerId: 7, firstName: "Own");
+        await SeedLeadAsync(agencyId: null, ownerId: 8, firstName: "OtherSolo");
+        await SeedLeadAsync(agencyId: 1, ownerId: null, firstName: "Agency");
+
+        var bytes = await _sut.ExportLeadsToExcelAsync(new LeadSearchDto { AgencyId = null }, callerUserId: 7);
+
+        using var workbook = new XLWorkbook(new MemoryStream(bytes));
+        var ws = workbook.Worksheet(1);
+        var lastRowUsed = ws.LastRowUsed();
+        Assert.NotNull(lastRowUsed);
+
+        var firstNames = new List<string>();
+        for (int r = 2; r <= lastRowUsed!.RowNumber(); r++)
+        {
+            var value = ws.Cell(r, 1).GetString();
+            if (!string.IsNullOrEmpty(value))
+                firstNames.Add(value);
+        }
+
+        Assert.Single(firstNames);
+        Assert.Equal("Own", firstNames[0]);
+    }
+
+    // ---- UpdateAsync response-vs-write consistency ----
+
+    /// <summary>
+    /// Regression test: UpdateAsync used to rebuild its response DTO via a call to GetByIdAsync,
+    /// which re-applies CallerCanAccess against the *already-mutated* lead. For a solo caller
+    /// reassigning OwnerId away from themselves, that re-check now correctly fails (the lead's
+    /// OwnerId is no longer theirs) even though SaveChangesAsync had already committed the write
+    /// — so the caller was told the write failed when it had actually succeeded. The fix builds
+    /// the response from the already-loaded, already-mutated entity instead of re-fetching.
+    /// </summary>
+    [Fact]
+    public async Task UpdateAsync_SoloCallerReassignsOwnerAway_ReturnsSuccessWithNewOwner()
+    {
+        var lead = await SeedLeadAsync(agencyId: null, ownerId: 7, firstName: "Mine");
+
+        var result = await _sut.UpdateAsync(
+            lead.LeadId,
+            new UpdateLeadDto { OwnerId = 8 },
+            currentUserId: 7,
+            callerAgencyId: null);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(8, result.Data!.OwnerId);
+
+        var reloaded = await _context.Leads.AsNoTracking().SingleAsync(l => l.LeadId == lead.LeadId);
+        Assert.Equal(8, reloaded.OwnerId);
     }
 }
