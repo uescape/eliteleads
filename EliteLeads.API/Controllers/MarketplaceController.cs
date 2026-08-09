@@ -22,6 +22,7 @@ public class MarketplaceController : ControllerBase
     /// Publishes a lead to the public pool. Awards credits and applies quota boost.
     /// </summary>
     [HttpPost("leads/{leadId:long}/publish")]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
     public async Task<IActionResult> PublishLead(long leadId)
     {
         var result = await _marketplace.PublishLeadAsync(leadId, GetCurrentUserId());
@@ -33,6 +34,7 @@ public class MarketplaceController : ControllerBase
     /// Returns 402 if quota exceeded, 400 if credits insufficient or already acquired.
     /// </summary>
     [HttpPost("leads/{leadId:long}/acquire")]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
     public async Task<IActionResult> AcquireLead(long leadId)
     {
         var result = await _marketplace.AcquireLeadAsync(leadId, GetCurrentUserId());
@@ -44,6 +46,7 @@ public class MarketplaceController : ControllerBase
     /// Accepts optional free-text search and a JSON filter object via query string.
     /// </summary>
     [HttpGet("listings")]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
     public async Task<IActionResult> GetListings(
         [FromQuery] string? search,
         [FromQuery] int page = 1,
@@ -65,6 +68,7 @@ public class MarketplaceController : ControllerBase
     /// Returns the credit balance and 10 most recent transactions for the current user/agency.
     /// </summary>
     [HttpGet("credits")]
+    [Authorize(Roles = "Admin,Sales Manager,Sales Rep")]
     public async Task<IActionResult> GetCredits()
     {
         var result = await _marketplace.GetCreditBalanceAsync(GetCurrentUserId());
