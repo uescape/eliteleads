@@ -140,6 +140,9 @@ public class SubscriptionRequestServiceTests : IDisposable
         await SeedPlanAsync(1);
         await SeedUserAsync(1);
         await SeedUserAsync(99); // reviewer
+        // Default plan name is "Pro", so ApproveAsync's Sales Rep role grant fires — seed it.
+        _context.Roles.Add(new ApplicationRole { Id = 700, Name = "Sales Rep", NormalizedName = "Sales Rep", RoleName = "Sales Rep" });
+        await _context.SaveChangesAsync();
         var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
 
         var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
@@ -152,11 +155,48 @@ public class SubscriptionRequestServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ApproveAsync_SoloProPlanRequest_GrantsSalesRepRole()
+    {
+        await SeedPlanAsync(1); // defaults to PlanName = "Pro"
+        await SeedUserAsync(1);
+        await SeedUserAsync(99); // reviewer
+        _context.Roles.Add(new ApplicationRole { Id = 700, Name = "Sales Rep", NormalizedName = "Sales Rep", RoleName = "Sales Rep" });
+        await _context.SaveChangesAsync();
+        var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        Assert.True(result.Success, result.Message);
+        var user2 = await _context.Users.SingleAsync(u => u.Id == 1);
+        var roles = await _userManager.GetRolesAsync(user2);
+        Assert.Contains("Sales Rep", roles);
+    }
+
+    [Fact]
+    public async Task ApproveAsync_SoloFreePlanRequest_GrantsNoRole()
+    {
+        await SeedPlanAsync(1, "Free");
+        await SeedUserAsync(1);
+        await SeedUserAsync(99);
+        var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
+
+        var result = await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
+
+        Assert.True(result.Success, result.Message);
+        var user2 = await _context.Users.SingleAsync(u => u.Id == 1);
+        var roles = await _userManager.GetRolesAsync(user2);
+        Assert.Empty(roles);
+    }
+
+    [Fact]
     public async Task ApproveAsync_AlreadyProcessedRequest_Fails()
     {
         await SeedPlanAsync(1);
         await SeedUserAsync(1);
         await SeedUserAsync(99);
+        // Default plan name is "Pro", so ApproveAsync's Sales Rep role grant fires — seed it.
+        _context.Roles.Add(new ApplicationRole { Id = 700, Name = "Sales Rep", NormalizedName = "Sales Rep", RoleName = "Sales Rep" });
+        await _context.SaveChangesAsync();
         var created = await _sut.CreateAsync(new CreateSubscriptionRequestDto { RequestedPlanId = 1 }, userId: 1);
         await _sut.ApproveAsync(created.Data!.SubscriptionRequestId, reviewerId: 99);
 

@@ -118,6 +118,12 @@ public class SubscriptionRequestService : ISubscriptionRequestService
             user.SubscriptionPlanId = request.RequestedPlanId;
             user.SubscriptionStatus = "Active";
             user.SubscriptionStart = DateTime.UtcNow;
+
+            // Pro-tier solo subscribers get a working role so they can actually reach
+            // Lead Center/Workflow/Marketplace — "Viewer" (the only role a solo user
+            // otherwise ever holds) is excluded from all three. Free stays Viewer.
+            if (request.RequestedPlan.PlanName == "Pro" && !await _userManager.IsInRoleAsync(user, "Sales Rep"))
+                await _userManager.AddToRoleAsync(user, "Sales Rep");
         }
         else
         {
