@@ -13,6 +13,7 @@ public interface ILeadService
     Task<ApiResponse> AssignOwnerAsync(long leadId, long ownerId, long currentUserId, long? callerAgencyId);
     Task<byte[]> GenerateImportTemplate();
     Task<ImportResultDto> ImportLeadsFromExcelAsync(Stream fileStream, long currentUserId, long? agencyId);
+    Task<ImportResultDto> ImportPlatformLeadsFromExcelAsync(Stream fileStream, long superAdminUserId);
     Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search, long callerUserId);
     Task<ApiResponse<bool>> UpdateNotesAsync(long leadId, string? notes, long currentUserId, long? callerAgencyId);
     Task<ApiResponse<int>> BulkAssignAsync(BulkAssignDto dto, long requestingUserId, long? callerAgencyId);

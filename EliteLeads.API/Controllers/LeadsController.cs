@@ -167,6 +167,21 @@ public class LeadsController : ControllerBase
             $"Import complete: {result.SuccessCount} succeeded, {result.Errors.Count} errors."));
     }
 
+    [HttpPost("platform-import")]
+    [Authorize(Roles = "SuperAdmin")]
+    public async Task<IActionResult> ImportPlatformLeads(IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest(Common.Models.ApiResponse.Fail("No file uploaded."));
+
+        var userId = GetCurrentUserId();
+        await using var stream = file.OpenReadStream();
+        var result = await _leadService.ImportPlatformLeadsFromExcelAsync(stream, userId);
+
+        return Ok(Common.Models.ApiResponse<ImportResultDto>.Ok(result,
+            $"Import complete: {result.SuccessCount} succeeded, {result.Errors.Count} errors."));
+    }
+
     private long GetCurrentUserId()
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);

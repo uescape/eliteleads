@@ -449,4 +449,43 @@ public class LeadServiceTests : IDisposable
         var reloaded = await _context.Leads.AsNoTracking().SingleAsync(l => l.LeadId == lead.LeadId);
         Assert.Equal(8, reloaded.OwnerId);
     }
+
+    [Fact]
+    public async Task ImportPlatformLeadsFromExcelAsync_ValidRows_CreatesUnownedPublicLeadsWithNoCreditTransaction()
+    {
+        await EnsureLeadStatusLookupAsync(); // existing helper in this file (seeds Lookup Id=1, TypeCode="LEAD_STATUS") — used by this file's other tests for the same StatusId=1 requirement
+
+        using var workbook = new ClosedXML.Excel.XLWorkbook();
+        var ws = workbook.Worksheets.Add("Lead_Import_Template");
+        string[] headers = {
+            "First Name", "Last Name", "Email", "Phone", "Mobile Phone", "Title",
+            "Department", "Company Name", "Industry", "Website",
+            "City", "State", "Postal Code", "Country",
+            "LinkedIn URL", "Lead Rating", "Lead Score", "Budget",
+            "Do Not Call", "Do Not Email",
+            "UTM Source", "UTM Medium", "UTM Campaign", "Referred By",
+            "Annual Revenue"
+        };
+        for (int i = 0; i < headers.Length; i++) ws.Cell(1, i + 1).Value = headers[i];
+        ws.Cell(2, 1).Value = "Jordan";
+        ws.Cell(2, 2).Value = "Rivera";
+        ws.Cell(2, 3).Value = "jordan.rivera@example.com";
+        ws.Cell(2, 8).Value = "Acme Platform Co";
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        stream.Position = 0;
+
+        var result = await _sut.ImportPlatformLeadsFromExcelAsync(stream, superAdminUserId: 500);
+
+        Assert.Equal(1, result.Succeeded);
+        Assert.Empty(result.Errors);
+        var lead = await _context.Leads.SingleAsync();
+        Assert.Null(lead.AgencyId);
+        Assert.Null(lead.OwnerId);
+        Assert.True(lead.IsPublic);
+        Assert.Equal("Jordan", lead.FirstName);
+        Assert.False(await _context.LeadCreditTransactions.AnyAsync());
+        Assert.False(await _context.LeadAcquisitions.AnyAsync());
+    }
 }

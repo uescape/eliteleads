@@ -552,6 +552,88 @@ public class LeadService : ILeadService
         return result;
     }
 
+    public async Task<ImportResultDto> ImportPlatformLeadsFromExcelAsync(Stream fileStream, long superAdminUserId)
+    {
+        var result = new ImportResultDto();
+        using var workbook = new XLWorkbook(fileStream);
+        var worksheet = workbook.Worksheet(1);
+        var rows = worksheet.RangeUsed()?.RowsUsed().Skip(1);
+        if (rows == null) return result;
+
+        foreach (var row in rows)
+        {
+            try
+            {
+                string companyName = row.Cell(8).GetValue<string>();
+                if (string.IsNullOrWhiteSpace(companyName)) continue;
+
+                var company = await _context.Companies
+                    .FirstOrDefaultAsync(c => c.CompanyName == companyName && c.IsDeleted != true);
+
+                if (company == null)
+                {
+                    company = new Company
+                    {
+                        CompanyName = companyName,
+                        Industry = row.Cell(9).GetValue<string>(),
+                        Website = row.Cell(10).GetValue<string>(),
+                        City = row.Cell(11).GetValue<string>(),
+                        AnnualRevenue = row.Cell(25).GetValue<decimal?>(),
+                        CreatedBy = superAdminUserId,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _context.Companies.Add(company);
+                    await _context.SaveChangesAsync();
+                }
+
+                var lead = new Lead
+                {
+                    FirstName = row.Cell(1).GetValue<string>(),
+                    LastName = row.Cell(2).GetValue<string>(),
+                    Email = row.Cell(3).GetValue<string>(),
+                    Phone = row.Cell(4).GetValue<string>(),
+                    MobilePhone = row.Cell(5).GetValue<string>(),
+                    Title = row.Cell(6).GetValue<string>(),
+                    Department = row.Cell(7).GetValue<string>(),
+                    CompanyName = companyName,
+                    Industry = row.Cell(9).GetValue<string>(),
+                    Website = row.Cell(10).GetValue<string>(),
+                    City = row.Cell(11).GetValue<string>(),
+                    State = row.Cell(12).GetValue<string>(),
+                    PostalCode = row.Cell(13).GetValue<string>(),
+                    Country = row.Cell(14).GetValue<string>(),
+                    LinkedInUrl = row.Cell(15).GetValue<string>(),
+                    LeadRating = row.Cell(16).GetValue<string>(),
+                    LeadScore = row.Cell(17).GetValue<int?>(),
+                    Budget = row.Cell(18).GetValue<decimal?>(),
+                    DoNotCall = (row.Cell(19).GetValue<string>() ?? "").Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
+                    DoNotEmail = (row.Cell(20).GetValue<string>() ?? "").Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
+                    UTMSource = row.Cell(21).GetValue<string>(),
+                    UTMMedium = row.Cell(22).GetValue<string>(),
+                    UTMCampaign = row.Cell(23).GetValue<string>(),
+                    ReferredBy = row.Cell(24).GetValue<string>(),
+                    CompanyId = company.CompanyId,
+                    StatusId = 1,
+                    OwnerId = null,
+                    AgencyId = null,
+                    CreatedBy = superAdminUserId,
+                    CreatedAt = DateTime.UtcNow,
+                    IsPublic = true
+                };
+                _context.Leads.Add(lead);
+
+                result.Succeeded++;
+            }
+            catch (Exception ex)
+            {
+                result.Errors.Add($"Row {row.RowNumber()}: {ex.Message}");
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        return result;
+    }
+
     public async Task<byte[]> ExportLeadsToExcelAsync(LeadSearchDto search, long callerUserId)
     {
         var query = _context.Leads
