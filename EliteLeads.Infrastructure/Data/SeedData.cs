@@ -23,6 +23,7 @@ public static class SeedData
         await EnsureAgencySettingsMenuAsync(context, roleManager);
         await EnsureAgencyMembersMenuAsync(context, roleManager);
         await EnsureLeadInboxMenuAsync(context, roleManager);
+        await EnsureMarketplaceMenuAsync(context, roleManager);
 
         var requiredRoles = new[] { "Admin", "Sales Manager", "Sales Rep", "Viewer" };
 
@@ -802,6 +803,48 @@ public static class SeedData
             });
             await context.SaveChangesAsync();
         }
+    }
+
+    private static async Task EnsureMarketplaceMenuAsync(
+        EliteLeadsDbContext context,
+        RoleManager<ApplicationRole> roleManager)
+    {
+        const string menuName = "Marketplace";
+        const string menuPath = "/leads/marketplace";
+
+        if (await context.Menus.AnyAsync(m => m.MenuName == menuName))
+            return;
+
+        var leadCenterParent = await context.Menus
+            .FirstOrDefaultAsync(m => m.MenuName == "Lead Center");
+        if (leadCenterParent == null)
+            return;
+
+        var menu = new Menu
+        {
+            MenuName = menuName,
+            MenuPath = menuPath,
+            ParentMenuId = leadCenterParent.MenuId,
+            DisplayOrder = 7,
+            Icon = "pi pi-shopping-cart"
+        };
+        context.Menus.Add(menu);
+
+        var roleNames = new[] { "Admin", "Sales Manager", "Sales Rep" };
+        foreach (var roleName in roleNames)
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role == null) continue;
+
+            context.RoleMenus.Add(new RoleMenu
+            {
+                RoleId = role.Id,
+                Menu = menu,
+                GrantedAt = DateTime.UtcNow
+            });
+        }
+
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedCampaignsAsync(EliteLeadsDbContext context)
