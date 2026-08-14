@@ -1,0 +1,64 @@
+<p-toast></p-toast>
+<div class="marketplace-page">
+  <div class="marketplace-header">
+    <h2>Marketplace</h2>
+    <div class="credit-widget" *ngIf="credits">
+      <span class="credit-balance">{{ credits.balance }} credits</span>
+      <p-button icon="pi pi-history" [text]="true" size="small" (onClick)="creditsPanel.toggle($event)"></p-button>
+      <p-popover #creditsPanel>
+        <div class="credit-history">
+          <h4>Recent Activity</h4>
+          <div *ngFor="let t of credits.recentTransactions" class="credit-row">
+            <span>{{ t.reason }}</span>
+            <span [class.positive]="t.credits > 0" [class.negative]="t.credits < 0">{{ t.credits > 0 ? '+' : '' }}{{ t.credits }}</span>
+          </div>
+          <div *ngIf="!credits.recentTransactions.length">No activity yet.</div>
+        </div>
+      </p-popover>
+    </div>
+  </div>
+
+  <div class="marketplace-toolbar">
+    <input type="text" pInputText [(ngModel)]="search" placeholder="Search by name, title, company..." (keyup.enter)="onSearch()" />
+    <p-button label="Search" icon="pi pi-search" (onClick)="onSearch()"></p-button>
+    <p-button label="Filters" icon="pi pi-filter" severity="secondary" (onClick)="filterPanelVisible = !filterPanelVisible"></p-button>
+  </div>
+
+  <div class="filter-panel" *ngIf="filterPanelVisible">
+    <input type="text" pInputText [(ngModel)]="filter.company" placeholder="Company" />
+    <input type="text" pInputText [(ngModel)]="filter.title" placeholder="Title" />
+    <p-button label="Apply" size="small" (onClick)="applyFilter()"></p-button>
+    <p-button label="Clear" size="small" severity="secondary" (onClick)="clearFilter()"></p-button>
+  </div>
+
+  <p-table [value]="listings" [loading]="loading" [paginator]="true" [rows]="pageSize" [totalRecords]="totalCount"
+           [lazy]="true" (onPage)="onPageChange($event)" dataKey="leadId">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Name</th>
+        <th>Title</th>
+        <th>Company</th>
+        <th>Published</th>
+        <th>Cost</th>
+        <th>Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-listing>
+      <tr>
+        <td>{{ listing.maskedName }}</td>
+        <td>{{ listing.title || '—' }}</td>
+        <td>{{ listing.companyName || '—' }}</td>
+        <td>{{ listing.publishedAt | date: 'short' }}</td>
+        <td>{{ listing.costInCredits }} credits</td>
+        <td>
+          <p-tag *ngIf="listing.isAcquired" value="Acquired" severity="success"></p-tag>
+          <p-button *ngIf="!listing.isAcquired" label="Acquire" size="small"
+                    [loading]="acquiringLeadId === listing.leadId" (onClick)="acquire(listing)"></p-button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="6">No leads available right now.</td></tr>
+    </ng-template>
+  </p-table>
+</div>

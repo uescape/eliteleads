@@ -42,6 +42,11 @@ export const LEAD_CENTER_ROUTES: Routes = [
     data: { breadcrumbs: [{ label: 'Archived' }] }
   },
   {
+    path: 'marketplace',
+    loadComponent: () => import('./components/marketplace-listings/marketplace-listings.component').then(m => m.MarketplaceListingsComponent),
+    data: { breadcrumbs: [{ label: 'Marketplace' }] }
+  },
+  {
     path: 'leads/:id',
     loadComponent: () => import('./components/lead-detail/lead-detail.component').then(m => m.LeadDetailComponent),
     data: { breadcrumbs: [{ label: 'Search', url: '/leads/search' }, { label: 'Lead Detail' }] }
