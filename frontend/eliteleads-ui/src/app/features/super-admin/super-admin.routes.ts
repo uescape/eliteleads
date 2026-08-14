@@ -34,6 +34,10 @@ export const SUPER_ADMIN_ROUTES: Routes = [
       {
         path: 'subscription-requests',
         loadComponent: () => import('./components/subscription-request-list/subscription-request-list.component').then(m => m.SubscriptionRequestListComponent)
+      },
+      {
+        path: 'platform-leads',
+        loadComponent: () => import('./components/platform-leads/platform-leads.component').then(m => m.PlatformLeadsComponent)
       }
     ]
   }

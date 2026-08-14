@@ -1,0 +1,22 @@
+<p-toast></p-toast>
+<div class="platform-leads-page" style="padding: 1rem;">
+  <h2>Platform Leads</h2>
+  <p>Upload an Excel workbook (same column layout as the standard lead import template) to seed leads directly into the public marketplace pool — no owning agency, immediately available to acquire.</p>
+
+  <p-fileUpload
+    mode="basic"
+    accept=".xlsx"
+    chooseLabel="Choose File"
+    [auto]="true"
+    [customUpload]="true"
+    (uploadHandler)="onUpload($event)"
+    [disabled]="uploading">
+  </p-fileUpload>
+
+  <div *ngIf="lastResult" style="margin-top: 1.5rem;">
+    <p-message severity="info" text="{{ lastResult.succeeded }} succeeded, {{ lastResult.failed }} failed, {{ lastResult.totalRows }} total rows."></p-message>
+    <ul *ngIf="lastResult.errors.length">
+      <li *ngFor="let e of lastResult.errors">{{ e }}</li>
+    </ul>
+  </div>
+</div>
